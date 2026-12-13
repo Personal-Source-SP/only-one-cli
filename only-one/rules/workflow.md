@@ -14,10 +14,10 @@ triggers:
 - **NEVER_DO**: Modify source code, tests, or configs during scoping (`/only-one-idea`) or diagnosis (`/only-one-debug`).
 - **RATIONALE**: Prevents premature, unverified code modifications before architectural alignment.
 
-### WF-002: Strict Task Directory Invariant & Clean Slug Directory
-- **MUST_DO**: Store task documents in `only-one/tasks/<slug>/` containing only `concept.md`, `plan.md` (or `debug.md`), and optional `improvements.md`. Store `created_at` in frontmatter.
-- **NEVER_DO**: Prefix task directory names with timestamps or create separate walkthrough files on disk.
-- **RATIONALE**: Keeps directory structure readable and permalinks stable across branch switches.
+### WF-002: Strict Task Directory Invariant & Timestamped Timeline
+- **MUST_DO**: Store active task documents in `only-one/tasks/YYYYMMDDHHmm-<slug>/` containing only `concept.md`, `plan.md` (or `debug.md`), `evidence.md`, and optional `improvements.md`. Store clean `slug` and `created_at` in frontmatter.
+- **NEVER_DO**: Create separate `walkthrough.md` files on disk or double-prefix `YYYYMMDDHHmm-` task folders.
+- **RATIONALE**: Preserves exact chronological ordering in `auto-archive.ts` while keeping task folders minimal.
 
 ### WF-003: 80% ASD-STE100 Specification Standard
 - **MUST_DO**: Write concise technical prose with instructions <= 20 words and descriptions <= 25 words in active voice.
@@ -113,6 +113,21 @@ triggers:
 - **MUST_DO**: Calculate release version bumps automatically via Conventional Commit parsing (`fix` -> patch, `feat` -> minor, `BREAKING CHANGE` -> major) using `release-helper.ts`, update `CHANGELOG.md` with structured sections, and require a clean working tree before generating release tags.
 - **NEVER_DO**: Manually edit `package.json` version strings or release tags without semantic commit history verification or on a dirty working tree.
 - **RATIONALE**: Ensures reproducible semantic versioning, eliminates release version drift, and prevents uncommitted work from leaking into production tags.
+
+### WF-022: Unified Entry Size Classifier & Security Tie-Breaker
+- **MUST_DO**: Route requests via `/only-one-do` (`classify-size.ts`) across fast (`only-one-flash`), debug (`only-one-debug` for unknown-cause bugfixes), and full SDLC lanes; force at least `standard` tier whenever changes touch security or public APIs.
+- **NEVER_DO**: Fast-track unknown-cause bugs or security/API-impacting edits into `/only-one-flash`.
+- **RATIONALE**: Prevents speculative fixes and enforces full planning gates on high-risk changes.
+
+### WF-023: Hybrid Multi-Agent Review & Fail-Closed Skeptic Verifier
+- **MUST_DO**: Deduplicate multi-dimensional review findings via `dedup-findings.ts`, validate high-severity findings with isolated `skeptic-verifier` (downgrade only when `isReal: false` and `confidence >= 0.8`), and fail-closed (`incomplete: true`, `CHANGES_REQUESTED`) on reviewer/verifier failure.
+- **NEVER_DO**: Silently drop blocking findings when a reviewer or verifier fails or returns low confidence.
+- **RATIONALE**: Eliminates false positives without weakening security/quality enforcement.
+
+### WF-024: Pattern Grounding & Post-Apply Scope Alignment Gate
+- **MUST_DO**: Include a `Patterns to Mirror` table in `plan.md` and run `check-scope-alignment.ts` at the end of `/only-one-apply` to verify git changed files match approved plan entries.
+- **NEVER_DO**: Close `/only-one-apply` with unapproved `unexpectedFiles` or `missingFiles` scope drift.
+- **RATIONALE**: Keeps implementations aligned with codebase conventions and approved task boundaries.
 
 
 

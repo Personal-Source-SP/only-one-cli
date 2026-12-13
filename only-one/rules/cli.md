@@ -74,6 +74,21 @@ triggers:
 - **NEVER_DO**: Hardcode auth tokens in global/project `.npmrc`, leave temporary credential files on disk after build failure, or publish packages without pre-flight version duplication and sensitive-file sanitization.
 - **RATIONALE**: Exposing authentication tokens in source control or leaving credentials in working directories causes severe security vulnerabilities, while publishing duplicated versions leads to broken deployment pipelines.
 
+### CLI-014: Unified Setup Facade & 5-Command Public CLI Surface
+- **MUST_DO**: Expose only the 5 public commands (`setup`, `doctor`, `setting-vs`, `extensions-vs`, `git`) in `only-one --help`, keeping legacy install commands hidden via `{ hidden: true }` for backward compatibility.
+- **NEVER_DO**: Re-expose removed commands (`tui`, `workflow`, `structure-generate`) or duplicate install logic outside the `only-one setup` facade.
+- **RATIONALE**: Keeps CLI UX focused on Agent-First workflows while preserving backward compatibility.
+
+### CLI-015: Zero-Leak Security Audit & Non-Interactive JSON Output
+- **MUST_DO**: Redact all detected secrets (`prefix + '***'`) inside `src/core/doctor/security-audit.ts` before emitting results, filter safe placeholders, and bypass interactive prompts when `--json` or non-TTY is active.
+- **NEVER_DO**: Print raw secret tokens to stdout/JSON or hang on interactive prompts during agent-driven `--json` runs.
+- **RATIONALE**: Prevents credential exposure in chat transcripts and enables deterministic agent auditing.
+
+### CLI-016: Merge-Safe Single-Process Hooks & IDE-Aware Subagent Tool Mapping
+- **MUST_DO**: Run all 15 runtime hooks via cross-platform Node.js dispatchers (`pre-tool-dispatcher.mjs`, `post-stop-dispatcher.mjs`), merge user JSON configs safely with `.bak` fail-closed protection in `installHooks`/`uninstallHooks`, and translate subagent tools per IDE via `renderSubagentForIde()`.
+- **NEVER_DO**: Overwrite user IDE `settings.json`/`hooks.json` destructively or copy raw IDE-incompatible tool names (e.g., `search_files` to Antigravity).
+- **RATIONALE**: Prevents data loss in user configs and runtime `unknown tool` crashes across IDEs.
+
 
 
 

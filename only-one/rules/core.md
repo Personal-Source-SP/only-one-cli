@@ -64,6 +64,21 @@ triggers:
 - **NEVER_DO**: Distribute subagent `.md` templates as untracked loose files without manifest registration or omit their version metadata from the `installed.json` lockfile.
 - **RATIONALE**: Enables the CLI update engine (`inspectAssetUpdates` / `applyAssetUpdates`) to detect outdated subagents and apply updates deterministically across all supported agent runners.
 
+### CORE-012: Pure TypeScript/Node.js CLI Invariant
+- **MUST_DO**: Keep the CLI package pure TypeScript/Node.js (`dist` + `assets` in `package.json`).
+- **NEVER_DO**: Reintroduce native binary toolchains (Go TUI, `bin/`, `scripts/build-go.js`).
+- **RATIONALE**: Eliminates cross-platform binary build friction and keeps npm distribution lightweight.
+
+### CORE-013: Proposal-First Approval Gate for Admin Skills
+- **MUST_DO**: Require `/only-one-agent-setup`, `/only-one-ide-setup`, and `/only-one-doctor` to run read-only preview (`--dry-run --json` or `doctor --json`), present a proposal table, and await explicit user approval before mutating workspace or IDE configs.
+- **NEVER_DO**: Mutate IDE settings, extensions, hooks, skills, or rules without prior user approval.
+- **RATIONALE**: Prevents silent destructive changes to developer workstation configurations.
+
+### CORE-014: Knowledge Graph Size & Integrity Budgets
+- **MUST_DO**: Keep `only-one/INDEX.md <= 2.5 KB`, each `only-one/archives/*.md <= 10 KB`, zero orphan archives, and zero broken `references:` — verified via `auto-archive.ts --lint`.
+- **NEVER_DO**: Let `INDEX.md` or archives grow unbounded with superseded historical prose.
+- **RATIONALE**: Preserves fast SessionStart hydration (`<= 4000` chars) and prevents context bloat.
+
 
 
 

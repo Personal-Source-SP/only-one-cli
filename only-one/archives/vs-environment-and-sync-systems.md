@@ -6,11 +6,11 @@ triggers:
   - "src/core/vs/**"
   - "src/commands/extensions-vs/**"
   - "assets/devenv/editor/**"
-archived_at: 2026-10-30T01:06:00+07:00
+archived_at: 2026-12-13T22:13:00+07:00
 status: active
 references:
-  - only-one/archives/tui-modernization.md
   - only-one/archives/workflow-and-sdlc-systems.md
+  - only-one/archives/cli-tooling-and-developer-ecosystem.md
 affected_modules:
   - src/core/vs
   - src/commands/extensions-vs
