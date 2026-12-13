@@ -304,7 +304,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-idea',
-        version: '0.0.14',
+        version: '0.0.15',
         description: 'Clarify business problems, define strict scope boundaries, build domain models, update CONTEXT.md & ADRs, and produce a lean concept.md specification.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'sparring-partner', 'c4-diagrams', 'ponytail', 'karpathy-ste100-discipline'],
@@ -353,14 +353,14 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-clean',
-        version: '0.0.8',
+        version: '0.0.9',
         description: 'Consolidate related archives, verify deep logic against codebase, and purge stale documents.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'ponytail', 'karpathy-ste100-discipline'],
     },
     {
         name: 'only-one-evolve',
-        version: '0.0.2',
+        version: '0.0.3',
         description: 'Consolidate pending task improvements and apply lean, verified upgrades to target only-one-* skills.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],

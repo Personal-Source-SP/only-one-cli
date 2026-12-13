@@ -12,6 +12,7 @@ import {
     readBoundedStdin,
     saveSessionState,
 } from './lib/hook-core.mjs';
+import { buildSessionStartContext, saveSessionCheckpoint } from './lib/session-memory.mjs';
 
 const TEST_FILE_REGEX = /(\.test\.|\.spec\.|_test\.)/i;
 const JS_TS_REGEX = /\.(ts|tsx|js|jsx|mjs|cjs)$/i;
@@ -110,6 +111,13 @@ async function main() {
             const { warnings, nextState } = evaluateStopBatch(state, { cwd: event.cwd });
             saveSessionState(event.sessionId, nextState);
             for (const w of warnings) process.stderr.write(`${w}\n`);
+        } else if (mode === 'precompact' && isHookEnabled('precompact:save-checkpoint', 'standard')) {
+            saveSessionCheckpoint(event.cwd, { editedFiles: state.editedFiles || [], note: 'Saved automatically before compaction' });
+        } else if (mode === 'sessionstart' && isHookEnabled('session:start-hydrate', 'standard')) {
+            const hydrated = buildSessionStartContext(event.cwd);
+            if (hydrated) {
+                process.stdout.write(`${JSON.stringify({ additionalContext: hydrated })}\n`);
+            }
         }
     } catch {
         // Fail-open for post/stop quality hooks

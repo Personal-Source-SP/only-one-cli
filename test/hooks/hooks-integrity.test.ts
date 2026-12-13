@@ -8,6 +8,7 @@ describe('Hooks Architecture Integrity', () => {
 
     it('contains cross-platform Node.js dispatchers and removes legacy .sh hooks', () => {
         expect(existsSync(join(hooksDir, 'lib', 'hook-core.mjs'))).toBe(true);
+        expect(existsSync(join(hooksDir, 'lib', 'session-memory.mjs'))).toBe(true);
         expect(existsSync(join(hooksDir, 'pre-tool-dispatcher.mjs'))).toBe(true);
         expect(existsSync(join(hooksDir, 'post-stop-dispatcher.mjs'))).toBe(true);
         expect(existsSync(join(hooksDir, 'block-heavy-scripts.sh'))).toBe(false);
@@ -16,15 +17,18 @@ describe('Hooks Architecture Integrity', () => {
         expect(existsSync(join(hooksDir, 'format-on-edit.sh'))).toBe(false);
     });
 
-    it('declares all 12 canonical hook IDs in hooks.metadata.json', () => {
+    it('declares all 15 canonical hook IDs in hooks.metadata.json', () => {
         const metaPath = join(hooksDir, 'hooks.metadata.json');
         expect(existsSync(metaPath)).toBe(true);
         const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
-        expect(meta.hooks).toHaveLength(12);
+        expect(meta.hooks).toHaveLength(15);
         const ids = meta.hooks.map((h: { id: string }) => h.id);
         expect(ids).toContain('pre:no-secrets');
         expect(ids).toContain('pre:gateguard-read-before-edit');
         expect(ids).toContain('pre:pre-commit-quality');
         expect(ids).toContain('stop:batch-format-typecheck');
+        expect(ids).toContain('pre:strategic-compact');
+        expect(ids).toContain('precompact:save-checkpoint');
+        expect(ids).toContain('session:start-hydrate');
     });
 });

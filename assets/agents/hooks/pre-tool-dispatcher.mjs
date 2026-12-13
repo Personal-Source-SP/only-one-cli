@@ -11,6 +11,7 @@ import {
     normalizePath,
     readBoundedStdin,
 } from './lib/hook-core.mjs';
+import { saveSessionCheckpoint, shouldSuggestPlanToConceptCompact } from './lib/session-memory.mjs';
 
 const SECRET_REGEX = /(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|postgres:\/\/[^:\s]+:[^@\s]+@|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY)/;
 const PROTECTED_CONFIG_REGEX = /(\.agents\/hooks|\.claude\/hooks|\.gemini\/(config\/)?hooks|\.claude\/settings\.json|hooks\.json|eslint\.config\.|\.prettierrc)/i;
@@ -108,6 +109,19 @@ export function evaluatePreToolUse(event, options = {}) {
         const failCount = Number(state.mcpFailures?.[event.mcpServer] || 0);
         if (failCount >= 2) {
             warnings.push(`⚠️ [pre:mcp-health-check] MCP server '${event.mcpServer}' đã lỗi ${failCount} lần liên tiếp trong phiên này.`);
+        }
+    }
+
+    // 9. pre:strategic-compact (standard+, fail-open: Plan done -> New Concept boundary)
+    if (event.tool === 'Write' && isHookEnabled('pre:strategic-compact', 'standard', env)) {
+        const compactCheck = shouldSuggestPlanToConceptCompact(cwd, normFile);
+        if (compactCheck.suggest) {
+            saveSessionCheckpoint(cwd, {
+                activeTask: compactCheck.completedSlugs[0],
+                editedFiles: state.editedFiles || [],
+                note: `Transitioning to new concept: ${normFile}`,
+            });
+            warnings.push(compactCheck.message);
         }
     }
 

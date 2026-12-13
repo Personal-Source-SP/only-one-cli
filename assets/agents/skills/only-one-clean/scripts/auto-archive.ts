@@ -10,6 +10,70 @@ export interface ArchiveTaskSummary {
     improvementsStaged: boolean;
 }
 
+export interface OversizedDocEntry {
+    file: string;
+    bytes: number;
+    limitBytes: number;
+}
+
+export interface ArchiveGraphLintReport {
+    valid: boolean;
+    orphanArchives: string[];
+    brokenLinks: string[];
+    oversizedFiles: OversizedDocEntry[];
+}
+
+const INDEX_MAX_BYTES = 2560;
+const ARCHIVE_MAX_BYTES = 10240;
+
+export function lintArchiveGraph(baseDir = process.cwd()): ArchiveGraphLintReport {
+    const indexPath = join(baseDir, 'only-one', 'INDEX.md');
+    const archivesDir = join(baseDir, 'only-one', 'archives');
+    const indexContent = existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : '';
+    const orphanArchives: string[] = [];
+    const brokenLinks: string[] = [];
+    const oversizedFiles: OversizedDocEntry[] = [];
+
+    if (indexContent) {
+        const indexBytes = Buffer.byteLength(indexContent, 'utf8');
+        if (indexBytes > INDEX_MAX_BYTES) {
+            oversizedFiles.push({ file: 'only-one/INDEX.md', bytes: indexBytes, limitBytes: INDEX_MAX_BYTES });
+        }
+    }
+
+    if (existsSync(archivesDir)) {
+        for (const file of readdirSync(archivesDir).filter((f) => f.endsWith('.md'))) {
+            if (indexContent && !indexContent.includes(file)) {
+                orphanArchives.push(file);
+            }
+            const content = readFileSync(join(archivesDir, file), 'utf8');
+            const fileBytes = Buffer.byteLength(content, 'utf8');
+            if (fileBytes > ARCHIVE_MAX_BYTES) {
+                oversizedFiles.push({ file: `only-one/archives/${file}`, bytes: fileBytes, limitBytes: ARCHIVE_MAX_BYTES });
+            }
+            const fmMatch = content.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
+            if (!fmMatch) continue;
+            try {
+                const fm = (yaml.load(fmMatch[1]) || {}) as { references?: string[] };
+                for (const ref of fm.references || []) {
+                    if (typeof ref === 'string' && !existsSync(join(baseDir, ref))) {
+                        brokenLinks.push(`${file} -> ${ref}`);
+                    }
+                }
+            } catch {
+                // Ignore malformed optional frontmatter
+            }
+        }
+    }
+
+    return {
+        valid: orphanArchives.length === 0 && brokenLinks.length === 0 && oversizedFiles.length === 0,
+        orphanArchives,
+        brokenLinks,
+        oversizedFiles,
+    };
+}
+
 export function runAutoArchive(baseDir = process.cwd(), dryRun = false): ArchiveTaskSummary[] {
     const tasksDir = join(baseDir, 'only-one/tasks');
     const archivesDir = join(baseDir, 'only-one/archives');
@@ -118,6 +182,12 @@ Auto-archived by only-one-clean.
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || '')) {
+    if (process.argv.includes('--lint')) {
+        const report = lintArchiveGraph(process.cwd());
+        console.log(JSON.stringify(report, null, 2));
+        if (!report.valid) process.exit(1);
+        process.exit(0);
+    }
     const dryRun = process.argv.includes('--dry-run');
     const results = runAutoArchive(process.cwd(), dryRun);
     console.log(JSON.stringify(results, null, 2));

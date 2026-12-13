@@ -43,6 +43,28 @@
           }
         ]
       }
+    ],
+    "PreCompact": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.agents/hooks/post-stop-dispatcher.mjs --event precompact"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.agents/hooks/post-stop-dispatcher.mjs --event sessionstart"
+          }
+        ]
+      }
     ]
   }
 }

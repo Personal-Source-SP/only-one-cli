@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "managedMarkers": ["pre-tool-dispatcher.mjs", "post-stop-dispatcher.mjs"],
   "hooks": [
     { "id": "pre:no-secrets", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
@@ -13,6 +13,9 @@
     { "id": "post:session-state-tracker", "event": "PostToolUse", "profile": "standard", "mode": "fail-open" },
     { "id": "post:mcp-failure-tracker", "event": "PostToolUseFailure", "profile": "standard", "mode": "fail-open" },
     { "id": "stop:batch-format-typecheck", "event": "Stop", "profile": "standard", "mode": "fail-open" },
-    { "id": "stop:check-console-log", "event": "Stop", "profile": "standard", "mode": "fail-open" }
+    { "id": "stop:check-console-log", "event": "Stop", "profile": "standard", "mode": "fail-open" },
+    { "id": "pre:strategic-compact", "event": "PreToolUse", "profile": "standard", "mode": "fail-open" },
+    { "id": "precompact:save-checkpoint", "event": "PreCompact", "profile": "standard", "mode": "fail-open" },
+    { "id": "session:start-hydrate", "event": "SessionStart", "profile": "standard", "mode": "fail-open" }
   ]
 }

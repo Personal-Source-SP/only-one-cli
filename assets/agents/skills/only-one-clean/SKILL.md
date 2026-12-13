@@ -22,6 +22,7 @@ This skill resolves finished tasks, updates consolidated knowledge archives in o
 - **`scripts/auto-archive.ts`**: Deterministically scans completed tasks, stages improvements, generates archives, and cleans task folders.
   ```bash
   npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts [--dry-run]
+  npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts --lint
   ```
 
 ## Role
@@ -148,8 +149,11 @@ Activate and apply these skills throughout the clean workflow:
 3. For each group with multiple fragmented archives:
    - Generate a single unified archive file: `only-one/archives/<domain-slug>.md` (clean slug; store `archived_at: <ISO-8601>` in frontmatter).
    - Merge the architectural decisions, component flows, and active contracts into a unified domain summary.
+   - **Current-State Snapshot Compression (Lossless Invariants — Lossy History)**: Keep 100% active contracts, real file paths, system invariants, and 1-line ADR rationale; cut superseded historical steps, verbose prose, and raw code snippets > 10 lines (replace with `file:line` references). Target `only-one/archives/<domain>.md <= 10 KB` (`<= 150 lines`) and `only-one/INDEX.md <= 2.5 KB`.
+   - **Hook/Linter Rule Compaction**: In `only-one/rules/<domain>.md`, compress rules already enforced automatically by hooks or linters to a single line tagged `[ENFORCED BY HOOK/LINTER]` so prompt tokens focus on rules only humans/AI can judge.
    - Aggregate all active `references` and `affected_modules`.
    - Update `only-one/INDEX.md` to synchronize catalog entries.
+4. Run `npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts --lint` to verify zero orphan archives, zero broken `references:`, and zero oversized docs (`INDEX.md <= 2.5 KB`, `archives/*.md <= 10 KB`).
 
 ---
 
@@ -212,3 +216,4 @@ Display the cleanup report:
 - Maintain timestamps representing the clean execution moment in frontmatter (`archived_at: <ISO-8601>`).
 - Always produce clean kebab-case slugs for archive filenames (`only-one/archives/<slug>.md`) without timestamp prefixes.
 - Always keep `only-one/INDEX.md` synchronized when distilling rules or authoring/consolidating archives.
+- Keep `only-one/archives/` and `only-one/rules/` flat (no nested domain subfolders); enforce size budgets via `--lint`.

@@ -85,6 +85,10 @@ Preserve domain-skill completeness, sources, tests, `concept.md` schema, Phase 1
 
 ### Step 1 — Discovery & Requirements Clarification (Role: Senior BA)
 
+0. **Context Hygiene & Governance Ingestion**:
+   - Nếu vừa hoàn thành 1 `plan.md` trước đó, nhắc người dùng chạy `/compact` trước khi bắt đầu concept mới.
+   - Đọc `only-one/INDEX.md` (< 200 tokens), sau đó nạp chọn lọc `only-one/rules/<domain>.md` và `only-one/archives/*.md` liên quan (không bulk-load) để tránh đề xuất phương án vi phạm luật hoặc quyết định kiến trúc cũ.
+
 1. **One-Question-At-A-Time Problem Discovery**:
    - Ask focused questions to uncover the **Root Problem / Business Pain Point** (Why are we building this? Who is it for?).
    - **Deconstruct Problem & Goal into Structured Bullet Points**: Never write monolithic paragraphs. Deconstruct the problem into *Context/Trigger*, *Defect/Symptom*, *Root Cause*, and *Impact*. Deconstruct goals into *Core Outcome* and *Detailed Acceptance Criteria*.

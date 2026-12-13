@@ -68,7 +68,13 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
     const packageRoot = resolvePackageRoot(import.meta.url);
     const srcHooksDir = join(packageRoot, 'assets', 'agents', 'hooks');
 
-    const hookScripts = ['lib/hook-core.mjs', 'pre-tool-dispatcher.mjs', 'post-stop-dispatcher.mjs', 'hooks.metadata.json'];
+    const hookScripts = [
+        'lib/hook-core.mjs',
+        'lib/session-memory.mjs',
+        'pre-tool-dispatcher.mjs',
+        'post-stop-dispatcher.mjs',
+        'hooks.metadata.json',
+    ];
 
     const installedFiles: string[] = [];
     const configsCreated: string[] = [];
