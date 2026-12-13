@@ -26,6 +26,9 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     const results: CheckResult[] = [];
     const cwd = options.cwd || process.cwd();
 
+    const isWindows = process.platform === 'win32';
+    const home = homedir();
+
     // 1. Môi trường: Node.js, npm, nvm, git
     const gitRes = await checkGit();
     results.push({ ...gitRes, category: 'Environment' });
@@ -34,7 +37,11 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     results.push({ ...nodeRes, category: 'Environment' });
 
     try {
-        const npmVersion = execFileSync('npm', ['--version'], { encoding: 'utf-8' }).trim();
+        const npmVersion = execFileSync('npm', ['--version'], {
+            encoding: 'utf-8',
+            shell: isWindows,
+            stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim();
         results.push({
             category: 'Environment',
             name: 'npm',
@@ -54,9 +61,16 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     }
 
     try {
-        const nvmOutput = execFileSync('bash', ['-c', 'source ~/.nvm/nvm.sh 2>/dev/null && nvm --version'], {
-            encoding: 'utf-8',
-        }).trim();
+        const nvmOutput = isWindows
+            ? execFileSync('nvm', ['version'], {
+                  encoding: 'utf-8',
+                  shell: true,
+                  stdio: ['ignore', 'pipe', 'ignore'],
+              }).trim()
+            : execFileSync('bash', ['-c', 'source ~/.nvm/nvm.sh 2>/dev/null && nvm --version'], {
+                  encoding: 'utf-8',
+                  stdio: ['ignore', 'pipe', 'ignore'],
+              }).trim();
         results.push({
             category: 'Environment',
             name: 'nvm',
@@ -78,7 +92,11 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
 
     // 2. Thư viện & Tools: GitNexus
     try {
-        const gitNexusVer = execFileSync('gitnexus', ['--version'], { encoding: 'utf-8' }).trim();
+        const gitNexusVer = execFileSync('gitnexus', ['--version'], {
+            encoding: 'utf-8',
+            shell: isWindows,
+            stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim();
         results.push({
             category: 'Libraries',
             name: 'GitNexus',
@@ -207,27 +225,29 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         });
     }
 
-    // 5. Skills: Check against SKILLS manifest
-    for (const skill of SKILLS) {
-        const skillPath = join(cwd, '.agents', 'skills', skill.name, 'SKILL.md');
-        let exists = false;
+    // 5. Skills: Check against SKILLS manifest (local workspace or global IDE config)
+    const skillLocations = [
+        { label: '.agents/skills', dir: join(cwd, '.agents', 'skills') },
+        { label: '~/.gemini/config/skills', dir: join(home, '.gemini', 'config', 'skills') },
+        { label: '~/.claude/skills', dir: join(home, '.claude', 'skills') },
+        { label: '~/.cursor/skills', dir: join(home, '.cursor', 'skills') },
+    ];
 
-        try {
-            await access(skillPath);
-            exists = true;
-        } catch {}
+    for (const skill of SKILLS) {
+        const matchedLoc = skillLocations.find((loc) => existsSync(join(loc.dir, skill.name, 'SKILL.md')));
+        const exists = Boolean(matchedLoc);
 
         results.push({
             category: 'Agent Skills',
             name: `skill: ${skill.name}`,
             ok: exists,
-            detail: exists ? '.agents/skills' : 'Missing',
+            detail: matchedLoc ? matchedLoc.label : 'Missing',
             required: false,
-            remediation: exists ? undefined : `Sync skill '${skill.name}' via only-one`,
+            remediation: exists ? undefined : `Sync skill '${skill.name}' via only-one setup --skill ${skill.name}`,
         });
     }
 
-    // Rules: Check AGENTS.md files + RULES manifest
+    // Rules: Check AGENTS.md files + RULES manifest (local workspace or global IDE config)
     try {
         const rulesPath = join(cwd, '.agents', 'AGENTS.md');
         await access(rulesPath);
@@ -249,20 +269,22 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         });
     }
 
-    for (const ruleManifest of RULES) {
-        const rulePath = join(cwd, '.agents', 'rules', ruleManifest.sourceFile);
-        let exists = false;
+    const ruleLocations = [
+        { label: '.agents/rules', dir: join(cwd, '.agents', 'rules') },
+        { label: '~/.gemini/config/rules', dir: join(home, '.gemini', 'config', 'rules') },
+        { label: '~/.claude/rules', dir: join(home, '.claude', 'rules') },
+        { label: '~/.cursor/rules', dir: join(home, '.cursor', 'rules') },
+    ];
 
-        try {
-            await access(rulePath);
-            exists = true;
-        } catch {}
+    for (const ruleManifest of RULES) {
+        const matchedLoc = ruleLocations.find((loc) => existsSync(join(loc.dir, ruleManifest.sourceFile)));
+        const exists = Boolean(matchedLoc);
 
         results.push({
             category: 'Agent Rules',
             name: `rule: ${ruleManifest.id}`,
             ok: exists,
-            detail: exists ? `.agents/rules/${ruleManifest.sourceFile}` : 'Missing',
+            detail: matchedLoc ? `${matchedLoc.label}/${ruleManifest.sourceFile}` : 'Missing',
             required: false,
             remediation: exists ? undefined : `Install rule '${ruleManifest.id}' via only-one setup --rule ${ruleManifest.id}`,
         });
