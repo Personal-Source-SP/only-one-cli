@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import yaml from 'js-yaml';
 
 export interface LintViolation {
-    type: 'frontmatter' | 'section' | 'ste100_length' | 'bloat';
+    type: 'frontmatter' | 'section' | 'ste100_length' | 'bloat' | 'contract';
     message: string;
     line?: number;
 }
@@ -52,6 +52,19 @@ export function lintSkill(content: string): LintResult {
         }
     });
 
+    if (/\bassets\/skills\//.test(content)) {
+        violations.push({
+            type: 'contract',
+            message: 'Stale script path detected: use assets/agents/skills/ instead of assets/skills/',
+        });
+    }
+    if (/\bonly-one\/rules\.md\b/.test(content)) {
+        violations.push({
+            type: 'contract',
+            message: 'Legacy memory reference detected: use only-one/INDEX.md instead of only-one/rules.md',
+        });
+    }
+
     if (wordCount > 2500) {
         violations.push({
             type: 'bloat',
@@ -66,10 +79,33 @@ export function lintSkill(content: string): LintResult {
     };
 }
 
+export function validateAllSkills(skillsDir: string) {
+    const entries = readdirSync(skillsDir, { withFileTypes: true }).filter(
+        (entry) => entry.isDirectory() && entry.name.startsWith('only-one-') && !entry.name.endsWith('-development'),
+    );
+    const failedSkills: Array<{ skill: string; violations: LintViolation[] }> = [];
+    for (const entry of entries) {
+        const skillFile = join(skillsDir, entry.name, 'SKILL.md');
+        if (!existsSync(skillFile)) continue;
+        const res = lintSkill(readFileSync(skillFile, 'utf8'));
+        if (!res.valid) {
+            failedSkills.push({ skill: entry.name, violations: res.violations });
+        }
+    }
+    return { allValid: failedSkills.length === 0, totalChecked: entries.length, failedSkills };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || '')) {
+    if (process.argv[2] === '--all') {
+        const root = process.argv[3] || resolve(process.cwd(), 'assets/agents/skills');
+        const report = validateAllSkills(root);
+        console.log(JSON.stringify(report, null, 2));
+        if (!report.allValid) process.exit(1);
+        process.exit(0);
+    }
     const targetFile = process.argv[2];
     if (!targetFile || !existsSync(targetFile)) {
-        console.error('Usage: npx tsx lint-skill.ts <path-to-SKILL.md>');
+        console.error('Usage: npx tsx lint-skill.ts <path-to-SKILL.md> | --all [skills-dir]');
         process.exit(1);
     }
     const result = lintSkill(readFileSync(targetFile, 'utf8'));

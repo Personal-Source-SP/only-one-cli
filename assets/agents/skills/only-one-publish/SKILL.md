@@ -31,6 +31,18 @@ Kỹ năng này tự động hoá toàn bộ chu trình phát hành phần mềm
   node scripts/publish.js --target github [--dry-run]
   ```
 
+## Role
+
+### Assigned Persona & Authority
+- **Assigned Persona**: **Release Manager**.
+- **Core Mindset**: Phát hành an toàn theo Conventional Commits và kiểm tra sạch working tree.
+
+## Guardrails
+
+- 🛑 Không sửa tay version trong `package.json` khi chưa chạy `release-helper.ts`.
+- 🛑 Không phát hành hoặc gắn tag khi git working tree còn thay đổi chưa commit.
+- 🛑 Bắt buộc chạy `--dry-run` và xin xác nhận trước khi publish.
+
 ## Hướng dẫn Cài đặt Package Private cho Thành viên
 
 Để cài đặt và sử dụng `@personal-source-sp/only-one` từ GitHub Packages, người dùng cấu hình tệp `~/.npmrc` cá nhân:

@@ -23,7 +23,7 @@ This skill prepares, validates, and publishes GitHub pull requests from local br
 
 - **`scripts/check-git-status.ts`**: Deterministically checks branch readiness, uncommitted files, and unpushed commits.
   ```bash
-  npx tsx assets/skills/only-one-pr-git/scripts/check-git-status.ts
+  npx tsx assets/agents/skills/only-one-pr-git/scripts/check-git-status.ts
   ```
 
 ## Role

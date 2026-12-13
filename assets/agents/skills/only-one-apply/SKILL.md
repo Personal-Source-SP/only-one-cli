@@ -39,6 +39,11 @@ This skill executes an approved plan, debug document, or review finding set with
   ```bash
   npx tsx assets/agents/skills/only-one-apply/scripts/worktree-runner.ts
   ```
+- **`scripts/check-scope-alignment.ts`**: Đối chiếu danh sách file thực tế bị sửa với `plan.md` để chặn scope drift.
+  ```bash
+  npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>
+  ```
+- **`scripts/aggregate-evidence.ts`**: Tổng hợp bằng chứng kiểm thử và xuất `evidence.md`.
 
 ## Role
 
@@ -175,8 +180,8 @@ For `review.md`:
    - For `plan.md`, ingest Section 1 Directory Structure Changes.
    - For `debug.md`, ingest Section 1 Diagnosis to understand the proven root cause and fix constraints. For `review.md`, ingest each selected finding Diagnosis and its finding-local File Changes.
 2. **Parse executable tasks**:
-   - For `plan.md`, `debug.md`, or `review.md`, jump to **Section 2 File Changes** and read ordered headings `### <order>. [<ACTION>] <path>`.
-   - Require each task block to contain `Status`, `Context`, `Target Symbols / AST Seams`, `Invariants`, `Depends On`, and `Fast Test Command` before its checklist and unified diff.
+   - For `plan.md` or `debug.md`, jump to **Section 4 File Changes** (or finding-local `File Changes` in `review.md`) and read ordered headings `### <order>. [<ACTION>] <path>`.
+   - Require each task block to contain `Status`, `Task Type`, `Wave`, `Depends On`, `Context`, `Target Symbols / AST Seams`, and `Invariants` before its checklist and unified diff. Look up test commands in **Section 3**.
    - Treat heading order as execution order and `Depends On` as blocking edges.
    - Skip tasks marked `[x]`; identify the first `[ ]` or `[/]` task. Cancelled or empty selection performs zero mutations; unselected findings remain `OPEN`.
 3. **Build Execution Waves (DAG Partitioning)**:
@@ -232,6 +237,10 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 2. **Thực thi các Lệnh Chạy thử Nghiệm thu Thực tế (Runtime Sanity & Trial Execution)**:
    - Đọc Section 3.2 của `plan.md`: BẮT BUỘC thực thi các lệnh chạy thử thật (CLI commands, Web flows, hoặc API curl probes) trên terminal.
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
+
+2b. **Post-Apply Scope Alignment Gate**:
+   - Chạy `npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>`.
+   - Nếu phát hiện `unexpectedFiles` (scope drift), báo cáo ngay cho PM trước khi xuất `evidence.md`.
 
 3. **Thu thập Bằng chứng & Xuất bản Báo cáo `evidence.md`**:
    - Kích hoạt `aggregate-evidence.ts` để sinh báo cáo `only-one/tasks/<slug>/evidence.md`.

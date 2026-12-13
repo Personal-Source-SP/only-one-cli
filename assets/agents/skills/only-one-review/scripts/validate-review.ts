@@ -10,7 +10,7 @@ export interface ReviewValidationResult {
 
 export function validateReviewDoc(content: string): ReviewValidationResult {
     const errors: string[] = [];
-    const findingMatches = [...content.matchAll(/### (FINDING-\d+):\s*([^\r\n]+)/g)];
+    const findingMatches = [...content.matchAll(/### ((?:FINDING|REV-[A-Z]+|OCR-[A-Z]+)-\d+)\s*[:—-]\s*([^\r\n]+)/g)];
     const statusCounts: Record<string, number> = {};
 
     findingMatches.forEach((m) => {
@@ -26,6 +26,10 @@ export function validateReviewDoc(content: string): ReviewValidationResult {
             }
         }
     });
+
+    if (/^incomplete:\s*true/m.test(content) && /^verdict:\s*APPROVE/m.test(content)) {
+        errors.push('Fail-closed violation: incomplete review cannot carry verdict APPROVE');
+    }
 
     if (findingMatches.length === 0 && !content.includes('Zero actionable findings')) {
         errors.push('Review document contains no structured findings');

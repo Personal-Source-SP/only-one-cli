@@ -26,7 +26,7 @@ export const COMBOS: ComboManifest[] = [
     },
     {
         id: 'only-one-flow',
-        version: '0.0.19',
+        version: '0.0.20',
         name: 'Only One Universal Flow Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
@@ -65,6 +65,7 @@ export const COMBOS: ComboManifest[] = [
             'karpathy-ste100-discipline',
             'anti-tautology-testing',
             'task-lifecycle-resolution',
+            'only-one-do',
             'only-one-idea',
             'only-one-plan',
             'only-one-apply',
@@ -75,6 +76,7 @@ export const COMBOS: ComboManifest[] = [
             'only-one-clean',
             'only-one-evolve',
             'only-one-pr-git',
+            'only-one-publish',
         ],
         rules: ['context-and-tools', 'execution-terminal', 'karpathy-ste100-discipline'],
         hooks: ['block-heavy-scripts', 'no-secrets', 'format-on-edit', 'protect-configs'],

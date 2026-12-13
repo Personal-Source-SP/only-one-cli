@@ -21,10 +21,19 @@ This skill inspects code changes against architectural standards and quality inv
 ```
 
 - No argument means current branch against `main`.
-- `branch` means `ocr review --from <from> --to <to> --output <review-path>`.
-- `commit` without SHA means latest commit: `ocr review --commit HEAD --output <review-path>`; with SHA: `ocr review --commit <sha> --output <review-path>`.
-- `changes` means staged, unstaged, and untracked workspace files: `ocr review --output <review-path>`.
-- Never auto-install or configure OCR.
+- `branch`, `commit`, or `changes` computes the target unified git diff (`git diff`).
+- Nếu `ocr --version` có sẵn, có thể dùng `ocr` như một chiều bổ sung tùy chọn; KHÔNG dừng nếu thiếu `ocr`.
+
+## Available Scripts
+
+- **`scripts/dedup-findings.ts`**: Phát hiện security trigger, gộp lỗi trùng theo đoạn bằng chứng và chấm Skeptic Verifier fail-closed.
+  ```bash
+  npx tsx assets/agents/skills/only-one-review/scripts/dedup-findings.ts <raw-review.json>
+  ```
+- **`scripts/validate-review.ts`**: Kiểm định cấu trúc `review.md` và ràng buộc fail-closed.
+  ```bash
+  npx tsx assets/agents/skills/only-one-review/scripts/validate-review.ts <path-to-review.md>
+  ```
 
 ## Role
 
@@ -66,13 +75,17 @@ Run one requested OCR mode, preserve every OCR finding, investigate each claim, 
 ### Step 1 — Preflight
 
 1. Verify Git repository, requested refs, and SHA.
-2. Run `ocr --version`; stop if unavailable. Do not install or configure it.
-3. Create output directory and unique review path.
-4. Run exactly one OCR command for selected mode. Stop on non-zero exit or empty output; do not publish partial report.
+2. Compute unified git diff and changed file list for the selected mode.
+3. Check optional `ocr --version`; continue seamlessly using Native Multi-Agent Review if absent.
 
-### Step 2 — Normalize findings
+### Step 2 — Hybrid Multi-Dimension Review, Dedup & Skeptic Verify
 
-Translate narrative to Vietnamese while preserving paths, symbols, commands, snippets, evidence, severity, and technical meaning. Do not add, merge, split, suppress, or reprioritize OCR findings. Preserve OCR severity; missing severity becomes `UNCLASSIFIED`.
+1. **Multi-Dimension Review** (song song nếu IDE hỗ trợ, tuần tự cô lập vai trò nếu không):
+   - `quality`: Logic, edge cases, error handling, maintainability.
+   - `stack`: Quy ước framework mục tiêu (TypeScript / Next.js / NestJS).
+   - `security`: Tự động bật khi `detectSecurityTrigger(diff, changedFiles)` trả `true`.
+2. **Deterministic Deduplication**: Chạy `scripts/dedup-findings.ts` gộp trùng theo `file::evidence`, giữ mức `severity` cao nhất.
+3. **Adversarial Skeptic Verifier (Fail-Closed)**: Mọi lỗi `CRITICAL`/`HIGH` phải qua kiểm chứng độc lập. Chỉ hạ xuống `advisory` khi chứng minh false-positive với `confidence >= 0.8`. Mọi lỗi agent hoặc `incomplete: true` giữ nguyên `verdict: CHANGES_REQUESTED`.
 
 For every finding, reproduce the claim and record evidence. Prove Root Cause before marking finding `OPEN`. Unproven claims use `NON_EXECUTABLE` and record the evidence gap. Never modify source code during review.
 
@@ -139,7 +152,7 @@ Only proven findings with complete machine-readable file tasks may be `OPEN` and
 
 ## Guardrails
 
-- OCR remains sole source of findings.
-- No source mutation, auto-install, or OCR configuration.
-- Do not route findings through `only-one-debug`.
+- 🛑 Không sửa mã nguồn trong lúc review.
+- 🛑 Fail-closed: mọi chiều review lỗi hoặc không thể kiểm chứng phải giữ trạng thái `CHANGES_REQUESTED`.
+- 🛑 Không chặn luồng review nếu thiếu `ocr`; chỉ dùng `ocr` khi đã cài sẵn.
 - Keep finding IDs stable within report and preserve one finding as one isolated apply group.

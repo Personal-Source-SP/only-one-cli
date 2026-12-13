@@ -24,7 +24,7 @@ This skill researches current codebase implementations, evaluates architectural 
 
 - **`scripts/validate-plan.ts`**: Deterministically verifies plan.md sections, diff syntax, and DAG dependencies.
   ```bash
-  npx tsx assets/skills/only-one-plan/scripts/validate-plan.ts <path-to-plan.md>
+  npx tsx assets/agents/skills/only-one-plan/scripts/validate-plan.ts <path-to-plan.md>
   ```
 
 ## Role
@@ -114,7 +114,7 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 
 `i-have-adhd` is a presentation adapter, not an execution policy. Priority: safety → workflow lifecycle, gates, artifacts, and order → domain-skill completeness and evidence → ADHD-friendly formatting → generic style. Preserve domain-skill completeness, source evidence, all canonical `plan.md` sections, file task-block order, Unified Diffs, and verification rigor. Structured tables, sources, and diffs are exempt from prose list limits.
 
-## 1. Skills Catalog (Plan — Research & Design Execution)
+## 2. Skills Catalog (Plan — Research & Design Execution)
 
 | Skill | Trigger condition (Use When) | Core Purpose (What It Does) |
 | :--- | :--- | :--- |
@@ -179,6 +179,11 @@ src/modules/order/
     └── [MODIFY] StationsPage.tsx     # Controlled Select components & event handlers
 ```
 
+### Patterns to Mirror (Chuẩn tham chiếu từ Codebase)
+| Hạng mục | Nguồn mẫu (`path:line`) | Quy ước cần bám theo |
+| :--- | :--- | :--- |
+| Naming / Error / Test | `path/to/sample.ts:10` | <Quy ước đặt tên, xử lý lỗi hoặc test sẵn có trong repo> |
+
 ## Section 2. Story Board (User Journey & Feature Scenarios)
 Mô tả kịch bản hành vi kèm sơ đồ trực quan dưới mỗi story cho từng tính năng:
 
@@ -241,11 +246,6 @@ Each file is a machine-readable task block. Preserve the exact heading format an
 *(For `[DELETE]` files: state reason for deletion and verified references.)
 
 For test files, use **Test checklist** covering fixture/helper reuse, no duplicate setup, changed behavior only, existing toolchain, Decision, and Rejected alternative.
-
-## Section 3. Test Cases & Verification Matrix
-- **Test Case Matrix Table**: Liệt kê các Test Cases chi tiết (| Test ID | Module | Kịch bản | Mong đợi |).
-- **Runtime Sanity & Trial Execution**:
-  - `<Lệnh chạy thử CLI / kịch bản Web / endpoint API thật kèm kết quả in ra mong đợi>`
 ```
 
 ---

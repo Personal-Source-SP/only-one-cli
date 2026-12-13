@@ -21,7 +21,7 @@ This skill resolves finished tasks, updates consolidated knowledge archives in o
 
 - **`scripts/auto-archive.ts`**: Deterministically scans completed tasks, stages improvements, generates archives, and cleans task folders.
   ```bash
-  npx tsx assets/skills/only-one-clean/scripts/auto-archive.ts [--dry-run]
+  npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts [--dry-run]
   ```
 
 ## Role

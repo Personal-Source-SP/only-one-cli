@@ -21,7 +21,7 @@ If input does not describe the idea or problem, ask a focused question before pr
 
 - **`scripts/scaffold-concept.ts`**: Deterministically scaffolds concept.md with validated slug and STE-100 sections.
   ```bash
-  npx tsx assets/skills/only-one-idea/scripts/scaffold-concept.ts <slug> [Title]
+  npx tsx assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts <slug> [Title]
   ```
 
 ## Role & Collaboration Model

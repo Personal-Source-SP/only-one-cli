@@ -17,6 +17,13 @@ This skill provides an accelerated workflow for small, bounded changes and quick
 
 If input is missing or empty, ask the user to provide a brief description of the task.
 
+## Available Scripts
+
+- **`scripts/validate-flash-diff.ts`**: Kiểm tra biên giới sửa nhanh (<= 3 files, < 100 dòng).
+  ```bash
+  npx tsx assets/agents/skills/only-one-flash/scripts/validate-flash-diff.ts <diff-file>
+  ```
+
 ## Role
 
 ### Assigned Persona & Authority
@@ -35,7 +42,7 @@ You are a **Senior Software Engineer** executing high-speed, high-precision code
 - Perform rapid, targeted codebase research without generating task folders or markdown planning files on disk (**Zero Disk Plan Footprint**).
 - Output an ultra-clean, structured plan directly into the chat response and **pause for user confirmation/feedback** before applying code changes. Include **Description**, **Target Structure**, compact **File Changes**, and **Verification**.
 - Compact File Changes use heading order as execution order and contain only `Target`, `Change`, `Preserve`, and `Fast Test`.
-- Ingest and strictly enforce `only-one/rules.md`, relevant `only-one/archives/*.md`, `only-one/CONTEXT.md`, and framework-specific skills (`SKILL.md`) in working memory without cluttering the chat output.
+- Ingest and strictly enforce `only-one/INDEX.md` (`only-one/rules/<domain>.md`), relevant `only-one/archives/*.md`, `only-one/CONTEXT.md`, and framework-specific skills (`SKILL.md`) in working memory without cluttering the chat output.
 - Apply approved file changes sequentially in thin, clean slices adhering to project coding conventions, YAGNI, and the Reuse-First Invariant.
 - Run each targeted Fast Test, then aggregate verification, and provide a concise summary walkthrough.
 
@@ -56,7 +63,7 @@ Before emitting the Flash Plan, read and activate `i-have-adhd`; keep it active 
 | Skill | Trigger condition (Use When) | Core Purpose (What It Does) |
 | :--- | :--- | :--- |
 | **`i-have-adhd`** | Every user-visible turn | Action-first progress output without changing review gates, execution, or verification. |
-| **`context-engineering`** | Step 1 (Ingesting rules & skills) | Load only the essential negative rules in `only-one/rules.md`, relevant `archives/`, and framework skills into working memory. |
+| **`context-engineering`** | Step 1 (Ingesting rules & skills) | Load only the essential negative rules via `only-one/INDEX.md`, relevant `archives/`, and framework skills into working memory. |
 | **`incremental-implementation`** | Step 3 (Applying file changes) | Apply precise code edits adhering to type contracts, safe defaults, and clean diffs. |
 | **`code-simplification`** | Step 3 (Quality Gate) | Eliminate dead code, unused imports, speculative abstractions, and keep cognitive complexity low (YAGNI). |
 | **`test-driven-development`** | Step 4 (Verification) | Enforce the Beyoncé Rule (*"If you changed behavior, you must verify it with a test"*), running fast targeted test commands. |
@@ -73,7 +80,7 @@ Before emitting the Flash Plan, read and activate `i-have-adhd`; keep it active 
    - Identify target files and symbols using `grep_search` or `list_dir`.
    - Perform **Mandatory Reuse-First Audit**: Check `src/utils/`, `src/helpers/`, `src/hooks/`, `src/common/`, `src/components/` to reuse existing utilities and avoid duplicate logic.
 2. **Only-One Governance Ingestion**:
-   - Read `only-one/rules.md` to strictly enforce mandatory negative rules (`[NEVER]`, `[ALWAYS]`, `[AVOID]`).
+   - Read `only-one/INDEX.md` (< 200 tokens) and match `Trigger Globs` to load `only-one/rules/<domain>.md` + `only-one/rules/core.md`.
    - Search and read ONLY the relevant `only-one/archives/*.md` matching the domain/module of the target files to understand past architectural invariants.
    - Check `only-one/CONTEXT.md` for domain terminology.
 3. **Target-Driven Tech Skills & Rules**:
@@ -140,7 +147,7 @@ Use heading order as execution order. Keep Flash blocks compact: do not add `Sta
     - Apply approved compact File Changes sequentially by heading order using `replace_file_content` or `multi_replace_file_content`.
     - Run each block's `Fast Test` before continuing to the next block.
 2. **Strict Quality Invariants**:
-    - 100% compliance with `only-one/rules.md` and loaded framework skills.
+    - 100% compliance with loaded `only-one/rules/<domain>.md` and framework skills.
     - No dead code, orphan imports, temporary console logs, or speculative abstractions.
     - Preserve exact existing repository formatting and conventions.
 

@@ -19,6 +19,13 @@ This skill isolates bug triggers, reproduces failures via red feedback loops, an
 - **With `<error log / description>`**: create `only-one/tasks/<YYYYMMDD-HHmmss>-debug-<slug>/debug.md`.
 - **Missing input**: ask for error stack trace, log, or unexpected behavior.
 
+## Available Scripts
+
+- **`scripts/validate-debug.ts`**: Kiểm định cấu trúc 4-section và khối diff trong `debug.md`.
+  ```bash
+  npx tsx assets/agents/skills/only-one-debug/scripts/validate-debug.ts <path-to-debug.md>
+  ```
+
 ## Role
 
 ### Assigned Persona & Authority
@@ -113,7 +120,7 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 1. Update frontmatter to `status: planning`.
 2. Include an ASCII Directory Structure tree diagram at the top of Section 2 showing affected tests and source files with standard action tags (`[NEW]`, `[MODIFY]`, `[DELETE]`).
 3. Create ordered Section 2 task blocks for the regression test first, then production changes.
-4. Require every block to contain `Status`, `Context`, `Target Symbols / AST Seams`, `Invariants`, `Depends On`, and `Fast Test Command`.
+4. Require every Section 4 block to contain `Status`, `Task Type`, `Wave`, `Depends On`, `Context`, `Target Symbols / AST Seams`, and `Invariants` (centralize test commands in Section 3).
 5. Include a Ponytail checklist for production files or Test checklist for test files.
 6. Include a Git-standard Unified Diff in each block.
 7. Keep changes minimal and directly tied to proven root cause.

@@ -28,7 +28,7 @@ This skill bundles deterministic helper scripts to avoid manual token-heavy file
   ```
 - **`scripts/lint-skill.ts`**: Audits `SKILL.md` for frontmatter integrity, ASD-STE100 sentence lengths, and token bloat.
   ```bash
-  npx tsx assets/agents/skills/only-one-evolve/scripts/lint-skill.ts <path-to-skill>
+  npx tsx assets/agents/skills/only-one-evolve/scripts/lint-skill.ts <path-to-skill> | --all [skills-dir]
   ```
 - **`scripts/scaffold-linter-rule.ts`**: Tự động sinh mã ESLint AST rule khi phát hiện lỗi lặp lại có tính chất cú pháp.
   ```bash
@@ -43,7 +43,7 @@ This skill bundles deterministic helper scripts to avoid manual token-heavy file
 - **Allowed Actions**:
   - Run `scripts/aggregate.ts` to fetch pending improvements.
   - Group improvements by target skill.
-  - Read target `SKILL.md` files in `assets/skills/<skill>/` and active config directories.
+  - Read target `SKILL.md` files in `assets/agents/skills/<skill>/` and active config directories.
   - Synthesize concise, atomic additions/modifications.
   - Present proposed Unified Diff to user for review and approval.
   - Run `scripts/lint-skill.ts` to verify post-patch quality.

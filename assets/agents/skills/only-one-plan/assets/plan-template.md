@@ -16,6 +16,11 @@ branch: ~
 <visual tree of files to be added, modified, or deleted>
 ```
 
+### Patterns to Mirror (Chuẩn tham chiếu từ Codebase)
+| Hạng mục | Nguồn mẫu (`path:line`) | Quy ước cần bám theo |
+| :--- | :--- | :--- |
+| Naming / Error / Data / Test | `path/to/sample.ts:1` | <Quy ước hiện có cần tuân thủ> |
+
 ## Section 2. Story Board (User Journey & Feature Scenarios)
 
 ### Story 1: Feature / Component Name [NEW|MODIFY|DELETE]
@@ -38,15 +43,15 @@ flowchart LR
 
 ## Section 3. Test Cases & Verification Matrix
 
-### 3.1. Concept Coverage & Traceability Matrix
-| Tiêu chí Concept | Mô tả Nghiệm thu | Test Cases / Tasks Đáp ứng | Trạng thái |
-| :--- | :--- | :--- | :---: |
-| **`AC-1`** | <Acceptance Criteria 1> | `TC-01`, Task 1 | 🟢 100% Phủ |
-
-### 3.2. Test Case Specification Matrix
+### 3.1. Test Case Specification Matrix
 | Test ID | Concept Ref | Story / Module | Tên Test Case (`it / test`) | Điều kiện / Dữ liệu đầu vào | Kết quả kỳ vọng (Assertions) | Loại test | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
 | `TC-01` | `AC-1` | Story 1 (Happy) | `it('...')` | <Input / Precondition> | <Expected Assertion> | Unit | `[ ]` |
+
+### 3.2. Runtime Sanity & Trial Execution Steps
+#### Trial 1: [CLI] <Tên kiểm thử chạy thử thực tế>
+- **Lệnh chạy thử**: `<command>`
+- **Kết quả kỳ vọng**: `<expected output>`
 
 ### Automated Test Execution Commands
 - `<Test execution commands for full suite or specific modules>`

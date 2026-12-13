@@ -14,6 +14,7 @@ import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 import { fetchSkillContentFromGitHub } from './remote/github-fetcher.js';
 import { saveSkillToLockfile } from './remote/lockfile.js';
 import { installSkillViaSkillsCli } from './remote/skills-sh-installer.js';
+import { syncSkillCommandShims } from './command-shims.js';
 import { syncGlobalSkillsManifest } from './manifest-bridge.js';
 
 const skillsDir = join(resolvePackageRoot(import.meta.url), 'assets/agents/skills');
@@ -191,6 +192,12 @@ export const installSkills = async (request: {
             };
         });
         await recordInstalledAssetsBatch(projectDir, entries, isGlobal);
+        await syncSkillCommandShims({
+            projectDir,
+            toolIds: selectedTools.map((t) => t.value),
+            skillNames: uniqueSkillNames,
+            isGlobal,
+        });
     }
 
     if (isGlobal) {
