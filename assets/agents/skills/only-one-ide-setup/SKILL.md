@@ -24,19 +24,21 @@ Inspects and syncs editor `settings.json`, IDE extensions, and Git/shell profile
 ### Step 2 — Present Proposal Report & Wait for Approval
 Present a concise table to the user containing:
 - **Target Editor(s) / Shell Profile**
-- **Planned Changes** (settings keys to merge, missing extension IDs to install, or shell snippets to sync)
-- **Exact Command(s)** to be executed:
-  - Settings: `npx only-one setting-vs --editors <ids>`
-  - Extensions: `npx only-one extensions-vs --editors <ids>`
-  - Git/Shell: `npx only-one git --profile <bash|zsh|all> --snippets <ids>`
+- **Planned Additions / Updates** (settings keys to merge, missing extension IDs to install, or shell snippets to sync)
+- **Planned Removals / Prune Impact** (extra extensions removed if `--prune` is enabled; managed shell snippet blocks replaced on sync; note that `setting-vs` never auto-deletes user keys from `settings.json`)
+- **Exact Command(s)** to be executed (include `--force` only after approval to avoid TTY hangs):
+  - Settings: `npx only-one setting-vs --editors <ids> [--settings <keys>] --force`
+  - Extensions: `npx only-one extensions-vs --editors <ids> [--extensions <ids>] [--prune] --force`
+  - Git/Shell: `npx only-one git --profile <bash|zsh|all> (--all | --snippets <ids>) --force`
 
-STOP and wait for explicit user approval before running any mutating command.
+STOP and wait for explicit user approval (require separate explicit confirmation before enabling `--prune` on `extensions-vs` since it removes extensions outside the manifest).
 
 ### Step 3 — Execute Approved Sync & Verify
 1. Run ONLY the approved command(s).
 2. Re-run `npx only-one doctor --editor <target> --json` to confirm IDE settings and extensions status.
 
 ## Guardrails
-- Never mutate `settings.json`, install extensions, or overwrite shell profiles before explicit user approval.
+- Never mutate `settings.json`, install/prune extensions, or overwrite shell profiles before explicit user approval.
+- Never pass `--prune` to `extensions-vs` without explicit user opt-in (risk of removing user-installed personal extensions).
 - Keep AI agent assets (skills, rules, hooks, MCPs, subagents, combos) out of scope and redirect those requests to `/only-one-agent-setup`.
 - Never execute unapproved commands or silently swallow CLI errors.

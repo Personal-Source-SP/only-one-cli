@@ -388,7 +388,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-ide-setup',
-        version: '0.0.1',
+        version: '0.0.2',
         description: 'Agent-First DevEnv setup skill for syncing editor settings, extensions, and Git/shell profiles with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
