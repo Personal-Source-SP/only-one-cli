@@ -380,9 +380,16 @@ export const SKILLS: SkillManifest[] = [
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
     },
     {
-        name: 'only-one-setup',
+        name: 'only-one-agent-setup',
         version: '0.0.1',
-        description: 'Agent-First unified setup skill with mandatory proposal approval gate before mutating workspace or global IDE configs.',
+        description: 'Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos) with a mandatory proposal approval gate.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
+    {
+        name: 'only-one-ide-setup',
+        version: '0.0.1',
+        description: 'Agent-First DevEnv setup skill for syncing editor settings, extensions, and Git/shell profiles with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },

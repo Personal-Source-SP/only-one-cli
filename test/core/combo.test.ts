@@ -125,14 +125,14 @@ describe('prebuilt combo completeness', () => {
         {
             comboId: 'frontend-flow',
             technologySkill: 'only-one-nextjs-development',
-            architectureRule: 'next-architecture-stack',
+            architectureRule: 'typescript-architecture',
             stackMcps: [],
             forbiddenSkill: 'only-one-nestjs-development',
         },
         {
             comboId: 'backend-flow',
             technologySkill: 'only-one-nestjs-development',
-            architectureRule: 'nest-architecture-stack',
+            architectureRule: 'typescript-architecture',
             stackMcps: [],
             forbiddenSkill: 'only-one-nextjs-development',
         },
@@ -166,7 +166,16 @@ describe('prebuilt combo completeness', () => {
 
         const plan = buildComboDependencyPlan(combo, productionRegistries);
         expect(plan.mcps).toEqual(expect.arrayContaining(['fetch', 'tavily', 'github', 'postgres', 'playwright-browser']));
-        expect(plan.skills).toEqual(expect.arrayContaining(['only-one-pr-git', 'only-one-idea', 'only-one-plan']));
+        expect(plan.skills).toEqual(
+            expect.arrayContaining([
+                'only-one-pr-git',
+                'only-one-idea',
+                'only-one-plan',
+                'only-one-agent-setup',
+                'only-one-ide-setup',
+                'only-one-doctor',
+            ]),
+        );
     });
 
     it('contains no removed generic IDs', () => {

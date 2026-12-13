@@ -19,13 +19,13 @@ status: concept
 - **Impact / Blast Radius**: Người dùng tốn thời gian tra cứu CLI thay vì giao việc cho Agent; lỗi cấu hình Hook/Sub-agent hoặc rò rỉ secret trong MCP/Rules không được phát hiện sớm.
 
 ### Goal (Target Technical Outcomes)
-- **Core Goal**: Chuyển đổi `only-one-cli` sang mô hình **Agent-First** với **1 lệnh cài đặt duy nhất (`only-one setup`)**, **2 skill quản trị chuẩn (`/only-one-setup` và `/only-one-doctor`)**, loại bỏ lệnh thừa (`structure-generate`, `workflow`), và nâng cấp **`only-one doctor`** thành bộ kiểm tra Sức khỏe Agent + Bảo mật có `--json`.
+- **Core Goal**: Chuyển đổi `only-one-cli` sang mô hình **Agent-First** với **1 lệnh cài đặt duy nhất (`only-one setup`)**, **2 skill quản trị chuẩn (`/only-one-agent-setup` và `/only-one-doctor`)**, loại bỏ lệnh thừa (`structure-generate`, `workflow`), và nâng cấp **`only-one doctor`** thành bộ kiểm tra Sức khỏe Agent + Bảo mật có `--json`.
 - **Acceptance Criteria**:
   1. Xóa sạch lệnh `structure-generate` (cùng core/tests chỉ phục vụ nó) và lệnh `[DEPRECATED] workflow`. Giữ nguyên `tui`, `extensions-vs`, `setting-vs`, `git`.
   2. Gộp 7 lệnh cài đặt (`init`, `combo`, `skill`, `rule`, `mcp`, `package`, `update`) thành **1 lệnh duy nhất `only-one setup`** hỗ trợ đầy đủ target (`--combo`, `--skill`, `--rule`, `--mcp`, `--package`, `--configs`, `--update`, `--prune`, `--tool`, `--global`, `--force`, `--dry-run`, `--yes`, `--json`).
   3. Đổi tên combo `only-one-flow` → **`only-one-setup`** trong `assets/agents/combos/index.ts` (đồng bộ toàn bộ tên gọi CLI + Combo + Skill + tests).
   4. Tạo 2 skill quản trị Agent-First (đăng ký trong combo `only-one-setup` và `assets/agents/skills/index.ts`) với **Cổng Duyệt Đề Xuất bắt buộc (Proposal-First Approval Gate)**:
-     - **`/only-one-setup`**: Luôn quét trạng thái hiện tại trước (hoặc chạy `only-one setup --dry-run --json`), **trình bày Báo cáo Đề xuất** (danh sách thành phần sẽ cài/cập nhật/xóa, target IDE, scope) và **chờ người dùng duyệt** trước khi chạy lệnh ghi thay đổi (`--yes --json`).
+     - **`/only-one-agent-setup`**: Luôn quét trạng thái hiện tại trước (hoặc chạy `only-one setup --dry-run --json`), **trình bày Báo cáo Đề xuất** (danh sách thành phần sẽ cài/cập nhật/xóa, target IDE, scope) và **chờ người dùng duyệt** trước khi chạy lệnh ghi thay đổi (`--yes --json`).
      - **`/only-one-doctor`**: Chạy `only-one doctor --security --json` (read-only), trình bày Báo cáo Sức khỏe & Bảo mật kèm **Đề xuất sửa lỗi**, và **chỉ thực thi sửa lỗi sau khi người dùng duyệt**.
   5. Nâng cấp **`only-one doctor`** bổ sung 5 nhóm kiểm tra:
      - **Skills Health**: Kiểm tra đối chiếu `SKILLS` manifest & `only-one/installed.json` (thiếu file, lệch version/drift, frontmatter `SKILL.md` hợp lệ).
@@ -42,7 +42,7 @@ status: concept
   - Tạo command thống nhất `only-one setup` tái sử dụng toàn bộ installer/core hiện có (`src/core/combo`, `skill`, `rule`, `mcp`, `package`, `hook`, `init`).
   - Gỡ bỏ 7 top-level command rời rạc khỏi `src/cli/index.ts` (hoặc giữ thin deprecation notice chỉ khi cần — **chốt trong giải pháp: thay sạch thành `setup` để CLI gọn hẳn**).
   - Đổi tên combo `only-one-flow` → `only-one-setup` trong `assets/agents/combos/index.ts` và cập nhật toàn bộ references/tests.
-  - Thêm 2 skill `assets/agents/skills/only-one-setup/SKILL.md` và `assets/agents/skills/only-one-doctor/SKILL.md` (cả 2 đều bắt buộc **Báo cáo Đề xuất → User duyệt → Mới thực thi**), cập nhật `assets/agents/skills/index.ts` + `assets/agents/combos/index.ts`.
+  - Thêm 2 skill `assets/agents/skills/only-one-agent-setup/SKILL.md` và `assets/agents/skills/only-one-doctor/SKILL.md` (cả 2 đều bắt buộc **Báo cáo Đề xuất → User duyệt → Mới thực thi**), cập nhật `assets/agents/skills/index.ts` + `assets/agents/combos/index.ts`.
   - Mở rộng `only-one doctor` với Skills Health (version drift + frontmatter), Hooks Health, Sub-agents Health, Archive Graph Lint, Security Audit (`--security`), và chế độ `--json` không treo TTY.
   - Cập nhật unit/integration tests tương ứng (xóa test của `structure-generate`, thêm test cho `setup`, `doctor` health + security + `--json`).
 - **Explicit Out-of-Scope**:
@@ -60,9 +60,9 @@ status: concept
      - `only-one setup`: 1 điểm vào duy nhất cho Bootstrap, Combo, Skill, Rule, MCP, Package, Configs, và Update (`--update`, `--prune`).
      - `only-one doctor`: Kiểm tra môi trường + Sức khỏe Agent (Hooks, Sub-agents, Archive Lint) + Bảo mật (`--security`), xuất human-readable hoặc `--json`.
    - **Tiện ích bổ trợ giữ nguyên (4 lệnh)**: `tui`, `extensions-vs`, `setting-vs`, `git`.
-2. **Tầng Agent-First (`/only-one-setup` & `/only-one-doctor`) — Proposal-First Approval Gate**:
+2. **Tầng Agent-First (`/only-one-agent-setup` & `/only-one-doctor`) — Proposal-First Approval Gate**:
    - Người dùng chỉ cần chạy `only-one setup` **1 lần đầu** để cài bộ lõi (combo `only-one-setup`) vào máy/dự án.
-   - Mọi thao tác cài/cập nhật về sau thực hiện qua chat với **`/only-one-setup`**:
+   - Mọi thao tác cài/cập nhật về sau thực hiện qua chat với **`/only-one-agent-setup`**:
      1. Quét trạng thái / chạy `only-one setup --dry-run --json` (read-only).
      2. In **Báo cáo Đề xuất** (thêm/cập nhật/xóa gì, target IDE nào, phạm vi project hay global).
      3. **Dừng chờ người dùng duyệt** → chỉ sau khi duyệt mới chạy `only-one setup ... --yes --json`.
@@ -80,7 +80,7 @@ status: concept
 flowchart TD
     User["User (Natural Language or Bootstrap)"] --> Entry{"Interaction Mode"}
     Entry -->|"First-time CLI Bootstrap"| CLI_Setup["only-one setup (--combo/--update/--yes/--json)"]
-    Entry -->|"Setup & Sync via Chat"| SkillSetup["/only-one-setup Agent Skill"]
+    Entry -->|"Setup & Sync via Chat"| SkillSetup["/only-one-agent-setup Agent Skill"]
     Entry -->|"Health & Security via Chat"| SkillDoc["/only-one-doctor Agent Skill"]
     SkillSetup -->|"Non-interactive --yes --json"| CLI_Setup
     SkillDoc -->|"Health & Security Audit --json"| CLI_Doc["only-one doctor (--security --json)"]
@@ -93,12 +93,12 @@ flowchart TD
 ```
 
 ### Trade-off Decision (Đã áp dụng Ponytail & Sparring-Partner)
-- **Phương án chọn (Unified Direct)**: Thay trực tiếp 7 lệnh cài đặt bằng `only-one setup` + skill `/only-one-setup` + nâng cấp `only-one doctor` trong **1 đợt**, tái sử dụng 100% core engine hiện có.
+- **Phương án chọn (Unified Direct)**: Thay trực tiếp 7 lệnh cài đặt bằng `only-one setup` + skill `/only-one-agent-setup` + nâng cấp `only-one doctor` trong **1 đợt**, tái sử dụng 100% core engine hiện có.
 - *Tại sao không giữ song song cả 7 lệnh cũ + `setup`?* Giữ song song gây trùng lặp tài liệu, tăng bề mặt test, và không giải quyết gốc rễ sự rối rắm cho người dùng mới.
 
 ## 4. Critical Risks & Edge Cases (Phân tích Rủi ro & Cơ chế Phòng vệ)
 - **Rủi ro 1: Agent gọi CLI bị treo vô hạn do prompt tương tác (`@inquirer/prompts`)**
-  - *Mặt tiêu cực / Nguy cơ*: Khi `/only-one-setup` chạy `only-one setup` hoặc `only-one doctor` trong subshell không có TTY, prompt chờ input sẽ gây timeout/treo phiên làm việc.
+  - *Mặt tiêu cực / Nguy cơ*: Khi `/only-one-agent-setup` chạy `only-one setup` hoặc `only-one doctor` trong subshell không có TTY, prompt chờ input sẽ gây timeout/treo phiên làm việc.
   - *Cơ chế phòng vệ*: Khi có `--yes`, `--json`, hoặc `!process.stdout.isTTY`, bắt buộc bypass mọi interactive prompt; dùng giá trị mặc định hợp lý (vd: `--editor all` cho `doctor`) hoặc trả JSON error rõ ràng với exit code != 0.
 - **Rủi ro 2: Security Audit làm lộ chính secret khi in báo cáo hoặc log JSON**
   - *Mặt tiêu cực / Nguy cơ*: Nếu `doctor --security --json` in nguyên dòng khớp regex, secret bị ghi vào transcript/log của Agent.

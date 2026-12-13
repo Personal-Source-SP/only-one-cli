@@ -7,13 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { RULES } from '../../assets/agents/rules/index.js';
 
 describe('Progressive Disclosure Rules Contracts', () => {
-    it('should declare exactly 5 rules in RULES manifest with bumped versions', () => {
-        expect(RULES).toHaveLength(5);
-        expect(RULES.find((r) => r.id === 'next-architecture-stack')?.version).toBe('0.0.2');
-        expect(RULES.find((r) => r.id === 'nest-architecture-stack')?.version).toBe('0.0.2');
-        expect(RULES.find((r) => r.id === 'context-and-tools')?.version).toBe('0.0.2');
-        expect(RULES.find((r) => r.id === 'execution-terminal')?.version).toBe('0.0.2');
-        expect(RULES.find((r) => r.id === 'karpathy-ste100-discipline')?.version).toBe('0.0.3');
+    it('should declare exactly 3 lean rules in RULES manifest', () => {
+        expect(RULES).toHaveLength(3);
+        expect(RULES.find((r) => r.id === 'context-and-tools')?.version).toBe('0.0.3');
+        expect(RULES.find((r) => r.id === 'typescript-architecture')?.version).toBe('0.0.1');
+        expect(RULES.find((r) => r.id === 'execution-terminal')?.version).toBe('0.0.3');
     });
 
     it('should configure Tier 1 core safety rules with alwaysApply true and trigger always_on', () => {
@@ -28,7 +26,7 @@ describe('Progressive Disclosure Rules Contracts', () => {
     });
 
     it('should configure Tier 2 stack and domain rules with alwaysApply false, trigger model_decision, and globs', () => {
-        const tier2Ids = ['next-architecture-stack', 'nest-architecture-stack', 'karpathy-ste100-discipline'];
+        const tier2Ids = ['typescript-architecture'];
 
         for (const id of tier2Ids) {
             const rule = RULES.find((r) => r.id === id);

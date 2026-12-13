@@ -86,13 +86,13 @@ describe('Global Commands Integration (--global flag)', () => {
         };
 
         const cmd = createRuleCommand(deps as ProgramDeps);
-        await cmd.parseAsync(['node', 'test', tempHome, 'next-architecture-stack', '--tool', 'antigravity', '--global']);
+        await cmd.parseAsync(['node', 'test', tempHome, 'typescript-architecture', '--tool', 'antigravity', '--global']);
 
-        const ruleDest = join(tempHome, '.gemini/config/rules/02-next-architecture-stack.md');
+        const ruleDest = join(tempHome, '.gemini/config/rules/02-typescript-architecture.md');
         expect(existsSync(ruleDest)).toBe(true);
 
         const lock = await readInstalledLockfile(tempHome, true);
-        expect(lock.installed.rules?.['next-architecture-stack']).toBeDefined();
+        expect(lock.installed.rules?.['typescript-architecture']).toBeDefined();
         expect(existsSync(join(tempHome, '.gitignore'))).toBe(false);
     });
 

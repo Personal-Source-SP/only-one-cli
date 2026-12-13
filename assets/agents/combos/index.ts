@@ -10,7 +10,7 @@ export const COMBOS: ComboManifest[] = [
         supportedAgents: ['antigravity', 'cursor', 'claude', 'windsurf', 'codex'],
         packages: ['ui-ux-pro-max-cli'],
         skills: ['only-one-nextjs-development'],
-        rules: ['next-architecture-stack'],
+        rules: ['typescript-architecture'],
         subagents: ['browser-tester', 'codebase-scout'],
     },
     {
@@ -21,12 +21,12 @@ export const COMBOS: ComboManifest[] = [
         scope: 'global',
         supportedAgents: ['antigravity', 'cursor', 'claude', 'codex'],
         skills: ['only-one-nestjs-development'],
-        rules: ['nest-architecture-stack'],
+        rules: ['typescript-architecture'],
         subagents: ['api-tester', 'terminal-runner', 'codebase-scout'],
     },
     {
         id: 'only-one-setup',
-        version: '0.0.23',
+        version: '0.0.24',
         name: 'Only One Universal Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
@@ -77,10 +77,11 @@ export const COMBOS: ComboManifest[] = [
             'only-one-evolve',
             'only-one-pr-git',
             'only-one-publish',
-            'only-one-setup',
+            'only-one-agent-setup',
+            'only-one-ide-setup',
             'only-one-doctor',
         ],
-        rules: ['context-and-tools', 'execution-terminal', 'karpathy-ste100-discipline'],
+        rules: ['context-and-tools', 'execution-terminal'],
         hooks: ['pre-tool-dispatcher', 'post-stop-dispatcher'],
     },
 ];

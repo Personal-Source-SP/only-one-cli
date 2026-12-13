@@ -110,7 +110,7 @@ describe('combo command', () => {
 
             await program.parseAsync(['combo', 'frontend-flow', '--global', '--tool', 'cursor'], { from: 'user' });
 
-            expect(existsSync(join(tempHome, '.cursor', 'rules', '02-next-architecture-stack.md'))).toBe(true);
+            expect(existsSync(join(tempHome, '.cursor', 'rules', '02-typescript-architecture.md'))).toBe(true);
             expect(existsSync(join(tempHome, '.cursor', 'skills', 'only-one-nextjs-development', 'SKILL.md'))).toBe(true);
             expect(writes.join('\n')).toContain('Rules:');
             expect(writes.join('\n')).toContain('Skills:');

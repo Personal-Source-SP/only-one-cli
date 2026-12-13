@@ -123,14 +123,14 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
         });
     });
 
-    it('should declare core rules in only-one-setup combo manifest and bump version to 0.0.23', () => {
+    it('should declare core rules in only-one-setup combo manifest and bump version to 0.0.24', () => {
         const combo = COMBOS.find((c) => c.id === 'only-one-setup');
 
         expect(combo).toBeDefined();
-        expect(combo?.version).toBe('0.0.23');
+        expect(combo?.version).toBe('0.0.24');
         expect(combo?.rules).toBeDefined();
         expect(combo?.rules).toContain('context-and-tools');
         expect(combo?.rules).toContain('execution-terminal');
-        expect(combo?.rules).toContain('karpathy-ste100-discipline');
+        expect(combo?.rules).not.toContain('karpathy-ste100-discipline');
     });
 });
