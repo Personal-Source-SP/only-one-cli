@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { buildConcurrencyScript, saveApiEvidence, validateApiDigest } from '../../assets/agents/skills/api-tester/scripts/api-contract';
 import { formatScreenshotPath, validateBrowserDigest } from '../../assets/agents/skills/browser-tester/scripts/browser-contract';
 import {
+    classifyTerminalFailure,
     isolateFailureStackTrace,
     parseTestStats,
     saveTerminalLog,
@@ -38,6 +39,19 @@ describe('Runtime Verification Contracts', () => {
         it('should format and save terminal log path', () => {
             const logLink = saveTerminalLog('dummy-slug', 'npm-test', 'PASS all', process.cwd());
             expect(logLink).toMatch(/^file:\/\/\/.*dummy-slug\/evidence\/terminal\/npm-test\.log$/);
+        });
+
+        it('should redact secrets before saving terminal log and classify failure kind', () => {
+            saveTerminalLog(
+                'dummy-slug',
+                'secret-test',
+                'Authorization: Bearer secret_tok_12345\nerror TS2322: Type mismatch',
+                process.cwd(),
+            );
+            const saved = readFileSync(join(process.cwd(), 'only-one/tasks/dummy-slug/evidence/terminal/secret-test.log'), 'utf8');
+            expect(saved).not.toContain('secret_tok_12345');
+            expect(saved).toContain('[REDACTED]');
+            expect(classifyTerminalFailure('src/a.ts(1,1): error TS2322: Type string is not assignable')).toBe('TS_COMPILE');
         });
     });
 
@@ -78,9 +92,12 @@ describe('Runtime Verification Contracts', () => {
                 url: 'http://localhost:3000/api/orders',
                 concurrency: 10,
                 method: 'POST',
+                payload: { itemId: 1 },
             });
             expect(script).toContain('http://localhost:3000/api/orders');
             expect(script).toContain('10');
+            expect(script).toContain('JSON.stringify({"itemId":1})');
+            expect(script).toContain('AbortSignal.timeout');
         });
 
         it('should validate complete API digest format', () => {
@@ -119,6 +136,11 @@ ${jsonEcho}
         it('should save API payload evidence to json file', () => {
             const payloadLink = saveApiEvidence('dummy-slug', 'get-order', { status: 200 }, process.cwd());
             expect(payloadLink).toMatch(/^file:\/\/\/.*dummy-slug\/evidence\/api\/get-order\.json$/);
+
+            saveApiEvidence('dummy-slug', 'auth-login', { password: 'raw-password', token: 'ghp_1234567890abcdefghij12' }, process.cwd());
+            const saved = readFileSync(join(process.cwd(), 'only-one/tasks/dummy-slug/evidence/api/auth-login.json'), 'utf8');
+            expect(saved).not.toContain('raw-password');
+            expect(saved).toContain('[REDACTED]');
         });
     });
 

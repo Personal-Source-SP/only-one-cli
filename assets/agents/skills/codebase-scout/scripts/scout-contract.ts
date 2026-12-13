@@ -16,12 +16,19 @@ export interface AstGrepCommandOptions {
     pattern: string;
     targetPath?: string;
     lang?: string;
+    shell?: 'posix' | 'powershell';
 }
 
 export function buildAstGrepCommand(options: AstGrepCommandOptions): string {
-    const { pattern, targetPath = '.', lang } = options;
+    const { pattern, targetPath = '.', lang, shell = 'posix' } = options;
     const langFlag = lang ? ` --lang ${lang}` : '';
-    return `ast-grep scan -p '${pattern}'${langFlag} ${targetPath}`.trim();
+    const quoted = shell === 'powershell' ? `'${pattern.replace(/'/g, "''")}'` : `'${pattern}'`;
+    return `ast-grep scan -p ${quoted}${langFlag} ${targetPath}`.trim();
+}
+
+export function buildFallbackGrepCommand(pattern: string, targetPath = '.'): string {
+    const escaped = pattern.replace(/"/g, '\\"');
+    return `git grep -n "${escaped}" -- ${targetPath}`.trim();
 }
 
 export interface DigestValidationResult {

@@ -31,11 +31,18 @@ describe('Combo Subagents Distribution & Path Routing', () => {
     });
 
     describe('COMBOS manifest subagents configuration', () => {
-        it('should include all 4 subagents in only-one-flow', () => {
+        it('should include all 6 subagents in only-one-flow', () => {
             const universalCombo = COMBOS.find((c) => c.id === 'only-one-flow');
             expect(universalCombo).toBeDefined();
             expect(universalCombo?.subagents).toEqual(
-                expect.arrayContaining(['codebase-scout', 'terminal-runner', 'browser-tester', 'api-tester']),
+                expect.arrayContaining([
+                    'codebase-scout',
+                    'terminal-runner',
+                    'browser-tester',
+                    'api-tester',
+                    'security-reviewer',
+                    'skeptic-verifier',
+                ]),
             );
         });
 

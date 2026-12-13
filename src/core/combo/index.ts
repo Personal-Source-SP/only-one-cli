@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
+import { renderSubagentForIde } from '@/core/agent/subagent-tool-mapper.js';
 import { type AgentToolOption, resolveToolDestinationPaths } from '@/core/agent/tools.js';
 import { readInstalledLockfile } from '@/core/assets/lockfile.js';
 import { checkExistingRules, installRules, type RuleInstallResult } from '@/core/rule/index.js';
@@ -745,7 +746,9 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
 
                 try {
                     await mkdir(destFolder, { recursive: true });
-                    await cp(srcFile, destFile);
+                    const rawSubagent = await readFile(srcFile, 'utf-8');
+                    const renderedSubagent = renderSubagentForIde(rawSubagent, tool.value);
+                    await writeFile(destFile, renderedSubagent, 'utf-8');
                     results.subagents!.push({
                         toolId: tool.value,
                         subagentName,

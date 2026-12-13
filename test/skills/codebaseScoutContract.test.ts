@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     buildAstGrepCommand,
+    buildFallbackGrepCommand,
     shouldDelegateToScout,
     validateTechnicalDigest,
 } from '../../assets/agents/skills/codebase-scout/scripts/scout-contract';
@@ -77,6 +78,14 @@ ${codeEcho}
         it('should include language flag when specified', () => {
             const cmd = buildAstGrepCommand({ pattern: 'class $NAME', targetPath: 'src/', lang: 'typescript' });
             expect(cmd).toBe("ast-grep scan -p 'class $NAME' --lang typescript src/");
+        });
+
+        it('should support PowerShell safe quoting and git grep fallback command', () => {
+            const psCmd = buildAstGrepCommand({ pattern: 'class $NAME', targetPath: 'src/', shell: 'powershell' });
+            expect(psCmd).toContain('ast-grep scan -p');
+            expect(psCmd).toContain("'class $NAME'");
+            const fallback = buildFallbackGrepCommand('useAuth', 'src/');
+            expect(fallback).toBe('git grep -n "useAuth" -- src/');
         });
     });
 

@@ -1,6 +1,24 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+export type TerminalFailureKind = 'TS_COMPILE' | 'LINT' | 'TEST_ASSERTION' | 'TIMEOUT' | 'UNKNOWN';
+
+const TERMINAL_SECRET_REGEX =
+    /(Bearer\s+[A-Za-z0-9._-]+|sk-[a-zA-Z0-9]{16,}|ghp_[a-zA-Z0-9]{16,}|AKIA[0-9A-Z]{16}|postgres:\/\/[^:\s]+:[^@\s]+@)/g;
+
+export function redactTerminalSecrets(text: string): string {
+    return text.replace(TERMINAL_SECRET_REGEX, '[REDACTED]');
+}
+
+export function classifyTerminalFailure(rawLog: string): TerminalFailureKind {
+    const clean = stripAnsiColors(rawLog);
+    if (/error TS\d+/i.test(clean)) return 'TS_COMPILE';
+    if (/eslint|prettier|formatting/i.test(clean)) return 'LINT';
+    if (/timed?\s*out|ETIMEDOUT/i.test(clean)) return 'TIMEOUT';
+    if (/AssertionError|Expected.*Received|FAIL\s+/i.test(clean)) return 'TEST_ASSERTION';
+    return 'UNKNOWN';
+}
+
 export function stripAnsiColors(text: string): string {
     // ANSI escape code matching pattern
     const ansiRegex = /[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g;
@@ -56,7 +74,7 @@ export function saveTerminalLog(taskSlug: string, commandName: string, logConten
     const targetDir = join(baseDir, 'only-one/tasks', taskSlug, 'evidence/terminal');
     mkdirSync(targetDir, { recursive: true });
     const filePath = join(targetDir, `${safeCmd}.log`);
-    writeFileSync(filePath, stripAnsiColors(logContent), 'utf8');
+    writeFileSync(filePath, redactTerminalSecrets(stripAnsiColors(logContent)), 'utf8');
     const normalizedPath = resolve(filePath).replace(/\\/g, '/');
     return `file:///${normalizedPath.replace(/^\//, '')}`;
 }

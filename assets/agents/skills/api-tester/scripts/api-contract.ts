@@ -7,22 +7,40 @@ export interface ConcurrencyScriptOptions {
     method?: string;
     payload?: Record<string, any>;
     headers?: Record<string, string>;
+    timeoutMs?: number;
+}
+
+const SENSITIVE_KEY_REGEX = /(authorization|password|passwd|secret|token|cookie|api[_-]?key)/i;
+
+export function redactSensitiveData(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(redactSensitiveData);
+    if (value && typeof value === 'object') {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+            out[k] = SENSITIVE_KEY_REGEX.test(k) ? '[REDACTED]' : redactSensitiveData(v);
+        }
+        return out;
+    }
+    return value;
 }
 
 export function buildConcurrencyScript(options: ConcurrencyScriptOptions): string {
-    const { url, concurrency, method = 'GET', payload, headers = {} } = options;
+    const { url, concurrency, method = 'GET', payload, headers = {}, timeoutMs = 10000 } = options;
     const payloadStr = payload ? JSON.stringify(payload) : 'null';
     const headersStr = JSON.stringify(headers);
 
     return `
-const promises = Array.from({ length: ${concurrency} }).map(() =>
-    fetch('${url}', {
+const promises = Array.from({ length: ${concurrency} }).map(async () => {
+    const start = performance.now();
+    const res = await fetch('${url}', {
         method: '${method}',
         headers: Object.assign({ 'Content-Type': 'application/json' }, ${headersStr}),
-        body: ${method !== 'GET' ? payloadStr : 'undefined'}
-    }).then(res => res.status)
-);
-Promise.all(promises).then(statuses => console.log(JSON.stringify(statuses)));
+        body: ${method !== 'GET' && payload ? `JSON.stringify(${payloadStr})` : 'undefined'},
+        signal: AbortSignal.timeout(${timeoutMs})
+    });
+    return { status: res.status, ms: Math.round(performance.now() - start) };
+});
+Promise.all(promises).then(results => console.log(JSON.stringify(results)));
 `.trim();
 }
 
@@ -70,7 +88,7 @@ export function saveApiEvidence(taskSlug: string, endpointName: string, payload:
     const targetDir = join(baseDir, 'only-one/tasks', taskSlug, 'evidence/api');
     mkdirSync(targetDir, { recursive: true });
     const filePath = join(targetDir, `${safeEndpoint}.json`);
-    writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
+    writeFileSync(filePath, JSON.stringify(redactSensitiveData(payload), null, 2), 'utf8');
     const normalizedPath = resolve(filePath).replace(/\\/g, '/');
     return `file:///${normalizedPath.replace(/^\//, '')}`;
 }

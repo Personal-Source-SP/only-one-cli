@@ -26,7 +26,7 @@ export const COMBOS: ComboManifest[] = [
     },
     {
         id: 'only-one-flow',
-        version: '0.0.21',
+        version: '0.0.22',
         name: 'Only One Universal Flow Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
@@ -34,7 +34,7 @@ export const COMBOS: ComboManifest[] = [
         supportedAgents: ['antigravity', 'cursor', 'claude', 'codex'],
         mcps: ['fetch', 'tavily', 'github', 'postgres', 'playwright-browser'],
         packages: ['doubt-driven-development'],
-        subagents: ['codebase-scout', 'terminal-runner', 'browser-tester', 'api-tester'],
+        subagents: ['codebase-scout', 'terminal-runner', 'browser-tester', 'api-tester', 'security-reviewer', 'skeptic-verifier'],
         skills: [
             'i-have-adhd',
             'grill-with-docs',
