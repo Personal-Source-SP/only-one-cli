@@ -1,6 +1,6 @@
 # only-one
 
-CLI for developer environment setup, AI agent workspace management, workflows, remote skills synchronization, and editor configuration syncing.
+Agent-First CLI for AI agent workspace management (skills, rules, hooks, sub-agents, MCPs), security/health auditing, and multi-IDE environment syncing.
 
 ## Requirements
 
@@ -16,231 +16,65 @@ npm install -g only-one
 ## Quick Start
 
 ```bash
-# Initialize workspace tools, packages, and configurations
-only-one init
+# 1. Bootstrap universal Agent-First setup (skills, 3 lean rules, 15 hooks, 6 sub-agents, MCPs)
+only-one setup --combo only-one-setup --global
 
-# Apply predefined package, plugin, skill, rule, workflow, and MCP setup
-only-one combo frontend-flow
+# 2. Preview changes before applying (Proposal-First dry-run)
+only-one setup --combo backend-flow --tool claude,antigravity --dry-run --json
 
-# Check environment readiness
-only-one doctor
-
-# Open interactive terminal dashboard
-only-one tui
+# 3. Audit environment, agent health (skills drift, hooks, archive lint), and secrets
+only-one doctor --security --json
 ```
 
-Run `only-one <command> --help` for complete command options.
+## Agent-First Skills (Chat-Driven Management)
 
-## Commands
+After bootstrapping once with `only-one setup`, manage your workspace directly in chat with mandatory **Proposal-First Approval Gates** (preview → approve → execute):
 
-### `init`
+- **`/only-one-agent-setup`**: Install, sync, update, or prune skills, rules, hooks, MCPs, sub-agents, and combos.
+- **`/only-one-ide-setup`**: Sync VS Code / Cursor / Antigravity `settings.json`, extensions, and Git/shell profiles.
+- **`/only-one-doctor`**: Run read-only health & security audits (redacted secret scan, skills drift, 15 hooks, archive lint) and apply approved fixes.
+- **SDLC Workflow Skills**: `/only-one-idea`, `/only-one-plan`, `/only-one-apply`, `/only-one-debug`, `/only-one-review`, `/only-one-flash`, `/only-one-clean`, `/only-one-evolve`, `/only-one-pr-git`, `/only-one-publish`.
 
-Initialize a project through selectable setup steps.
+## Public CLI Commands (5 Commands)
 
+### `setup`
+Unified entrypoint for combos, skills, rules, MCPs, packages, configs, and updates (`only-one/installed.json` SSOT lockfile).
 ```bash
-only-one init [path] [options]
-only-one init --step skills --tool antigravity,claude
-only-one init --skip configs,packages /path/to/project
+only-one setup --combo only-one-setup --global
+only-one setup --combo frontend-flow --tool cursor,antigravity --yes
+only-one setup --update --prune --global
 ```
 
-Available focused subcommands:
-
-```bash
-only-one init package [path] [names]
-only-one init skill [path] [names]
-only-one init configs [path] [names]
-only-one init combo [path] [names]
-only-one init mcp [names]
-```
-
-### `combo`
-
-Initialize a project from predefined combinations of packages, plugins, skills, rules, workflows, configurations, and MCP servers.
-
-```bash
-only-one combo [path] [names]
-only-one combo frontend-flow
-only-one combo backend-flow
-only-one combo only-one-flow
-```
-
-Predefined combos include:
-
-- `frontend-flow`: Next.js & React frontend toolkit with UI engineering and verification workflows.
-- `backend-flow`: NestJS backend toolkit with architecture design, security hardening, and API standards.
-- `only-one-flow`: End-to-end SDLC enterprise toolkit with PR automation and complete MCP server suite.
-
-### `skill`
-
-Manage and synchronize local and remote custom agent skills for selected tools.
-
-```bash
-only-one skill [path] [names] --tool cursor,antigravity
-```
-
-Supports automatic GitHub skill fetching with lockfile tracking (`only-one/skills-lock.json`). Supported targets: Antigravity, Claude, Cursor, and Codex.
-
-### `workflow`
-
-Manage and synchronize bundled agent workflows.
-
-```bash
-only-one workflow [path] [names] --tool cursor
-```
-
-Standardized workflows include:
-
-- `only-one-idea`: Explore, refine, and validate rough ideas or vague requirements.
-- `only-one-plan`: Research codebase and create a focused 5-section implementation plan.
-- `only-one-apply`: Implement tasks from an approved plan with TDD and automated walkthrough creation.
-- `only-one-debug`: Systematic 5-step Root Cause Analysis (RCA) and minimal verified bug fixes.
-- `only-one-review`: Open CodeReview for branch, uncommitted changes, or commit changes with selectable executable fixes via `only-one-apply`.
-- `only-one-evolve`: Consolidate pending task improvements and upgrade only-one-* skills with lean, verified diffs.
-- `only-one-clean`: Consolidate related archives and purge stale task files.
-- `only-one-pr-git`: Create or update GitHub PRs with quality gate checks.
-
-### `rule`
-
-Manage and copy persistent agent rules to target configuration directories.
-
-```bash
-only-one rule [path] [ids]
-```
-
-Available rules:
-
-- `next-architecture-stack`: Next.js architecture guidelines, TypeScript boundaries, and verification standards.
-- `nest-architecture-stack`: NestJS backend architecture, public contracts, and testing rules.
-- `context-and-tools`: Context minimization and dependency discovery before code modifications.
-
-### `mcp`
-
-Merge global MCP server definitions into supported agent configurations.
-
-```bash
-only-one mcp [names] --ide antigravity,claude,cursor,codex
-only-one mcp github,tavily,fetch,postgres,playwright-browser
-```
-
-MCP synchronization supports Antigravity, Claude, Cursor, and Codex JSON or TOML formats. Existing malformed configurations are checked before writes.
-
-### `package`
-
-Install packages from the typed package registry with environment validation.
-
-```bash
-only-one package [path] [names]
-```
-
-Bundled packages:
-
-- `ui-ux-pro-max-cli`: Global UI/UX auditing and design intelligence tool.
-- `wondelai/skills/system-design`: System design interview and distributed architecture skill.
-- `ux-flow-designer`: UX flow designer & AI design system skill.
-
-### `structure-generate`
-
-Scaffold structural blueprint markdown for AI agent code discovery.
-
-```bash
-only-one structure-generate [path]
-only-one structure-generate --output ./custom-blueprint.md
-only-one structure-generate --status
-```
-
-### `update`
-
-Refresh installed agent skills, lockfiles, and workflow templates.
-
-```bash
-only-one update [path] [--force]
-```
-
-### `tui`
-
-Launch the full-featured interactive terminal dashboard.
-
-```bash
-only-one tui
-```
+Predefined combos:
+- **`only-one-setup`**: Universal SDLC toolkit (all `only-one-*` skills, 15 runtime hooks, 6 sub-agents, 5 core MCPs, 2 core `always_on` rules).
+- **`frontend-flow`**: Next.js / React skill + `typescript-architecture` rule + `browser-tester` & `codebase-scout` sub-agents.
+- **`backend-flow`**: NestJS skill + `typescript-architecture` rule + `api-tester`, `terminal-runner`, & `codebase-scout` sub-agents.
 
 ### `doctor`
-
-Check Git, Node.js, and CLI environment readiness.
-
+Check Node/Git readiness, IDE settings, extensions, MCPs, skills drift & frontmatter, 15 canonical hooks, 6 sub-agents, archive graph lint (`INDEX.md <= 2.5 KB`, `archives/*.md <= 10 KB`), and plaintext secret leaks (always redacted).
 ```bash
 only-one doctor
+only-one doctor --security --json
 ```
 
 ### `setting-vs`
-
-Merge bundled settings into Antigravity or Cursor user settings on macOS and Windows.
-
+Sync and merge VS Code, Cursor, and Antigravity `settings.json`.
 ```bash
-only-one setting-vs [settings] --editors antigravity,cursor
+only-one setting-vs --editors antigravity,cursor
 ```
-
-- Source settings win on key conflicts.
-- Target-only settings remain unchanged.
-- Writes use backup journal and rollback on failure.
 
 ### `extensions-vs`
-
-Install missing bundled extension IDs through Antigravity or Cursor CLI.
-
+Install missing or prune extra extensions for VS Code, Cursor, and Antigravity.
 ```bash
-only-one extensions-vs [extensions] --editors antigravity,cursor
+only-one extensions-vs --editors cursor
 ```
 
-- Only missing selected extensions are installed.
-- Progress increases monotonically from 0 to 100.
-- Interrupted runs recover from `.only-one/vs-sync-journal.json`.
-
-## Ignore Templates
-
-Initialization can merge bundled Git, Docker, and npm ignore templates. Git ignore merging preserves project-specific entries, writes named sections, normalizes directory rules, and deduplicates equivalent rules.
-
-## Workflow Integrations
-
-### GitHub Pull Requests
-
-`only-one-pr-git` requires its bundled skill, GitHub MCP server, and `GITHUB_PERSONAL_ACCESS_TOKEN`.
-
-### Task Lifecycle (Clean)
-
-`only-one-clean` automatically archives completed tasks (`status: done`), extracts negative rules into `only-one/rules.md`, consolidates domain archives, and audits documentation against active code.
-
-## Compatibility
-
-- Agent targets: **Antigravity**, **Claude**, **Cursor**, and **Codex**.
-- Editor sync (`setting-vs`, `extensions-vs`): **Antigravity** and **Cursor**.
-- OS: **macOS**, **Windows**, and **Linux** (CLI / target config sync).
-
-## JSON Output
-
-Commands supporting shared output options can emit machine-readable JSON:
-
+### `git`
+Sync Git Bash / `.bashrc` / `.zshrc` profiles and shell aliases.
 ```bash
-only-one --json init --step skills --yes
+only-one git --snippets nvm,git-alias
 ```
 
-## Development
-
-```bash
-npm install
-npm run dev -- --help
-npm test
-npm run build
-npm run publish:local
-```
-
-## Author
-
-**Kiem Nguyen**
-
-- Email: [kiem.nguyen@zodinet.com](mailto:contact.kiem.nguyen@gmail.com)
-- GitHub: [@Personal-Source-SP](https://github.com/Personal-Source-SP)
-
-## License
-
-MIT © [Kiem Nguyen](mailto:contact.kiem.nguyen@gmail.com)
+## Task & Knowledge Convention
+- Active tasks live in `only-one/tasks/YYYYMMDDHHmm-<slug>/` for deterministic chronological archiving.
+- Distilled knowledge lives in `only-one/INDEX.md`, `only-one/rules/<domain>.md`, and `only-one/archives/<slug>.md`.

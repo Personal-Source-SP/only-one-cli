@@ -1,5 +1,25 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Unified Agent-First CLI command `only-one setup` (`--combo`, `--skill`, `--rule`, `--mcp`, `--package`, `--configs`, `--update`, `--prune`, `--dry-run`, `--yes`, `--json`).
+- Upgraded `only-one doctor --security --json` with Skills Health (frontmatter & version drift), 15 Hooks Health, 6 Sub-agents Health, Archive Graph Lint, and redacted plaintext secret scanning.
+- Three Agent-First management skills with mandatory Proposal-First Approval Gates: `/only-one-agent-setup`, `/only-one-ide-setup`, and `/only-one-doctor`.
+- Runtime Hooks Engine v1.1.0 (15 canonical hooks across `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `Stop`, `PreCompact`, `SessionStart`) with `lib/session-memory.mjs` persistence and project-scoped instincts store.
+- Archive Graph Lint (`auto-archive.ts --lint`) enforcing `INDEX.md <= 2.5 KB` and `archives/*.md <= 10 KB` budgets, plus chronological timeline sorting for `YYYYMMDDHHmm-<slug>` task folders.
+
+### Changed
+- Renamed universal combo `only-one-flow` to `only-one-setup` and hid legacy fragmented install commands behind `only-one setup`.
+- Consolidated 5 agent rules into 3 lean rules (`01-context-and-tools.md`, `02-typescript-architecture.md`, `03-execution-terminal.md`).
+- Standardized active task folder naming to `only-one/tasks/YYYYMMDDHHmm-<slug>/` in `scaffold-concept.ts` and `CORE-001`.
+- Refreshed `README.md` and `--help` output across all 5 public commands.
+
+### Removed
+- Removed Go Bubble Tea TUI engine (`src/tui/`, `src/commands/tui/`, `bin/only-one-ui*`, `scripts/build-go.js`, `only-one/rules/tui.md`) to keep the package pure TypeScript/Node.js.
+- Removed obsolete `structure-generate` and `[DEPRECATED] workflow` CLI commands.
+- Removed redundant rule files (`02-next-architecture-stack.md`, `02-nest-architecture-stack.md`, `04-karpathy-ste100-discipline.md`).
+
 ### [1.0.6] - 2026-11-01
 
 #### Added

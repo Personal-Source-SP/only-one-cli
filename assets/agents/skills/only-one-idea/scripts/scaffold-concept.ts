@@ -1,12 +1,21 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-export function scaffoldConcept(slug: string, title?: string, baseDir = process.cwd()): string {
+export function formatTaskTimestamp(date: Date = new Date()): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}${pad(date.getHours())}${pad(date.getMinutes())}`;
+}
+
+export function scaffoldConcept(slug: string, title?: string, baseDir = process.cwd(), nowDate: Date = new Date()): string {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
         throw new Error(`Invalid slug format: '${slug}'. Must be lowercase kebab-case.`);
     }
 
-    const taskDir = join(baseDir, 'only-one/tasks', slug);
+    const prefixMatch = slug.match(/^(\d{12})-(.+)$/);
+    const folderName = prefixMatch ? slug : `${formatTaskTimestamp(nowDate)}-${slug}`;
+    const cleanSlug = prefixMatch ? prefixMatch[2] : slug;
+
+    const taskDir = join(baseDir, 'only-one/tasks', folderName);
     mkdirSync(taskDir, { recursive: true });
 
     const filePath = join(taskDir, 'concept.md');
@@ -14,19 +23,19 @@ export function scaffoldConcept(slug: string, title?: string, baseDir = process.
         return filePath;
     }
 
-    const conceptTitle = title || slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-    const now = new Date().toISOString();
+    const conceptTitle = title || cleanSlug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    const now = nowDate.toISOString();
 
     let template = '';
     const templatePath = resolve(dirname(import.meta.filename || ''), '../assets/concept-template.md');
     if (existsSync(templatePath)) {
         template = readFileSync(templatePath, 'utf8')
-            .replace(/\{\{slug\}\}/g, slug)
+            .replace(/\{\{slug\}\}/g, cleanSlug)
             .replace(/\{\{title\}\}/g, conceptTitle)
             .replace(/\{\{created_at\}\}/g, now);
     } else {
         template = `---
-slug: ${slug}
+slug: ${cleanSlug}
 created_at: ${now}
 status: concept
 ---

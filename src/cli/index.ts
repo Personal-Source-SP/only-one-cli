@@ -54,20 +54,19 @@ export function createProgram(deps: ProgramDeps) {
     program
         .version(VERSION, '-v, --version', 'output the current version')
         .helpOption('-h, --help', 'display help for command')
-        .description(
-            '🚀 Only-one CLI - Developer environment setups, supported VS editor configuration syncing, and agent workspaces manager.',
-        )
+        .description('🚀 Only-one CLI — Agent-First workspace setup, security/health auditing, and multi-IDE environment syncing.')
         .addHelpText(
             'after',
             `\n${COLORS.cli.header('Examples:')}\n` +
-                `  ${COLORS.cli.command('$ only-one setup --combo only-one-setup')}     # Unified Agent-First setup for combos, skills, rules, MCPs, hooks\n` +
-                `  ${COLORS.cli.command('$ only-one setup --update --global')}          # Refresh globally installed agent assets\n` +
-                `  ${COLORS.cli.command('$ only-one doctor --security --json')}         # Audit agent health (skills/hooks/archives) and secrets\n` +
-                `  ${COLORS.cli.command('$ only-one git --snippets nvm,git-alias')}      # Sync shell profiles (.bashrc/.zshrc) and aliases\n` +
-                `  ${COLORS.cli.command('$ only-one setting-vs --editors cursor')}       # Sync and merge supported editor settings\n` +
-                `  ${COLORS.cli.command('$ only-one extensions-vs')}                     # Sync and merge supported editor extensions\n\n` +
+                `  ${COLORS.cli.command('$ only-one setup --combo only-one-setup --global')}   # Bootstrap Agent-First skills, 3 lean rules, 15 hooks, 6 subagents & MCPs\n` +
+                `  ${COLORS.cli.command('$ only-one setup --update --prune --global')}         # Refresh installed agent assets and prune orphans\n` +
+                `  ${COLORS.cli.command('$ only-one doctor --security --json')}                # Audit skills drift, hooks, archive lint, and redacted secrets\n` +
+                `  ${COLORS.cli.command('$ only-one setting-vs --editors antigravity,cursor')} # Sync editor settings.json\n` +
+                `  ${COLORS.cli.command('$ only-one extensions-vs --editors cursor')}          # Sync IDE extensions\n` +
+                `  ${COLORS.cli.command('$ only-one git --snippets nvm,git-alias')}            # Sync shell profiles (.bashrc/.zshrc)\n\n` +
                 `${COLORS.cli.header('Notes:')}\n` +
-                `  - Run ${COLORS.cli.command('only-one <command> --help')} for detailed option descriptions on each command.`,
+                `  - After bootstrap, manage daily workflows directly in chat via /only-one-agent-setup, /only-one-ide-setup, and /only-one-doctor.\n` +
+                `  - Run ${COLORS.cli.command('only-one <command> --help')} for detailed options on each command.`,
         );
 
     /* Visible Agent-First CLI Surface (5 commands) */

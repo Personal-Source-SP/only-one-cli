@@ -37,7 +37,7 @@ If input does not describe the idea or problem, ask a focused question before pr
 - **Forbidden Actions**:
   - 🛑 **STRICTLY FORBIDDEN to modify source code** (`.ts`, `.tsx`, `.js`, `.py`...), tests, or configs.
   - 🛑 **STRICTLY FORBIDDEN to emit Unified Diffs** or file-level implementation code (reserved for `/only-one-plan`).
-- **Artifact Contract**: Stored exclusively at `only-one/tasks/<slug>/concept.md`.
+- **Artifact Contract**: Stored exclusively at `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` (generated deterministically by `scripts/scaffold-concept.ts`).
 
 - **Agent Dual-Role**:
   - **Senior Business Analyst (BA)**: In the discovery phase, systematically ask disciplined, focused questions (one question at a time) to extract root needs, business rules, and strict scope boundaries without premature assumptions.

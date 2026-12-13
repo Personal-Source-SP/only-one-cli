@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import yaml from 'js-yaml';
@@ -74,6 +74,42 @@ export function lintArchiveGraph(baseDir = process.cwd()): ArchiveGraphLintRepor
     };
 }
 
+function extractFolderTimestampMs(tasksDir: string, folderName: string): number {
+    const prefixMatch = folderName.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})-/);
+    if (prefixMatch) {
+        const [, y, mo, d, h, mi] = prefixMatch;
+        return Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));
+    }
+
+    for (const candidate of ['plan.md', 'debug.md', 'concept.md']) {
+        const filePath = join(tasksDir, folderName, candidate);
+        if (!existsSync(filePath)) continue;
+        const content = readFileSync(filePath, 'utf8');
+        const fmMatch = content.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
+        if (!fmMatch) continue;
+        try {
+            const fm = (yaml.load(fmMatch[1]) || {}) as { created_at?: string | Date; started_at?: string | Date };
+            const rawDate = fm.created_at || fm.started_at;
+            if (rawDate) {
+                const parsed = new Date(rawDate).getTime();
+                if (!Number.isNaN(parsed)) return parsed;
+            }
+        } catch {
+            // Fallback to mtime
+        }
+    }
+
+    try {
+        return statSync(join(tasksDir, folderName)).mtimeMs;
+    } catch {
+        return 0;
+    }
+}
+
+export function sortTaskFoldersChronologically(tasksDir: string, folders: string[]): string[] {
+    return [...folders].sort((a, b) => extractFolderTimestampMs(tasksDir, a) - extractFolderTimestampMs(tasksDir, b));
+}
+
 export function runAutoArchive(baseDir = process.cwd(), dryRun = false): ArchiveTaskSummary[] {
     const tasksDir = join(baseDir, 'only-one/tasks');
     const archivesDir = join(baseDir, 'only-one/archives');
@@ -83,9 +119,10 @@ export function runAutoArchive(baseDir = process.cwd(), dryRun = false): Archive
 
     if (!existsSync(tasksDir)) return results;
 
-    const taskFolders = readdirSync(tasksDir, { withFileTypes: true })
+    const rawTaskFolders = readdirSync(tasksDir, { withFileTypes: true })
         .filter((e) => e.isDirectory())
         .map((e) => e.name);
+    const taskFolders = sortTaskFoldersChronologically(tasksDir, rawTaskFolders);
 
     for (const slug of taskFolders) {
         const taskPath = join(tasksDir, slug);

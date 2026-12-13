@@ -78,7 +78,10 @@ export function createSetupCommand(deps: ProgramDeps): Command {
             `\n${COLORS.cli.header('Examples:')}\n` +
                 `  ${COLORS.cli.command('$ only-one setup --combo only-one-setup --global --dry-run --json')}\n` +
                 `  ${COLORS.cli.command('$ only-one setup --combo backend-flow --tool claude,antigravity --yes')}\n` +
-                `  ${COLORS.cli.command('$ only-one setup --update --prune --global')}\n`,
+                `  ${COLORS.cli.command('$ only-one setup --update --prune --global')}\n\n` +
+                `${COLORS.cli.header('Notes:')}\n` +
+                `  - ${COLORS.dim('Use --dry-run --json to preview exact changes before applying with --yes --json.')}\n` +
+                `  - ${COLORS.dim('For chat-driven management with approval gates, invoke /only-one-agent-setup.')}`,
         )
         .action(async (pathArg: string | undefined, options: SetupCommandOptions) => {
             const { mode, targets } = resolveMode(options);

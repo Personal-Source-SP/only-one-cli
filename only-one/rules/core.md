@@ -10,9 +10,9 @@ triggers:
 # Rules: Core Repository & Memory Governance
 
 ### CORE-001: Single Task Archive Invariant & Clean Slug Naming
-- **MUST_DO**: Distill completed tasks into exactly one clean-slug file `only-one/archives/<slug>.md` and remove raw task folders. Store timestamp in frontmatter `archived_at`.
-- **NEVER_DO**: Prefix filenames with timestamp strings or move raw task folders directly into `archives/`.
-- **RATIONALE**: Ensures permalink stability, clean git diffs, and avoids cluttered filenames.
+- **MUST_DO**: Prefix active task folders with `YYYYMMDDHHmm-<slug>` (`only-one/tasks/YYYYMMDDHHmm-<slug>/`) for chronological ordering in `/only-one-clean`. Distill completed tasks into clean-slug archive files `only-one/archives/<slug>.md` (timestamp stored in frontmatter `archived_at`) and remove raw task folders.
+- **NEVER_DO**: Prefix distilled `only-one/archives/*.md` filenames with timestamps or move raw task folders directly into `archives/`.
+- **RATIONALE**: Preserves exact chronological timeline during archiving while keeping archive permalinks stable and clean.
 
 ### CORE-002: Ground Truth Audit in Clean Workflow
 - **MUST_DO**: Cross-verify documented logic against active codebase implementation before preserving archives.
