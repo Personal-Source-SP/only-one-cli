@@ -1,9 +1,10 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
+import { COMBOS } from '../../../assets/agents/combos/index.js';
 import { RULES } from '../../../assets/agents/rules/index.js';
 import { SKILLS } from '../../../assets/agents/skills/index.js';
 import { SUBAGENTS } from '../../../assets/agents/subagents/index.js';
@@ -32,10 +33,13 @@ export interface AppliedAssetPruneResult {
 
 const packageRoot = resolvePackageRoot(import.meta.url);
 const AGENT_DIRS = ['.agents', '.cursor', '.claude'];
+const GLOBAL_AGENT_DIRS = ['.gemini/config', '.claude', '.cursor', '.codex'];
 
 function getTargetAgentDirs(projectDir: string, isGlobal = false): string[] {
     if (isGlobal) {
-        return ['.agents'];
+        const existingGlobal = GLOBAL_AGENT_DIRS.filter((ad) => existsSync(join(projectDir, ad)));
+
+        return existingGlobal.length > 0 ? existingGlobal : ['.agents'];
     }
 
     const existing = AGENT_DIRS.filter((ad) => existsSync(join(projectDir, ad)));
@@ -131,6 +135,14 @@ export async function inspectAssetUpdates(projectDir: string, isGlobal = false):
         const manifest = SUBAGENTS.find((s) => s.id === subagentId);
 
         if (!manifest) {
+            inspected.push({
+                type: 'subagents',
+                id: subagentId,
+                name: subagentId,
+                installedVersion: record.version,
+                latestVersion: 'deleted',
+                status: 'removed',
+            });
             continue;
         }
 
@@ -145,6 +157,24 @@ export async function inspectAssetUpdates(projectDir: string, isGlobal = false):
             latestVersion,
             status: cmp < 0 ? 'outdated' : 'up-to-date',
         });
+    }
+
+    // Inspect Combos (detect removed upstream combos)
+    const installedCombos = lockfile.installed.combos || {};
+
+    for (const [comboId, record] of Object.entries(installedCombos)) {
+        const manifest = COMBOS.find((c) => c.id === comboId);
+
+        if (!manifest) {
+            inspected.push({
+                type: 'combos',
+                id: comboId,
+                name: comboId,
+                installedVersion: record.version,
+                latestVersion: 'deleted',
+                status: 'removed',
+            });
+        }
     }
 
     const outdated = inspected.filter((i) => i.status === 'outdated');
@@ -264,11 +294,27 @@ export async function pruneAssetUpdates(
                         deletedPaths.push(join(ad, 'skills', item.id));
                     }
                 } else if (item.type === 'rules') {
-                    const filePath = join(projectDir, ad, 'rules', `${item.id}.md`);
+                    const rulesDir = join(projectDir, ad, 'rules');
 
-                    if (existsSync(filePath)) {
-                        await rm(filePath, { force: true });
-                        deletedPaths.push(join(ad, 'rules', `${item.id}.md`));
+                    if (existsSync(rulesDir)) {
+                        const escapedId = item.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const rulePattern = new RegExp(`^(?:\\d+-)?${escapedId}\\.md$`);
+
+                        for (const fileName of readdirSync(rulesDir)) {
+                            if (rulePattern.test(fileName)) {
+                                await rm(join(rulesDir, fileName), { force: true });
+                                deletedPaths.push(join(ad, 'rules', fileName));
+                            }
+                        }
+                    }
+                } else if (item.type === 'subagents') {
+                    for (const subDir of ['subagents', 'agents']) {
+                        const filePath = join(projectDir, ad, subDir, `${item.id}.md`);
+
+                        if (existsSync(filePath)) {
+                            await rm(filePath, { force: true });
+                            deletedPaths.push(join(ad, subDir, `${item.id}.md`));
+                        }
                     }
                 }
             }

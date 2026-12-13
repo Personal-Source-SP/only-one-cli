@@ -128,4 +128,41 @@ describe('Asset Synchronization & Reconciliation', () => {
             await rm(cwd, { recursive: true, force: true });
         }
     });
+
+    it('prunes global numeric-prefixed rules, obsolete skills, and removed combos from IDE config dirs', async () => {
+        const fakeHome = await mkdtemp(join(tmpdir(), 'sync-global-prune-'));
+
+        try {
+            const agyRulesDir = join(fakeHome, '.gemini', 'config', 'rules');
+            const agySkillDir = join(fakeHome, '.gemini', 'config', 'skills', 'resolving-merge-conflicts');
+            await mkdir(agyRulesDir, { recursive: true });
+            await mkdir(agySkillDir, { recursive: true });
+            await writeFile(join(agyRulesDir, '04-karpathy-ste100-discipline.md'), '# legacy rule');
+            await writeFile(join(agySkillDir, 'SKILL.md'), '# legacy skill');
+
+            await recordInstalledAssetsBatch(
+                fakeHome,
+                [
+                    { type: 'rules', id: 'karpathy-ste100-discipline', version: '0.0.3' },
+                    { type: 'skills', id: 'resolving-merge-conflicts', version: '0.0.1' },
+                    { type: 'combos', id: 'only-one-flow', version: '0.0.22' },
+                ],
+                true,
+            );
+
+            const inspect = await inspectAssetUpdates(fakeHome, true);
+            expect(inspect.removed.map((r) => r.id).sort()).toEqual([
+                'karpathy-ste100-discipline',
+                'only-one-flow',
+                'resolving-merge-conflicts',
+            ]);
+
+            const pruneResult = await pruneAssetUpdates(fakeHome, inspect.removed, true);
+            expect(pruneResult.failed).toHaveLength(0);
+            expect(existsSync(join(agyRulesDir, '04-karpathy-ste100-discipline.md'))).toBe(false);
+            expect(existsSync(agySkillDir)).toBe(false);
+        } finally {
+            await rm(fakeHome, { recursive: true, force: true });
+        }
+    });
 });
