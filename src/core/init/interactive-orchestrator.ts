@@ -21,18 +21,6 @@ export interface InitSelectionInputs {
     overwrite?: boolean;
 }
 
-export async function promptInitSelectionsViaTui(projectDir: string, explicitTools?: string): Promise<InitSelectionInputs | null> {
-    const { launchGoInit, resolveGoBinaryPath } = await import('@/tui/bridge.js');
-
-    if (resolveGoBinaryPath()) {
-        await launchGoInit(projectDir);
-
-        return null;
-    }
-
-    return null;
-}
-
 export async function promptInitSelections(
     deps: ProgramDeps,
     options: {

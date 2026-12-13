@@ -13,7 +13,6 @@ import {
     createSettingVsCommand,
     createSetupCommand,
     createSkillCommand,
-    createTuiCommand,
     createUpdateCommand,
 } from '@/commands/index.js';
 import { COLORS, VERSION } from '@/constants/index.js';
@@ -64,7 +63,6 @@ export function createProgram(deps: ProgramDeps) {
                 `  ${COLORS.cli.command('$ only-one setup --combo only-one-setup')}     # Unified Agent-First setup for combos, skills, rules, MCPs, hooks\n` +
                 `  ${COLORS.cli.command('$ only-one setup --update --global')}          # Refresh globally installed agent assets\n` +
                 `  ${COLORS.cli.command('$ only-one doctor --security --json')}         # Audit agent health (skills/hooks/archives) and secrets\n` +
-                `  ${COLORS.cli.command('$ only-one tui')}                               # Launch interactive Terminal UI dashboard\n` +
                 `  ${COLORS.cli.command('$ only-one git --snippets nvm,git-alias')}      # Sync shell profiles (.bashrc/.zshrc) and aliases\n` +
                 `  ${COLORS.cli.command('$ only-one setting-vs --editors cursor')}       # Sync and merge supported editor settings\n` +
                 `  ${COLORS.cli.command('$ only-one extensions-vs')}                     # Sync and merge supported editor extensions\n\n` +
@@ -72,10 +70,9 @@ export function createProgram(deps: ProgramDeps) {
                 `  - Run ${COLORS.cli.command('only-one <command> --help')} for detailed option descriptions on each command.`,
         );
 
-    /* Visible Agent-First CLI Surface (6 commands) */
+    /* Visible Agent-First CLI Surface (5 commands) */
     program.addCommand(createSetupCommand(deps));
     program.addCommand(createDoctorCommand(deps));
-    program.addCommand(createTuiCommand(deps));
     program.addCommand(createSettingVsCommand(deps));
     program.addCommand(createExtensionsVsCommand(deps));
     program.addCommand(createGitCommand(deps));

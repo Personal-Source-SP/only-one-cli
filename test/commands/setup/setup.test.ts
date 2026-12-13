@@ -16,14 +16,14 @@ describe('unified setup command and clean CLI surface', () => {
         rmSync(tempDir, { recursive: true, force: true });
     });
 
-    it('exposes only the 6 clean visible commands and removes structure-generate & workflow', () => {
+    it('exposes only the 5 clean visible commands and removes structure-generate & workflow', () => {
         const program = createProgram({ cwd: tempDir, stdout: () => {} });
         const allNames = program.commands.map((c) => c.name());
         const visibleNames = program.commands.filter((c) => !(c as unknown as { _hidden?: boolean })._hidden).map((c) => c.name());
 
         expect(allNames).not.toContain('structure-generate');
         expect(allNames).not.toContain('workflow');
-        expect(visibleNames.sort()).toEqual(['doctor', 'extensions-vs', 'git', 'setting-vs', 'setup', 'tui']);
+        expect(visibleNames.sort()).toEqual(['doctor', 'extensions-vs', 'git', 'setting-vs', 'setup']);
     });
 
     it('returns deterministic JSON proposal on --dry-run --json without mutating disk', async () => {

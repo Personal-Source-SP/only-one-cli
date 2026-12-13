@@ -19,6 +19,5 @@ export type * from './setup/index.js';
 export { createSetupCommand } from './setup/index.js';
 export { createSkillCommand } from './skill/index.js';
 export type * from './skill/types.js';
-export { createTuiCommand } from './tui/index.js';
 export { createUpdateCommand } from './update/index.js';
 export type * from './update/types.js';

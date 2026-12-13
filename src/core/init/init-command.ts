@@ -28,7 +28,6 @@ import { selectAllowedAgentTargets } from '@/core/target-selection/index.js';
 import { buildPrGitCommandContent } from '@/core/templates/agent-workflows.js';
 import { parseJsoncObject } from '@/core/vs/json.js';
 import { searchableMultiSelect } from '@/prompts/searchable-multi-select.js';
-import { launchGoInit, resolveGoBinaryPath } from '@/tui/bridge.js';
 
 import { promptInitSelections } from './interactive-orchestrator.js';
 import { buildInitPlan } from './plan-builder.js';
@@ -349,28 +348,6 @@ export const executeInitCommand = async (originalDeps: ProgramDeps, request: Ini
         assertProjectDirectory(projectDir);
 
         const options = request.options;
-
-        // Prompt selections via TUI Wizard when running in interactive terminal
-        const isInteractive = !isJson && Boolean(process.stdout.isTTY);
-
-        if (isInteractive && resolveGoBinaryPath()) {
-            await launchGoInit(projectDir);
-
-            return {
-                projectDir,
-                installedPackages: [],
-                installedConfigs: [],
-                installedSkills: [],
-                installedRules: {},
-                installedCombos: [],
-                installedMcps: [],
-                installedShell: [],
-                installedVs: [],
-                writtenIgnoreFiles: [],
-                generatedCommands: [],
-                status: 'success',
-            } as any;
-        }
 
         const selections = await promptInitSelections(deps, {
             explicitTools: options.tools || options.tool || options.ide || options.target,

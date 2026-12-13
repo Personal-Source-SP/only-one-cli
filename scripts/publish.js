@@ -102,9 +102,8 @@ if (!localInstall && npmTag === 'latest') {
 }
 
 // Build
-info('Building TypeScript and Go TUI Engine...');
+info('Building TypeScript...');
 try {
-  execSync('npm run build:go', { stdio: 'inherit', cwd: ROOT });
   execSync('npm run build', { stdio: 'inherit', cwd: ROOT });
   ok('Build complete');
 } catch {
@@ -142,11 +141,6 @@ for (const file of ['README.md', 'LICENSE']) {
 const assetsDir = path.join(ROOT, 'assets');
 if (fs.existsSync(assetsDir)) {
   copyRecursive(assetsDir, path.join(packRoot, 'assets'));
-}
-
-const binDir = path.join(ROOT, 'bin');
-if (fs.existsSync(binDir)) {
-  copyRecursive(binDir, path.join(packRoot, 'bin'));
 }
 
 // Update package.json in packRoot
