@@ -25,26 +25,30 @@ Manages AI agent workspace and global assets (`skills`, `rules`, `hooks`, `mcps`
    - Specific assets: `--skill <csv>`, `--rule <csv>`, `--mcp <csv>`, `--package <csv>`, `--configs <csv>`
    - Refresh/prune orphaned rules & skills: `--update --prune`
    - Target IDEs & Scope: `--tool <antigravity,claude,cursor,codex>` and `--global`
-2. Run the read-only preview:
+2. Run the read-only preview (and check for upstream-removed / orphaned assets when updating or syncing):
    ```bash
    npx only-one setup <flags> --dry-run --json
+   npx only-one setup --update --prune [--global] --dry-run --json
    ```
+   - Inspect installed global/workspace `rules/`, `skills/`, `subagents/`, and `hooks/` directories to flag any stale files no longer in source (such as removed rules, renamed skills, or legacy `*.sh` hooks) while preserving third-party skills (e.g., `ui-ux-pro-max-cli`).
 
 ### Step 2 — Present Proposal Report & Wait for Approval
 Present a concise table to the user containing:
 - **Action / Mode** (`combo`, `skill`, `rule`, `mcp`, `package`, `update`)
-- **Targets** (exact IDs)
+- **Targets to Install / Update** (exact IDs)
+- **Orphans / Stale Files to Prune** (removed upstream rules, skills, combos, or legacy `*.sh` hooks)
 - **Target IDEs & Scope** (`project` vs `global`)
-- **Exact Command** to be executed
+- **Exact Command(s)** to be executed
 
 STOP and wait for explicit user approval before running any mutating command.
 
 ### Step 3 — Execute After Explicit User Approval
-1. Run the approved command non-interactively:
+1. Run the approved sync and prune command(s) non-interactively:
    ```bash
+   npx only-one setup --update --prune [--global] --yes --json
    npx only-one setup <approved-flags> --yes --json
    ```
-2. Report the structured JSON outcome and recommend `/only-one-doctor` to verify health & security.
+2. Report the structured JSON outcome (installed, updated, and pruned items) and recommend `/only-one-doctor` to verify health & security.
 
 ## Guardrails
 - Never pass `--yes` before explicit user approval of the dry-run proposal.

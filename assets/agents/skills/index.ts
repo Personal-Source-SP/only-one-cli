@@ -381,7 +381,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-agent-setup',
-        version: '0.0.1',
+        version: '0.0.2',
         description: 'Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos) with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
