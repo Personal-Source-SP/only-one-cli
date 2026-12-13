@@ -10,6 +10,13 @@ import { SKILLS } from '@assets/skills/index.js';
 import { VS_LIBRARY } from '@assets/vs/index.js';
 
 import { checkGit, checkNode, type CheckResult } from '@/core/doctor/checks.js';
+import {
+    runArchiveLintChecks,
+    runHooksHealthChecks,
+    runSecurityAuditChecks,
+    runSkillsHealthChecks,
+    runSubagentsHealthChecks,
+} from '@/core/doctor/security-audit.js';
 import type { RunDoctorOptions } from '@/core/doctor/types.js';
 import { findMcpIdeAdapter } from '@/core/mcp/index.js';
 import { getAllowedVsSettingsTargets } from '@/core/target-selection/index.js';
@@ -17,7 +24,7 @@ import { findVsEditor } from '@/core/vs/index.js';
 
 export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promise<CheckResult[]> => {
     const results: CheckResult[] = [];
-    const cwd = process.cwd();
+    const cwd = options.cwd || process.cwd();
 
     // 1. Môi trường: Node.js, npm, nvm, git
     const gitRes = await checkGit();
@@ -257,7 +264,7 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
             ok: exists,
             detail: exists ? `.agents/rules/${ruleManifest.sourceFile}` : 'Missing',
             required: false,
-            remediation: exists ? undefined : `Install rule '${ruleManifest.id}' via only-one rule`,
+            remediation: exists ? undefined : `Install rule '${ruleManifest.id}' via only-one setup --rule ${ruleManifest.id}`,
         });
     }
 
@@ -288,6 +295,16 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
                 remediation: `Create ${ignoreFile.name} in project root if needed`,
             });
         }
+    }
+
+    // 7. Agent Ecosystem Health (Skills drift/frontmatter, 15 Hooks, Sub-agents, Archive Lint) & Security Audit
+    results.push(...(await runSkillsHealthChecks(cwd)));
+    results.push(...(await runHooksHealthChecks(cwd)));
+    results.push(...(await runSubagentsHealthChecks(cwd)));
+    results.push(...runArchiveLintChecks(cwd));
+
+    if (options.security !== false) {
+        results.push(...(await runSecurityAuditChecks(cwd)));
     }
 
     return results.sort((a, b) => (a.ok === b.ok ? 0 : a.ok ? -1 : 1));

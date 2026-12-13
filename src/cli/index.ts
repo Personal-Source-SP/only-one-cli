@@ -11,11 +11,10 @@ import {
     createPackageCommand,
     createRuleCommand,
     createSettingVsCommand,
+    createSetupCommand,
     createSkillCommand,
-    createStructureGenerateCommand,
     createTuiCommand,
     createUpdateCommand,
-    createWorkflowCommand,
 } from '@/commands/index.js';
 import { COLORS, VERSION } from '@/constants/index.js';
 
@@ -62,44 +61,33 @@ export function createProgram(deps: ProgramDeps) {
         .addHelpText(
             'after',
             `\n${COLORS.cli.header('Examples:')}\n` +
-                `  ${COLORS.cli.command('$ only-one init')}                             # Initialize project workspace configs & templates\n` +
-                `  ${COLORS.cli.command('$ only-one init --step skills --yes')}          # Initialize skills step non-interactively\n` +
-                `  ${COLORS.cli.command('$ only-one combo only-one-flow')}              # Install pre-defined tool, package, & skill combos\n` +
-                `  ${COLORS.cli.command('$ only-one skill --tool cursor')}               # Manage/sync custom agent skills for Cursor\n` +
-                `  ${COLORS.cli.command('$ only-one workflow --tool cursor')}            # Manage/sync custom agent workflows for Cursor\n` +
-                `  ${COLORS.cli.command('$ only-one rule')}                              # Manage and copy persistent agent rules\n` +
-                `  ${COLORS.cli.command('$ only-one mcp github,postgres')}               # Configure global Model Context Protocol servers\n` +
-                `  ${COLORS.cli.command('$ only-one package ui-ux-pro-max-cli')}         # Install specialized CLI packages and skill sets\n` +
+                `  ${COLORS.cli.command('$ only-one setup --combo only-one-setup')}     # Unified Agent-First setup for combos, skills, rules, MCPs, hooks\n` +
+                `  ${COLORS.cli.command('$ only-one setup --update --global')}          # Refresh globally installed agent assets\n` +
+                `  ${COLORS.cli.command('$ only-one doctor --security --json')}         # Audit agent health (skills/hooks/archives) and secrets\n` +
+                `  ${COLORS.cli.command('$ only-one tui')}                               # Launch interactive Terminal UI dashboard\n` +
                 `  ${COLORS.cli.command('$ only-one git --snippets nvm,git-alias')}      # Sync shell profiles (.bashrc/.zshrc) and aliases\n` +
-                `  ${COLORS.cli.command('$ only-one structure-generate')}                # Scaffold structural blueprint files for agents\n` +
                 `  ${COLORS.cli.command('$ only-one setting-vs --editors cursor')}       # Sync and merge supported editor settings\n` +
-                `  ${COLORS.cli.command('$ only-one extensions-vs')}                     # Sync and merge supported editor extensions\n` +
-                `  ${COLORS.cli.command('$ only-one doctor')}                            # Verify git and Node.js environment readiness\n` +
-                `  ${COLORS.cli.command('$ only-one update')}                            # Refresh installed agent skills/templates\n` +
-                `  ${COLORS.cli.command('$ only-one tui')}                               # Launch interactive Terminal UI dashboard\n\n` +
+                `  ${COLORS.cli.command('$ only-one extensions-vs')}                     # Sync and merge supported editor extensions\n\n` +
                 `${COLORS.cli.header('Notes:')}\n` +
                 `  - Run ${COLORS.cli.command('only-one <command> --help')} for detailed option descriptions on each command.`,
         );
 
-    /* ═══════════════════════════════════════════════════════════════════
-     * SETUP & AGENTS — project config and Cursor workflow artifacts
-     * ═══════════════════════════════════════════════════════════════════ */
-    program.addCommand(createInitCommand(deps));
-    program.addCommand(createSkillCommand(deps));
-    program.addCommand(createWorkflowCommand(deps));
-    program.addCommand(createRuleCommand(deps));
-    program.addCommand(createMcpCommand(deps));
-    program.addCommand(createComboCommand(deps));
-    program.addCommand(createPackageCommand(deps));
-    program.addCommand(createStructureGenerateCommand(deps));
-
-    program.addCommand(createUpdateCommand(deps));
-
-    program.addCommand(createTuiCommand(deps));
+    /* Visible Agent-First CLI Surface (6 commands) */
+    program.addCommand(createSetupCommand(deps));
     program.addCommand(createDoctorCommand(deps));
+    program.addCommand(createTuiCommand(deps));
     program.addCommand(createSettingVsCommand(deps));
     program.addCommand(createExtensionsVsCommand(deps));
     program.addCommand(createGitCommand(deps));
+
+    /* Hidden backward-compatible aliases for legacy scripts/tests */
+    program.addCommand(createInitCommand(deps), { hidden: true });
+    program.addCommand(createComboCommand(deps), { hidden: true });
+    program.addCommand(createSkillCommand(deps), { hidden: true });
+    program.addCommand(createRuleCommand(deps), { hidden: true });
+    program.addCommand(createMcpCommand(deps), { hidden: true });
+    program.addCommand(createPackageCommand(deps), { hidden: true });
+    program.addCommand(createUpdateCommand(deps), { hidden: true });
 
     configureCommandHelp(program);
 

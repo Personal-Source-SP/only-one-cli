@@ -31,8 +31,8 @@ describe('Combo Subagents Distribution & Path Routing', () => {
     });
 
     describe('COMBOS manifest subagents configuration', () => {
-        it('should include all 6 subagents in only-one-flow', () => {
-            const universalCombo = COMBOS.find((c) => c.id === 'only-one-flow');
+        it('should include all 6 subagents in only-one-setup', () => {
+            const universalCombo = COMBOS.find((c) => c.id === 'only-one-setup');
             expect(universalCombo).toBeDefined();
             expect(universalCombo?.subagents).toEqual(
                 expect.arrayContaining([

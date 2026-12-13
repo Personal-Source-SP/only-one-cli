@@ -25,9 +25,9 @@ export const COMBOS: ComboManifest[] = [
         subagents: ['api-tester', 'terminal-runner', 'codebase-scout'],
     },
     {
-        id: 'only-one-flow',
-        version: '0.0.22',
-        name: 'Only One Universal Flow Setup',
+        id: 'only-one-setup',
+        version: '0.0.23',
+        name: 'Only One Universal Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
         scope: 'global',
@@ -77,6 +77,8 @@ export const COMBOS: ComboManifest[] = [
             'only-one-evolve',
             'only-one-pr-git',
             'only-one-publish',
+            'only-one-setup',
+            'only-one-doctor',
         ],
         rules: ['context-and-tools', 'execution-terminal', 'karpathy-ste100-discipline'],
         hooks: ['pre-tool-dispatcher', 'post-stop-dispatcher'],

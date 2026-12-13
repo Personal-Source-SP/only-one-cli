@@ -10,7 +10,6 @@ import { createComboCommand } from '@/commands/combo/command.js';
 import { createRuleCommand } from '@/commands/rule/command.js';
 import { createSkillCommand } from '@/commands/skill/command.js';
 import { createUpdateCommand } from '@/commands/update/command.js';
-import { createWorkflowCommand } from '@/commands/workflow/command.js';
 import { resolveToolDestinationPaths } from '@/core/agent/tools.js';
 import { readInstalledLockfile, resolveInstalledLockfilePath } from '@/core/assets/lockfile.js';
 
@@ -79,25 +78,6 @@ describe('Global Commands Integration (--global flag)', () => {
         expect(existsSync(join(tempHome, '.gitignore'))).toBe(false);
     });
 
-    it('redirects workflow install globally into skills in simulated user home directory', async () => {
-        const logs: string[] = [];
-        const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => logs.push(msg),
-            cwd: tempHome,
-        };
-
-        const cmd = createWorkflowCommand(deps as ProgramDeps);
-        await cmd.parseAsync(['node', 'test', tempHome, 'only-one-idea', '--tool', 'antigravity', '--global']);
-
-        const skillDest = join(tempHome, '.gemini/config/skills/only-one-idea/SKILL.md');
-        expect(existsSync(skillDest)).toBe(true);
-
-        const lock = await readInstalledLockfile(tempHome, true);
-        expect(lock.installed.skills?.['only-one-idea']).toBeDefined();
-        expect(logs.some((msg) => msg.includes('[DEPRECATED]'))).toBe(true);
-        expect(existsSync(join(tempHome, '.gitignore'))).toBe(false);
-    });
-
     it('installs rules globally into simulated user home directory', async () => {
         const logs: string[] = [];
         const deps: Partial<ProgramDeps> = {
@@ -124,7 +104,7 @@ describe('Global Commands Integration (--global flag)', () => {
         };
 
         const cmd = createComboCommand(deps as ProgramDeps);
-        await cmd.parseAsync(['node', 'test', tempHome, 'only-one-flow', '--tool', 'antigravity', '--global']);
+        await cmd.parseAsync(['node', 'test', tempHome, 'only-one-setup', '--tool', 'antigravity', '--global']);
 
         expect(existsSync(join(tempHome, '.gemini/config/skills/only-one-pr-git/SKILL.md'))).toBe(true);
         expect(existsSync(join(tempHome, '.gemini/config/workflows'))).toBe(false);
@@ -133,7 +113,7 @@ describe('Global Commands Integration (--global flag)', () => {
         expect(existsSync(join(tempHome, '.agents'))).toBe(false);
 
         const lock = await readInstalledLockfile(tempHome, true);
-        expect(lock.installed.combos?.['only-one-flow']).toBeDefined();
+        expect(lock.installed.combos?.['only-one-setup']).toBeDefined();
         expect(existsSync(join(tempHome, '.gitignore'))).toBe(false);
     });
 
@@ -144,9 +124,9 @@ describe('Global Commands Integration (--global flag)', () => {
             cwd: tempHome,
         };
 
-        // Preinstall a workflow globally
-        const wfCmd = createWorkflowCommand(deps as ProgramDeps);
-        await wfCmd.parseAsync(['node', 'test', tempHome, 'only-one-idea', '--tool', 'antigravity', '--global']);
+        // Preinstall a skill globally
+        const skillCmd = createSkillCommand(deps as ProgramDeps);
+        await skillCmd.parseAsync(['node', 'test', tempHome, 'only-one-idea', '--tool', 'antigravity', '--global']);
 
         // Run update globally
         const updateCmd = createUpdateCommand(deps as ProgramDeps);

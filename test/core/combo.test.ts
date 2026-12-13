@@ -116,8 +116,8 @@ describe('prebuilt combo completeness', () => {
     });
 
     it('registers strictly 3 modular combos', () => {
-        expect(COMBOS.map(({ id }) => id).sort()).toEqual(['backend-flow', 'frontend-flow', 'only-one-flow']);
-        const combo = COMBOS.find(({ id }) => id === 'only-one-flow');
+        expect(COMBOS.map(({ id }) => id).sort()).toEqual(['backend-flow', 'frontend-flow', 'only-one-setup']);
+        const combo = COMBOS.find(({ id }) => id === 'only-one-setup');
         expect(combo?.skills).toContain('i-have-adhd');
     });
 
@@ -158,8 +158,8 @@ describe('prebuilt combo completeness', () => {
         }
     });
 
-    it('only-one-flow resolves all 10 SDLC skills, thinking skills, and 5 core MCP tools', () => {
-        const combo = COMBOS.find(({ id }) => id === 'only-one-flow');
+    it('only-one-setup resolves all SDLC skills, agent-first setup/doctor skills, and 5 core MCP tools', () => {
+        const combo = COMBOS.find(({ id }) => id === 'only-one-setup');
         expect(combo).toBeDefined();
 
         if (!combo) return;

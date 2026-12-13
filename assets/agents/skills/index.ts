@@ -379,4 +379,18 @@ export const SKILLS: SkillManifest[] = [
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
     },
+    {
+        name: 'only-one-setup',
+        version: '0.0.1',
+        description: 'Agent-First unified setup skill with mandatory proposal approval gate before mutating workspace or global IDE configs.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
+    {
+        name: 'only-one-doctor',
+        version: '0.0.1',
+        description: 'Agent-First health and security auditor checking skills drift, 15 hooks, subagents, archive lint, and redacted secret leaks.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
 ];

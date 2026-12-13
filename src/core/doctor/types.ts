@@ -7,6 +7,8 @@ export type DoctorCategory = 'environment' | 'libraries' | 'ide_settings' | 'mcp
 
 export interface RunDoctorOptions {
     targetEditorId?: string;
+    cwd?: string;
+    security?: boolean;
 }
 
 export interface InstallResult {
@@ -26,6 +28,8 @@ export interface DoctorCommandOptions {
     noInstall?: boolean;
     installMissing?: boolean;
     printInstallScript?: boolean;
+    security?: boolean;
+    json?: boolean;
 }
 
 export interface DoctorInstallFlowOptions {

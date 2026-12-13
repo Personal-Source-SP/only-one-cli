@@ -20,11 +20,11 @@ describe('Doubt-Driven Development External Package Contract', () => {
         }
     });
 
-    it('should include doubt-driven-development in only-one-flow combo packages', () => {
-        const combo = COMBOS.find((c) => c.id === 'only-one-flow');
+    it('should include doubt-driven-development in only-one-setup combo packages', () => {
+        const combo = COMBOS.find((c) => c.id === 'only-one-setup');
 
         expect(combo).toBeDefined();
-        expect(combo?.version).toBe('0.0.22');
+        expect(combo?.version).toBe('0.0.23');
         expect(combo?.packages).toContain('doubt-driven-development');
     });
 

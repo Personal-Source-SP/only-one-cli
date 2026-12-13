@@ -9,21 +9,25 @@ import { reportDoctorResultsStep, runDoctorChecksStep } from './actions/index.js
 
 export function createDoctorCommand(deps: ProgramDeps): Command {
     return new Command('doctor')
-        .description('🩺 Check environment readiness, tools, IDE settings, and agent assets')
+        .description('🩺 Audit environment, agent health (skills/hooks/subagents/archives), and security')
         .option('-e, --editor <editor>', 'Target IDE editor (vscode, cursor, antigravity, all)')
+        .option('--security', 'Include plaintext secret & hook integrity security audit (enabled by default)', true)
+        .option('--json', 'Output structured JSON report without interactive prompts', false)
         .helpOption('-h, --help', 'display help for command')
         .addHelpText(
             'after',
             `\n${COLORS.cli.header('Examples:')}\n` +
                 `  ${COLORS.cli.command('$ only-one doctor')}\n` +
-                `  ${COLORS.cli.command('$ only-one doctor --editor cursor')}\n\n` +
+                `  ${COLORS.cli.command('$ only-one doctor --security --json')}\n` +
+                `  ${COLORS.cli.command('$ only-one doctor --editor all --json')}\n\n` +
                 `${COLORS.cli.header('Notes:')}\n` +
-                `  - ${COLORS.dim('Checks Node.js, npm, nvm, GitNexus, target IDE settings, MCP, skills, rules, ignore files, and extensions.')}`,
+                `  - ${COLORS.dim('Checks environment, IDE settings, MCP, skills drift, 15 hooks, subagents, archive lint, and plaintext secrets.')}`,
         )
         .action(async (options: DoctorCommandOptions) => {
             let targetEditorId = options.editor;
+            const nonInteractive = Boolean(options.json) || !process.stdout.isTTY;
 
-            if (!targetEditorId && deps.prompts?.select) {
+            if (!targetEditorId && !nonInteractive && deps.prompts?.select) {
                 const choices = [
                     ...getAllowedVsSettingsTargets().map((t) => ({ name: t.vs?.name || t.id, value: t.id })),
                     { name: 'Check All Supported IDEs', value: 'all' },
@@ -34,7 +38,11 @@ export function createDoctorCommand(deps: ProgramDeps): Command {
                 });
             }
 
-            const checks = await runDoctorChecksStep({ targetEditorId: targetEditorId || 'vscode' });
-            reportDoctorResultsStep(deps, checks);
+            const checks = await runDoctorChecksStep({
+                targetEditorId: targetEditorId || (nonInteractive ? 'all' : 'vscode'),
+                cwd: deps.cwd,
+                security: options.security,
+            });
+            reportDoctorResultsStep(deps, checks, Boolean(options.json));
         });
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "updatedAt": "2026-10-19T07:41:07.719Z",
   "installed": {
-    "workflows": {
+    "skills": {
       "only-one-idea": {
         "version": "0.0.10",
         "installedAt": "2026-10-19T07:41:07.719Z",
