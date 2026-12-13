@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+    emitHookOutcome,
+    isHookEnabled,
+    loadSessionState,
+    normalizeHookPayload,
+    normalizePath,
+    readBoundedStdin,
+} from './lib/hook-core.mjs';
+
+const SECRET_REGEX = /(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|postgres:\/\/[^:\s]+:[^@\s]+@|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY)/;
+const PROTECTED_CONFIG_REGEX = /(\.agents\/hooks|\.claude\/hooks|\.gemini\/(config\/)?hooks|\.claude\/settings\.json|hooks\.json|eslint\.config\.|\.prettierrc)/i;
+const HEAVY_CMD_REGEX = /\b(npm run build|npm run lint|npm run format:check|tsc\s+--noEmit)\b/i;
+const DESTRUCTIVE_SHELL_REGEX = /(\bgit\s+push\b[^\n]*(--force|-f)\b[^\n]*\b(main|master|production)\b|\bgit\s+reset\s+--hard\b|\brm\s+-[a-z]*r[a-z]*f\s+(\/|\.|~|\*)(\s|$)|\bRemove-Item\b[^\n]*-Recurse[^\n]*-Force[^\n]*([A-Za-z]:\\(\s|$)|\/(\s|$)))/i;
+const CONVENTIONAL_MSG_REGEX = /^(feat|fix|refactor|docs|test|chore|perf|ci|build|style)(\([^)]+\))?!?:\s+.+/;
+const ALLOWED_DOC_REGEX = /(^|\/)(only-one\/(tasks|archives|rules)\/|docs\/|README\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE(\.md)?$|SKILL\.md$|CONTEXT\.md$|CLAUDE\.md$|AGENTS\.md$)/i;
+
+function isInPlanningPhase(cwd) {
+    const tasksDir = join(cwd, 'only-one', 'tasks');
+    if (!existsSync(tasksDir)) return false;
+    try {
+        for (const entry of readdirSync(tasksDir, { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue;
+            const dir = join(tasksDir, entry.name);
+            if (existsSync(join(dir, 'concept.md')) && !existsSync(join(dir, 'plan.md'))) return true;
+            const planFile = join(dir, 'plan.md');
+            if (existsSync(planFile) && /status:\s*planning/i.test(readFileSync(planFile, 'utf8'))) return true;
+        }
+    } catch {
+        return false;
+    }
+    return false;
+}
+
+export function evaluatePreToolUse(event, options = {}) {
+    const env = options.env || process.env;
+    const cwd = options.cwd || event.cwd || process.cwd();
+    const state = options.state || loadSessionState(event.sessionId);
+    const warnings = [];
+    const normFile = normalizePath(event.filePath);
+
+    // 1. pre:no-secrets (minimal+, fail-closed)
+    if ((event.tool === 'Write' || event.tool === 'Edit') && isHookEnabled('pre:no-secrets', 'minimal', env)) {
+        if (SECRET_REGEX.test(event.content)) {
+            return { decision: 'deny', blockedBy: 'pre:no-secrets', reason: '🛑 [pre:no-secrets] Phát hiện secret/token hardcode. Hãy dùng biến môi trường.', warnings };
+        }
+    }
+
+    // 2. pre:protect-configs (minimal+, fail-closed)
+    if ((event.tool === 'Write' || event.tool === 'Edit') && isHookEnabled('pre:protect-configs', 'minimal', env)) {
+        if (PROTECTED_CONFIG_REGEX.test(normFile)) {
+            return { decision: 'deny', blockedBy: 'pre:protect-configs', reason: `🛑 [pre:protect-configs] Không được phép tự ý chỉnh sửa cấu hình nhạy cảm: ${event.filePath}`, warnings };
+        }
+    }
+
+    // 3. pre:block-heavy-planning (minimal+, fail-closed)
+    if ((event.tool === 'Bash' || event.tool === 'PowerShell') && isHookEnabled('pre:block-heavy-planning', 'minimal', env)) {
+        if (HEAVY_CMD_REGEX.test(event.command) && isInPlanningPhase(cwd)) {
+            return { decision: 'deny', blockedBy: 'pre:block-heavy-planning', reason: `🛑 [pre:block-heavy-planning] Chặn lệnh nặng '${event.command}' trong pha lập kế hoạch.`, warnings };
+        }
+    }
+
+    // 4. pre:pre-commit-quality (minimal+, fail-closed)
+    if ((event.tool === 'Bash' || event.tool === 'PowerShell') && isHookEnabled('pre:pre-commit-quality', 'minimal', env)) {
+        if (/\bgit\s+commit\b/i.test(event.command)) {
+            if (/(^|\s)(--no-verify|-n)(\s|$)/.test(event.command)) {
+                return { decision: 'deny', blockedBy: 'pre:pre-commit-quality', reason: '🛑 [pre:pre-commit-quality] Cấm dùng --no-verify để lách kiểm tra chất lượng.', warnings };
+            }
+            const msgMatch = event.command.match(/-m\s+["']([^"']+)["']/);
+            if (msgMatch && !CONVENTIONAL_MSG_REGEX.test(msgMatch[1].trim())) {
+                return { decision: 'deny', blockedBy: 'pre:pre-commit-quality', reason: `🛑 [pre:pre-commit-quality] Commit message không đúng chuẩn Conventional Commits: "${msgMatch[1]}"`, warnings };
+            }
+        }
+    }
+
+    // 5. pre:destructive-shell (minimal+, fail-closed)
+    if ((event.tool === 'Bash' || event.tool === 'PowerShell') && isHookEnabled('pre:destructive-shell', 'minimal', env)) {
+        if (DESTRUCTIVE_SHELL_REGEX.test(event.command)) {
+            return { decision: 'deny', blockedBy: 'pre:destructive-shell', reason: `🛑 [pre:destructive-shell] Chặn lệnh phá hủy nguy hiểm: ${event.command}`, warnings };
+        }
+    }
+
+    // 6. pre:gateguard-read-before-edit (standard+, fail-closed when enabled)
+    if ((event.tool === 'Edit' || event.tool === 'Write') && isHookEnabled('pre:gateguard-read-before-edit', 'standard', env)) {
+        const absTarget = event.filePath ? resolve(cwd, event.filePath) : '';
+        if (absTarget && existsSync(absTarget)) {
+            const readSet = new Set((state.readFiles || []).map((f) => normalizePath(resolve(cwd, f))));
+            const targetNorm = normalizePath(absTarget);
+            if (!readSet.has(targetNorm) && event.content.trim().length > 0) {
+                return { decision: 'deny', blockedBy: 'pre:gateguard-read-before-edit', reason: `🛑 [pre:gateguard-read-before-edit] Hãy đọc hoặc tìm kiếm '${basename(absTarget)}' trước khi sửa để tránh sửa mù.`, warnings };
+            }
+        }
+    }
+
+    // 7. pre:doc-file-warning (standard+, fail-open)
+    if (event.tool === 'Write' && /\.md$/i.test(normFile) && isHookEnabled('pre:doc-file-warning', 'standard', env)) {
+        if (!ALLOWED_DOC_REGEX.test(normFile)) {
+            warnings.push(`⚠️ [pre:doc-file-warning] Tệp Markdown '${event.filePath}' nằm ngoài vùng tài liệu chuẩn (only-one/tasks/, archives/, README).`);
+        }
+    }
+
+    // 8. pre:mcp-health-check (standard+, fail-open)
+    if (event.tool === 'MCP' && event.mcpServer && isHookEnabled('pre:mcp-health-check', 'standard', env)) {
+        const failCount = Number(state.mcpFailures?.[event.mcpServer] || 0);
+        if (failCount >= 2) {
+            warnings.push(`⚠️ [pre:mcp-health-check] MCP server '${event.mcpServer}' đã lỗi ${failCount} lần liên tiếp trong phiên này.`);
+        }
+    }
+
+    return { decision: 'allow', warnings };
+}
+
+async function main() {
+    const ideHint = process.argv.includes('--ide') ? process.argv[process.argv.indexOf('--ide') + 1] : undefined;
+    const { raw, truncated } = await readBoundedStdin(process.stdin);
+    if (truncated || !raw.trim()) {
+        emitHookOutcome(ideHint || 'claude', { decision: 'deny', reason: '🛑 [only-one-hook] Stdin rỗng hoặc vượt giới hạn an toàn (fail-closed).' });
+        return;
+    }
+    try {
+        const event = normalizeHookPayload(JSON.parse(raw), ideHint);
+        emitHookOutcome(event.ide, evaluatePreToolUse(event));
+    } catch (error) {
+        emitHookOutcome(ideHint || 'claude', { decision: 'deny', reason: `🛑 [only-one-hook] Lỗi phân tích payload (fail-closed): ${error.message}` });
+    }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+    main();
+}

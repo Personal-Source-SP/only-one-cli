@@ -128,7 +128,7 @@ describe('Global Commands Integration (--global flag)', () => {
 
         expect(existsSync(join(tempHome, '.gemini/config/skills/only-one-pr-git/SKILL.md'))).toBe(true);
         expect(existsSync(join(tempHome, '.gemini/config/workflows'))).toBe(false);
-        expect(existsSync(join(tempHome, '.gemini/config/hooks/block-heavy-scripts.sh'))).toBe(true);
+        expect(existsSync(join(tempHome, '.gemini/config/hooks/pre-tool-dispatcher.mjs'))).toBe(true);
         expect(existsSync(join(tempHome, '.gemini/config/hooks.json'))).toBe(true);
         expect(existsSync(join(tempHome, '.agents'))).toBe(false);
 

@@ -6,35 +6,25 @@ import { describe, expect, it } from 'vitest';
 describe('Hooks Architecture Integrity', () => {
     const hooksDir = join(process.cwd(), 'assets', 'agents', 'hooks');
 
-    it('should contain block-heavy-scripts hook with correct blocking patterns', () => {
-        const scriptPath = join(hooksDir, 'block-heavy-scripts.sh');
-        expect(existsSync(scriptPath)).toBe(true);
-        const content = readFileSync(scriptPath, 'utf8');
-        expect(content).toContain('npm run build');
-        expect(content).toContain('npm run lint');
-        expect(content).toContain('exit 1');
+    it('contains cross-platform Node.js dispatchers and removes legacy .sh hooks', () => {
+        expect(existsSync(join(hooksDir, 'lib', 'hook-core.mjs'))).toBe(true);
+        expect(existsSync(join(hooksDir, 'pre-tool-dispatcher.mjs'))).toBe(true);
+        expect(existsSync(join(hooksDir, 'post-stop-dispatcher.mjs'))).toBe(true);
+        expect(existsSync(join(hooksDir, 'block-heavy-scripts.sh'))).toBe(false);
+        expect(existsSync(join(hooksDir, 'no-secrets.sh'))).toBe(false);
+        expect(existsSync(join(hooksDir, 'protect-configs.sh'))).toBe(false);
+        expect(existsSync(join(hooksDir, 'format-on-edit.sh'))).toBe(false);
     });
 
-    it('should contain no-secrets hook detecting hardcoded tokens', () => {
-        const scriptPath = join(hooksDir, 'no-secrets.sh');
-        expect(existsSync(scriptPath)).toBe(true);
-        const content = readFileSync(scriptPath, 'utf8');
-        expect(content).toContain('SECRET_REGEX');
-        expect(content).toContain('exit 2');
-    });
-
-    it('should contain format-on-edit hook triggering prettier', () => {
-        const scriptPath = join(hooksDir, 'format-on-edit.sh');
-        expect(existsSync(scriptPath)).toBe(true);
-        const content = readFileSync(scriptPath, 'utf8');
-        expect(content).toContain('prettier');
-    });
-
-    it('should contain protect-configs hook guarding critical configuration files', () => {
-        const scriptPath = join(hooksDir, 'protect-configs.sh');
-        expect(existsSync(scriptPath)).toBe(true);
-        const content = readFileSync(scriptPath, 'utf8');
-        expect(content).toContain('.agents/hooks');
-        expect(content).toContain('exit 1');
+    it('declares all 12 canonical hook IDs in hooks.metadata.json', () => {
+        const metaPath = join(hooksDir, 'hooks.metadata.json');
+        expect(existsSync(metaPath)).toBe(true);
+        const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+        expect(meta.hooks).toHaveLength(12);
+        const ids = meta.hooks.map((h: { id: string }) => h.id);
+        expect(ids).toContain('pre:no-secrets');
+        expect(ids).toContain('pre:gateguard-read-before-edit');
+        expect(ids).toContain('pre:pre-commit-quality');
+        expect(ids).toContain('stop:batch-format-typecheck');
     });
 });

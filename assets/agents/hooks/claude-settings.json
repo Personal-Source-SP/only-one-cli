@@ -2,35 +2,44 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|^mcp__",
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.agents/hooks/block-heavy-scripts.sh"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.agents/hooks/no-secrets.sh"
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.agents/hooks/protect-configs.sh"
+            "command": "node $CLAUDE_PROJECT_DIR/.agents/hooks/pre-tool-dispatcher.mjs"
           }
         ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Read|Grep|Glob|Write|Edit|MultiEdit|^mcp__",
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.agents/hooks/format-on-edit.sh"
+            "command": "node $CLAUDE_PROJECT_DIR/.agents/hooks/post-stop-dispatcher.mjs --event post"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^mcp__",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.agents/hooks/post-stop-dispatcher.mjs --event failure"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.agents/hooks/post-stop-dispatcher.mjs --event stop"
           }
         ]
       }

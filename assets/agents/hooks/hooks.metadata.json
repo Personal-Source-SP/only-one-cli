@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "managedMarkers": ["pre-tool-dispatcher.mjs", "post-stop-dispatcher.mjs"],
+  "hooks": [
+    { "id": "pre:no-secrets", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:protect-configs", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:block-heavy-planning", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:pre-commit-quality", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:destructive-shell", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:gateguard-read-before-edit", "event": "PreToolUse", "profile": "standard", "mode": "fail-closed" },
+    { "id": "pre:doc-file-warning", "event": "PreToolUse", "profile": "standard", "mode": "fail-open" },
+    { "id": "pre:mcp-health-check", "event": "PreToolUse", "profile": "standard", "mode": "fail-open" },
+    { "id": "post:session-state-tracker", "event": "PostToolUse", "profile": "standard", "mode": "fail-open" },
+    { "id": "post:mcp-failure-tracker", "event": "PostToolUseFailure", "profile": "standard", "mode": "fail-open" },
+    { "id": "stop:batch-format-typecheck", "event": "Stop", "profile": "standard", "mode": "fail-open" },
+    { "id": "stop:check-console-log", "event": "Stop", "profile": "standard", "mode": "fail-open" }
+  ]
+}
