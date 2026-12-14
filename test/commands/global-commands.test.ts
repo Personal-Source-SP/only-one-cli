@@ -29,15 +29,25 @@ vi.mock('@/core/skill/remote/skills-sh-installer.js', async () => {
         '@/core/skill/remote/skills-sh-installer.js',
     );
 
-    return {
-        ...actual,
-        installSkillViaSkillsCli: vi.fn(async ({ projectDir, skillName, selectedTools, isGlobal }: any) => {
-            for (const tool of selectedTools) {
-                const targetSkillDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
+    const writeMockSkills = async (projectDir: string, skillNames: string[], selectedTools: any[], isGlobal?: boolean) => {
+        for (const tool of selectedTools) {
+            const targetSkillDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
+
+            for (const skillName of skillNames) {
                 const destPath = join(targetSkillDir, skillName);
                 await mkdir(destPath, { recursive: true });
                 await writeFile(join(destPath, 'SKILL.md'), `# ${skillName}\n`, 'utf-8');
             }
+        }
+    };
+
+    return {
+        ...actual,
+        installSkillsBatchViaSkillsCli: vi.fn(async ({ projectDir, skillNames, selectedTools, isGlobal }: any) => {
+            await writeMockSkills(projectDir, skillNames, selectedTools, isGlobal);
+        }),
+        installSkillViaSkillsCli: vi.fn(async ({ projectDir, skillName, selectedTools, isGlobal }: any) => {
+            await writeMockSkills(projectDir, [skillName], selectedTools, isGlobal);
         }),
     };
 });

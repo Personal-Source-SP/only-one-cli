@@ -125,6 +125,7 @@ describe('prebuilt combo completeness', () => {
         {
             comboId: 'frontend-flow',
             technologySkill: 'only-one-nextjs-development',
+            expectedEccSkills: ['browser-qa', 'e2e-testing', 'react-performance'],
             architectureRule: 'typescript-architecture',
             stackMcps: [],
             forbiddenSkill: 'only-one-nestjs-development',
@@ -132,11 +133,12 @@ describe('prebuilt combo completeness', () => {
         {
             comboId: 'backend-flow',
             technologySkill: 'only-one-nestjs-development',
+            expectedEccSkills: ['database-migrations', 'postgres-patterns'],
             architectureRule: 'typescript-architecture',
             stackMcps: [],
             forbiddenSkill: 'only-one-nextjs-development',
         },
-    ])('$comboId resolves complete stack mapping', ({ comboId, technologySkill, architectureRule, stackMcps, forbiddenSkill }) => {
+    ])('$comboId resolves complete stack mapping', ({ comboId, technologySkill, expectedEccSkills, architectureRule, forbiddenSkill }) => {
         const combo = COMBOS.find(({ id }) => id === comboId);
         expect(combo).toBeDefined();
 
@@ -144,6 +146,7 @@ describe('prebuilt combo completeness', () => {
 
         const plan = buildComboDependencyPlan(combo, productionRegistries);
         expect(plan.skills).toContain(technologySkill);
+        expect(plan.skills).toEqual(expect.arrayContaining(expectedEccSkills));
         expect(plan.rules).toEqual(expect.arrayContaining([architectureRule]));
         expect(new Set(plan.skills).size).toBe(plan.skills.length);
         expect(new Set(plan.workflows).size).toBe(plan.workflows.length);
@@ -174,6 +177,7 @@ describe('prebuilt combo completeness', () => {
                 'only-one-agent-setup',
                 'only-one-ide-setup',
                 'only-one-doctor',
+                'search-first',
             ]),
         );
     });
@@ -185,6 +189,7 @@ describe('prebuilt combo completeness', () => {
         expect(referencedIds).not.toContain('architecture-stack');
         expect(referencedIds).not.toContain('conversational-english-coaching');
         expect(referencedIds).not.toContain('english-learning-extraction');
+        expect(referencedIds).not.toContain('performance-optimization');
     });
 });
 

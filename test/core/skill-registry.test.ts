@@ -71,6 +71,32 @@ describe('skill registry integrity', () => {
         }
     });
 
+    it('registers the 6 curated ECC gap skills from affaan-m/everything-claude-code without local copies', () => {
+        const eccSkillNames = [
+            'database-migrations',
+            'postgres-patterns',
+            'browser-qa',
+            'e2e-testing',
+            'react-performance',
+            'search-first',
+        ];
+
+        for (const name of eccSkillNames) {
+            const skill = SKILLS.find((entry) => entry.name === name);
+
+            expect(skill, `ECC skill '${name}' must be registered`).toMatchObject({
+                version: '0.0.1',
+                source: 'affaan-m/everything-claude-code',
+                sourceType: 'skills.sh',
+                skillPath: `skills/${name}/SKILL.md`,
+            });
+            expect(existsSync(join(skillsDir, name))).toBe(false);
+        }
+
+        expect(SKILLS.some(({ name }) => name === 'performance-optimization')).toBe(false);
+        expect(existsSync(join(skillsDir, 'performance-optimization'))).toBe(false);
+    });
+
     it('requires local SKILL.md with frontmatter name matching each local manifest', () => {
         for (const skill of SKILLS) {
             if (skill.sourceType === 'skills.sh' || skill.sourceType === 'github') {

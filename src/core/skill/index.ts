@@ -3,6 +3,7 @@ import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { SKILLS } from '@assets/agents/skills/index.js';
+import type { SkillManifest } from '@assets/types.js';
 
 import type { ProgramDeps } from '@/cli/deps.js';
 import type { AgentToolOption } from '@/core/agent/tools.js';
@@ -13,7 +14,7 @@ import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 import { fetchSkillContentFromGitHub } from './remote/github-fetcher.js';
 import { saveSkillToLockfile } from './remote/lockfile.js';
-import { installSkillViaSkillsCli } from './remote/skills-sh-installer.js';
+import { installSkillsBatchViaSkillsCli, installSkillViaSkillsCli } from './remote/skills-sh-installer.js';
 import { syncSkillCommandShims } from './command-shims.js';
 import { syncGlobalSkillsManifest } from './manifest-bridge.js';
 
@@ -33,6 +34,12 @@ export interface SkillInstallResult {
     skillName: string;
     status: 'success' | 'overwritten' | 'skipped' | 'failed';
     error?: string;
+}
+
+interface SkillsShBatchItem {
+    skillName: string;
+    manifest: SkillManifest;
+    exists: boolean;
 }
 
 export const checkExistingSkills = async (
@@ -80,6 +87,9 @@ export const installSkills = async (request: {
     for (const tool of selectedTools) {
         if (!tool.skillsDir) continue;
 
+        const toolSkillsDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
+        const skillsShBatches = new Map<string, SkillsShBatchItem[]>();
+
         for (const skillName of skillNames) {
             const check = existingChecks.find((c) => c.toolId === tool.value && c.skillName === skillName);
             const exists = check ? check.exists : false;
@@ -98,7 +108,15 @@ export const installSkills = async (request: {
                 }
             }
 
-            const toolSkillsDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
+            const manifest = SKILLS.find((s) => s.name === skillName || s.aliases?.includes(skillName));
+
+            if (manifest?.sourceType === 'skills.sh' && manifest.source) {
+                const batch = skillsShBatches.get(manifest.source) ?? [];
+                batch.push({ skillName, manifest, exists });
+                skillsShBatches.set(manifest.source, batch);
+                continue;
+            }
+
             const destPath = join(toolSkillsDir, skillName);
             const srcPath = join(skillsDir, skillName);
 
@@ -106,29 +124,7 @@ export const installSkills = async (request: {
                 await mkdir(toolSkillsDir, { recursive: true });
                 await mkdir(destPath, { recursive: true });
 
-                const manifest = SKILLS.find((s) => s.name === skillName || s.aliases?.includes(skillName));
-
-                if (manifest?.sourceType === 'skills.sh' && manifest.source) {
-                    await installSkillViaSkillsCli({
-                        projectDir,
-                        source: manifest.source,
-                        skillName: manifest.name,
-                        selectedTools: [tool],
-                        isGlobal,
-                    });
-                    await saveSkillToLockfile(
-                        projectDir,
-                        skillName,
-                        {
-                            name: skillName,
-                            description: manifest.description,
-                            source: manifest.source,
-                            sourceType: 'skills.sh',
-                            computedHash: 'skills.sh-managed',
-                        },
-                        isGlobal,
-                    );
-                } else if (manifest?.sourceType === 'github' && manifest.source && manifest.skillPath) {
+                if (manifest?.sourceType === 'github' && manifest.source && manifest.skillPath) {
                     // Fetch remote skill from GitHub (legacy fallback)
                     const { content, hash } = await fetchSkillContentFromGitHub(manifest.source, manifest.skillPath);
                     await writeFile(join(destPath, 'SKILL.md'), content, 'utf-8');
@@ -166,6 +162,95 @@ export const installSkills = async (request: {
                     status: 'failed',
                     error: error instanceof Error ? error.message : String(error),
                 });
+            }
+        }
+
+        for (const [source, batchItems] of skillsShBatches.entries()) {
+            try {
+                await mkdir(toolSkillsDir, { recursive: true });
+
+                for (const item of batchItems) {
+                    await mkdir(join(toolSkillsDir, item.skillName), { recursive: true });
+                }
+
+                await installSkillsBatchViaSkillsCli({
+                    projectDir,
+                    source,
+                    skillNames: batchItems.map((item) => item.manifest.name),
+                    selectedTools: [tool],
+                    isGlobal,
+                });
+
+                for (const item of batchItems) {
+                    await saveSkillToLockfile(
+                        projectDir,
+                        item.skillName,
+                        {
+                            name: item.skillName,
+                            description: item.manifest.description,
+                            source,
+                            sourceType: 'skills.sh',
+                            computedHash: 'skills.sh-managed',
+                        },
+                        isGlobal,
+                    );
+                    results.push({
+                        toolId: tool.value,
+                        toolName: tool.name,
+                        skillName: item.skillName,
+                        status: item.exists ? 'overwritten' : 'success',
+                    });
+                }
+            } catch (batchError: any) {
+                if (batchItems.length === 1) {
+                    const [singleItem] = batchItems;
+                    results.push({
+                        toolId: tool.value,
+                        toolName: tool.name,
+                        skillName: singleItem.skillName,
+                        status: 'failed',
+                        error: batchError instanceof Error ? batchError.message : String(batchError),
+                    });
+                    continue;
+                }
+
+                for (const item of batchItems) {
+                    try {
+                        await installSkillViaSkillsCli({
+                            projectDir,
+                            source,
+                            skillName: item.manifest.name,
+                            selectedTools: [tool],
+                            isGlobal,
+                        });
+                        await saveSkillToLockfile(
+                            projectDir,
+                            item.skillName,
+                            {
+                                name: item.skillName,
+                                description: item.manifest.description,
+                                source,
+                                sourceType: 'skills.sh',
+                                computedHash: 'skills.sh-managed',
+                            },
+                            isGlobal,
+                        );
+                        results.push({
+                            toolId: tool.value,
+                            toolName: tool.name,
+                            skillName: item.skillName,
+                            status: item.exists ? 'overwritten' : 'success',
+                        });
+                    } catch (itemError: any) {
+                        results.push({
+                            toolId: tool.value,
+                            toolName: tool.name,
+                            skillName: item.skillName,
+                            status: 'failed',
+                            error: itemError instanceof Error ? itemError.message : String(itemError),
+                        });
+                    }
+                }
             }
         }
     }

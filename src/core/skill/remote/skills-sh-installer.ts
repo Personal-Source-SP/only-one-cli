@@ -37,15 +37,19 @@ export const getExternalSkillPath = (
     return tool.skillsDir ? join(projectDir, tool.skillsDir, 'skills', skillName, 'SKILL.md') : undefined;
 };
 
-export async function installSkillViaSkillsCli(params: {
+export async function installSkillsBatchViaSkillsCli(params: {
     projectDir: string;
     source: string;
-    skillName: string;
+    skillNames: string[];
     selectedTools: AgentToolOption[];
     cliVersion?: string;
     isGlobal?: boolean;
 }): Promise<void> {
-    const { projectDir, source, skillName, selectedTools, cliVersion = '^1.0.0', isGlobal = false } = params;
+    const { projectDir, source, skillNames, selectedTools, cliVersion = '^1.0.0', isGlobal = false } = params;
+    const uniqueSkillNames = Array.from(new Set(skillNames));
+
+    if (uniqueSkillNames.length === 0) return;
+
     const unsupported = selectedTools.filter((tool) => !SKILLS_CLI_TARGETS[tool.value]);
 
     if (unsupported.length > 0) {
@@ -56,7 +60,8 @@ export async function installSkillViaSkillsCli(params: {
     const cleanVersion = cliVersion && !cliVersion.startsWith('^') && cliVersion !== '1.0.0' ? cliVersion : undefined;
     const packageSpec = cleanVersion ? `skills@${cleanVersion}` : 'skills';
 
-    const args = ['-y', packageSpec, 'add', source, '--skill', skillName, '--agent', ...agents, '--yes', '--copy'];
+    const skillArgs = uniqueSkillNames.flatMap((name) => ['--skill', name]);
+    const args = ['-y', packageSpec, 'add', source, ...skillArgs, '--agent', ...agents, '--yes', '--copy'];
 
     if (isGlobal) {
         args.push('-g');
@@ -68,28 +73,30 @@ export async function installSkillViaSkillsCli(params: {
         shell: process.platform === 'win32',
     });
 
-    for (const tool of selectedTools) {
-        const targetSkillDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
-        const targetSkillPath = join(targetSkillDir, skillName);
-        const localSkillPath = join(projectDir, '.agents', 'skills', skillName);
+    for (const skillName of uniqueSkillNames) {
+        for (const tool of selectedTools) {
+            const targetSkillDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
+            const targetSkillPath = join(targetSkillDir, skillName);
+            const localSkillPath = join(projectDir, '.agents', 'skills', skillName);
 
-        if (targetSkillPath !== localSkillPath && existsSync(localSkillPath)) {
-            await cp(localSkillPath, targetSkillPath, { recursive: true, force: true });
+            if (targetSkillPath !== localSkillPath && existsSync(localSkillPath)) {
+                await cp(localSkillPath, targetSkillPath, { recursive: true, force: true });
 
-            if (isGlobal) {
-                await rm(localSkillPath, { recursive: true, force: true });
+                if (isGlobal) {
+                    await rm(localSkillPath, { recursive: true, force: true });
+                }
             }
         }
-    }
 
-    const missing = selectedTools.filter((tool) => {
-        const path = getExternalSkillPath(projectDir, tool, skillName, isGlobal);
+        const missing = selectedTools.filter((tool) => {
+            const path = getExternalSkillPath(projectDir, tool, skillName, isGlobal);
 
-        return !path || !existsSync(path);
-    });
+            return !path || !existsSync(path);
+        });
 
-    if (missing.length > 0) {
-        throw new Error(`External skill '${skillName}' missing after install for: ${missing.map((tool) => tool.value).join(', ')}`);
+        if (missing.length > 0) {
+            throw new Error(`External skill '${skillName}' missing after install for: ${missing.map((tool) => tool.value).join(', ')}`);
+        }
     }
 
     if (isGlobal) {
@@ -106,4 +113,22 @@ export async function installSkillViaSkillsCli(params: {
 
         await syncGlobalSkillsManifest(projectDir);
     }
+}
+
+export async function installSkillViaSkillsCli(params: {
+    projectDir: string;
+    source: string;
+    skillName: string;
+    selectedTools: AgentToolOption[];
+    cliVersion?: string;
+    isGlobal?: boolean;
+}): Promise<void> {
+    await installSkillsBatchViaSkillsCli({
+        projectDir: params.projectDir,
+        source: params.source,
+        skillNames: [params.skillName],
+        selectedTools: params.selectedTools,
+        cliVersion: params.cliVersion,
+        isGlobal: params.isGlobal,
+    });
 }

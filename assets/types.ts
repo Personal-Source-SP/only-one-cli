@@ -59,7 +59,7 @@ export interface SkillManifest {
     description: string;
     source?: string; // remote repository, e.g. "addyosmani/agent-skills"
     sourceType?: 'github' | 'local' | 'skills.sh';
-    skillPath?: string; // path in repo, e.g. "skills/performance-optimization/SKILL.md"
+    skillPath?: string; // path in repo, e.g. "skills/react-performance/SKILL.md"
     aliases?: string[];
     requiredSkills?: string[];
     requiredMcps?: string[];

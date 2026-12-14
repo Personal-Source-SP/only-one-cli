@@ -94,6 +94,14 @@ export const SKILLS: SkillManifest[] = [
         sourceType: 'skills.sh',
         skillPath: 'skills/productivity/wait-what/SKILL.md',
     },
+    {
+        name: 'search-first',
+        version: '0.0.1',
+        description: 'Research-before-coding workflow: search npm, MCP servers, skills, and GitHub before writing custom utilities.',
+        source: 'affaan-m/everything-claude-code',
+        sourceType: 'skills.sh',
+        skillPath: 'skills/search-first/SKILL.md',
+    },
 
     // --- 2. Plan Phase: Architecture, Contracts & Task Graph ---
     {
@@ -202,6 +210,22 @@ export const SKILLS: SkillManifest[] = [
         sourceType: 'skills.sh',
         skillPath: 'skills/engineering/wizard/SKILL.md',
     },
+    {
+        name: 'database-migrations',
+        version: '0.0.1',
+        description: 'Zero-downtime expand-contract schema migrations, concurrent indexes, batched backfills, and safe rollbacks.',
+        source: 'affaan-m/everything-claude-code',
+        sourceType: 'skills.sh',
+        skillPath: 'skills/database-migrations/SKILL.md',
+    },
+    {
+        name: 'postgres-patterns',
+        version: '0.0.1',
+        description: 'PostgreSQL query optimization, schema design, indexing, and RLS security patterns.',
+        source: 'affaan-m/everything-claude-code',
+        sourceType: 'skills.sh',
+        skillPath: 'skills/postgres-patterns/SKILL.md',
+    },
 
     // --- 4. Verify & Debug Phase: RCA & Recovery ---
     {
@@ -220,6 +244,22 @@ export const SKILLS: SkillManifest[] = [
         sourceType: 'skills.sh',
         skillPath: 'skills/resolve-merge-conflicts/SKILL.md',
         aliases: ['resolving-merge-conflicts'],
+    },
+    {
+        name: 'browser-qa',
+        version: '0.0.1',
+        description: 'Post-deploy Playwright UI verification: console errors, Core Web Vitals, responsive breakpoints, and axe-core a11y.',
+        source: 'affaan-m/everything-claude-code',
+        sourceType: 'skills.sh',
+        skillPath: 'skills/browser-qa/SKILL.md',
+    },
+    {
+        name: 'e2e-testing',
+        version: '0.0.1',
+        description: 'Playwright E2E testing patterns, Page Object Model, CI/CD artifacts, and flaky test mitigation.',
+        source: 'affaan-m/everything-claude-code',
+        sourceType: 'skills.sh',
+        skillPath: 'skills/e2e-testing/SKILL.md',
     },
 
     // --- 5. Review & Quality Gates Phase ---
@@ -248,12 +288,12 @@ export const SKILLS: SkillManifest[] = [
         skillPath: 'skills/security-and-hardening/SKILL.md',
     },
     {
-        name: 'performance-optimization',
+        name: 'react-performance',
         version: '0.0.1',
-        description: 'Core Web Vitals, N+1 database queries, bundle budgets, and memoization.',
-        source: 'addyosmani/agent-skills',
+        description: 'React and Next.js performance optimization rules covering waterfalls, bundle size, SSR, and re-renders.',
+        source: 'affaan-m/everything-claude-code',
         sourceType: 'skills.sh',
-        skillPath: 'skills/performance-optimization/SKILL.md',
+        skillPath: 'skills/react-performance/SKILL.md',
     },
 
     // --- 6. Local Project Specific Skills ---
