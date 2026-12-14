@@ -3,6 +3,7 @@ import { cp, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { resolvePackageRoot } from '@/core/runtime/package-root.js';
+import { rewriteInstalledSkillMd } from '@/core/skill/rewrite-paths.js';
 
 import { COMBOS } from '../../../assets/agents/combos/index.js';
 import { RULES } from '../../../assets/agents/rules/index.js';
@@ -229,6 +230,7 @@ export async function applyAssetUpdates(
                         const targetDir = join(projectDir, ad, 'skills', item.id);
                         await mkdir(targetDir, { recursive: true });
                         await cp(srcPath, targetDir, { recursive: true, force: true });
+                        await rewriteInstalledSkillMd(targetDir, isGlobal ? `~/${ad}/skills` : `${ad}/skills`);
                     }
                 }
             }

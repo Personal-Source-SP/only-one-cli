@@ -69,6 +69,7 @@ flowchart LR
 
 - **Status**: `[ ]`
 - **Task Type**: `code`
+- **Wave**: `1 (Track QA)`
 - **Context**: <Test suite purpose>.
 - **Target Symbols / AST Seams**: `describe('...')`.
 - **Invariants**: <Invariants>.
@@ -89,6 +90,7 @@ flowchart LR
 
 - **Status**: `[ ]`
 - **Task Type**: `code`
+- **Wave**: `2 (Track Dev)`
 - **Context**: <Current mechanism in one sentence>.
 - **Target Symbols / AST Seams**: `Class.methodName`.
 - **Invariants**: <Constraint that must not be broken in one sentence>.
@@ -104,6 +106,7 @@ flowchart LR
 
 - **Status**: `[ ]`
 - **Task Type**: `non-code`
+- **Wave**: `1 (Track Dev)`
 - **Context**: <Documentation update>.
 - **Target Symbols / AST Seams**: <Section header>.
 - **Invariants**: <Invariants>.

@@ -53,7 +53,7 @@ You are a **Senior Software Architect** specializing in codebase analysis and im
   - **Machine Layer (Standardized English & Unified Diffs)**:
     - Section 2 must use ordered machine-readable file task blocks with headings `### <order>. [<ACTION>] <path>`.
     - Tasks must adhere to **Pragmatic TDD ordering**: test file task blocks must appear BEFORE their corresponding code implementation task blocks.
-    - Every task block must contain fixed metadata keys: `Status`, `Task Type`, `Context`, `Target Symbols / AST Seams`, `Invariants`, and `Depends On` before its checklist and diff. (DO NOT generate Fast Test Command per task block; tests are centralized in Section 3).
+    - Every task block must contain fixed metadata keys: `Status`, `Task Type`, `Wave`, `Context`, `Target Symbols / AST Seams`, `Invariants`, and `Depends On` before its checklist and diff. (DO NOT generate Fast Test Command per task block; tests are centralized in Section 3).
     - Section 2 must provide Git-standard **Unified Diff (` ```diff `)** blocks inside each task block.
     - Variable names, classes, interfaces, methods, SQL queries, CLI commands, file paths must be 100% English.
 - Produce a single reviewable `plan.md` artifact at the designated independent task folder (`only-one/tasks/<slug>/plan.md`). Do not implement anything or modify project source code during this workflow.

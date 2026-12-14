@@ -17,6 +17,7 @@ import { saveSkillToLockfile } from './remote/lockfile.js';
 import { installSkillsBatchViaSkillsCli, installSkillViaSkillsCli } from './remote/skills-sh-installer.js';
 import { syncSkillCommandShims } from './command-shims.js';
 import { syncGlobalSkillsManifest } from './manifest-bridge.js';
+import { formatSkillsRootForIde, rewriteInstalledSkillMd } from './rewrite-paths.js';
 
 const skillsDir = join(resolvePackageRoot(import.meta.url), 'assets/agents/skills');
 
@@ -144,6 +145,7 @@ export const installSkills = async (request: {
                 } else if (existsSync(srcPath)) {
                     // Copy local built-in skill
                     await cp(srcPath, destPath, { recursive: true, force: true });
+                    await rewriteInstalledSkillMd(destPath, formatSkillsRootForIde(toolSkillsDir, projectDir, isGlobal));
                 } else {
                     throw new Error(`Skill source not found for '${skillName}'`);
                 }
