@@ -136,11 +136,17 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         if (editorDescriptor && editorDescriptor.commandCandidates.length) {
             let installedExts: string[] = [];
 
+            const cleanEnv = { ...process.env };
+            delete cleanEnv.NODE_OPTIONS;
+            delete cleanEnv.ELECTRON_RUN_AS_NODE;
+
             for (const cmd of editorDescriptor.commandCandidates) {
                 try {
                     const extOutput = execFileSync(cmd, ['--list-extensions'], {
                         encoding: 'utf-8',
+                        env: cleanEnv,
                         shell: isWindows,
+                        stdio: ['ignore', 'pipe', 'pipe'],
                         windowsHide: true,
                     });
                     installedExts = extOutput

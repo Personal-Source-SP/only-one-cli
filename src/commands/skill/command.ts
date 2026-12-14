@@ -29,6 +29,7 @@ export function createSkillCommand(deps: ProgramDeps): Command {
         .option('--tool <tools>', 'Comma-separated IDE/tool IDs to target')
         .option('--no-ignore', 'Skip updating the project .gitignore file')
         .option('--outdated', 'Check for outdated skills against upstream GitHub')
+        .option('-f, --force', 'Overwrite existing skills without prompt', false)
         .option('-g, --global', 'Install skills globally to user IDE config directories (~/.only-one)')
         .action(
             async (pathArg: string | undefined, namesArg: string | undefined, options: SkillCommandOptions & { outdated?: boolean }) => {
@@ -66,7 +67,7 @@ export function createSkillCommand(deps: ProgramDeps): Command {
 
                 const ignoreTargets = options.global || options.ignore === false ? [] : await selectIgnoreTargets(deps);
 
-                const overwriteList = await confirmSkillOverwriteStep(deps, selectedSkills, allExistingSkills);
+                const overwriteList = await confirmSkillOverwriteStep(deps, selectedSkills, allExistingSkills, Boolean(options.force));
                 await executeAndReportSkillsStep(deps, projectDir, targetTools, selectedSkills, overwriteList, options, ignoreTargets);
             },
         );

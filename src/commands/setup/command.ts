@@ -162,8 +162,6 @@ export function createSetupCommand(deps: ProgramDeps): Command {
 
             if (options.global) commonFlags.push('--global');
 
-            if (options.force) commonFlags.push('--force');
-
             if (options.ignore === false) commonFlags.push('--no-ignore');
 
             if (mode === 'update') {
@@ -180,9 +178,15 @@ export function createSetupCommand(deps: ProgramDeps): Command {
                 await createUpdateCommand(effectiveDeps).parseAsync(args);
             } else if (mode === 'combo') {
                 const args = ['node', 'combo', pathArg ?? deps.cwd ?? process.cwd(), targets.join(','), ...commonFlags];
+
+                if (options.force) args.push('--force');
+
                 await createComboCommand(effectiveDeps).parseAsync(args);
             } else if (mode === 'skill') {
                 const args = ['node', 'skill', pathArg ?? deps.cwd ?? process.cwd(), targets.join(','), ...commonFlags];
+
+                if (options.force) args.push('--force');
+
                 await createSkillCommand(effectiveDeps).parseAsync(args);
             } else if (mode === 'rule') {
                 const args = ['node', 'rule', pathArg ?? deps.cwd ?? process.cwd(), targets.join(','), ...commonFlags];

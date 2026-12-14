@@ -5,9 +5,14 @@ export const confirmSkillOverwriteStep = async (
     deps: ProgramDeps,
     selectedSkills: string[],
     allExistingSkills: Awaited<ReturnType<typeof checkExistingSkills>>,
+    force = false,
 ): Promise<string[]> => {
     const alreadyExisting = allExistingSkills.filter((s) => selectedSkills.includes(s.skillName) && s.exists);
     let overwriteList: string[] = [];
+
+    if (force) {
+        return alreadyExisting.map((s) => `${s.toolId}:${s.skillName}`);
+    }
 
     if (alreadyExisting.length > 0 && deps.prompts?.checkbox) {
         overwriteList = await deps.prompts.checkbox({

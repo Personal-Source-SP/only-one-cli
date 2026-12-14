@@ -27,7 +27,7 @@ export const selectSettingsStep = async (
     let selectedKeys = parseCsv(settingsArg || options.settings);
 
     if (!selectedKeys?.length) {
-        if (!deps.prompts?.checkbox) {
+        if (options.force || !deps.prompts?.checkbox) {
             selectedKeys = [...availableSettingKeys];
         } else {
             selectedKeys = await deps.prompts.checkbox({
