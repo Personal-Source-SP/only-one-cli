@@ -9,19 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { customRulesPlugin, presets } from '../../../assets/devenv/linter/index.js';
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
 import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/global/architectural-boundaries.js';
-import { constantsStructureRule } from '../../../assets/devenv/linter/rules/global/constants-structure.js';
+import { directoryConventionsRule } from '../../../assets/devenv/linter/rules/global/directory-conventions.js';
 import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
 import { maxParamsInterfaceRule } from '../../../assets/devenv/linter/rules/global/max-params-interface.js';
-import { requireBarrelIndexRule } from '../../../assets/devenv/linter/rules/global/require-barrel-index.js';
-import { constructorDiOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/constructor-di-ordering.js';
-import { controllerDtoResponseRule } from '../../../assets/devenv/linter/rules/nestjs/controller-dto-response.js';
-import { controllerEndpointOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/controller-endpoint-ordering.js';
-import { controllerRestApiDecoratorRule } from '../../../assets/devenv/linter/rules/nestjs/controller-rest-api-decorator.js';
-import { controllerStandardResponseRule } from '../../../assets/devenv/linter/rules/nestjs/controller-standard-response.js';
-import { entityColumnOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/entity-column-ordering.js';
+import { classMemberOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/class-member-ordering.js';
+import { controllerResponseRule } from '../../../assets/devenv/linter/rules/nestjs/controller-response.js';
+import { controllerStructureRule } from '../../../assets/devenv/linter/rules/nestjs/controller-structure.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
-import { serviceMethodOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/service-method-ordering.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -32,13 +27,32 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Consolidated ESLint Rules & Manifest', () => {
-    it('keeps 30 standalone rules with error defaultSeverity', () => {
-        expect(manifest.rules).toHaveLength(30);
-        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(30);
+    it('keeps 22 standalone rules with error defaultSeverity', () => {
+        expect(manifest.rules).toHaveLength(22);
+        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(22);
 
         const ids = new Set(manifest.rules.map((r) => r.id));
-        expect(ids.has('nestjs/bank-driver-layout')).toBe(false);
-        expect(ids.has('nestjs/require-automap-decorator')).toBe(false);
+        const removedIds = [
+            'global/no-direct-return-await',
+            'global/constants-structure',
+            'global/require-barrel-index',
+            'nextjs/props-must-be-type-alias',
+            'nextjs/no-nested-inline-object-type',
+            'nextjs/no-domain-types-in-tsx',
+            'nestjs/controller-dto-response',
+            'nestjs/controller-standard-response',
+            'nestjs/controller-endpoint-ordering',
+            'nestjs/controller-rest-api-decorator',
+            'nestjs/constructor-di-ordering',
+            'nestjs/entity-column-ordering',
+            'nestjs/service-method-ordering',
+            'nestjs/bank-driver-layout',
+            'nestjs/require-automap-decorator',
+        ];
+
+        for (const removed of removedIds) {
+            expect(ids.has(removed)).toBe(false);
+        }
 
         for (const rule of manifest.rules) {
             expect(rule.defaultSeverity).toBe('error');
@@ -107,23 +121,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         });
     });
 
-    it('validates global/constants-structure', () => {
-        tsRuleTester.run('constants-structure', constantsStructureRule, {
-            valid: [
-                { code: 'export const X = 1;', filename: '/repo/src/modules/auth/constants/errors/auth-error.ts' },
-                { code: 'export const X = 1;', filename: '/repo/src/modules/auth/constants/index.ts' },
-            ],
-            invalid: [
-                {
-                    code: 'export const X = 1;',
-                    filename: '/repo/src/modules/auth/constants/auth-error.ts',
-                    errors: [{ messageId: 'requireConstantsSubfolder' }],
-                },
-            ],
-        });
-    });
-
-    it('validates global/require-barrel-index', () => {
+    it('validates merged global/directory-conventions', () => {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oo-barrel-'));
         const enumsWithIndex = path.join(tmpDir, 'ok', 'enums');
         const enumsWithoutIndex = path.join(tmpDir, 'bad', 'enums');
@@ -132,9 +130,28 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         fs.writeFileSync(path.join(enumsWithIndex, 'index.ts'), 'export {};\n');
 
         try {
-            tsRuleTester.run('require-barrel-index', requireBarrelIndexRule, {
-                valid: [{ code: 'export enum Role { ADMIN }', filename: path.join(enumsWithIndex, 'role.enum.ts') }],
+            tsRuleTester.run('directory-conventions', directoryConventionsRule, {
+                valid: [
+                    {
+                        code: 'export const X = 1;',
+                        filename: '/repo/src/modules/auth/constants/errors/auth-error.ts',
+                        options: [{ requireBarrelIndex: false }],
+                    },
+                    { code: 'export const X = 1;', filename: '/repo/src/modules/auth/constants/index.ts' },
+                    { code: 'export enum Role { ADMIN }', filename: path.join(enumsWithIndex, 'role.enum.ts') },
+                    {
+                        code: 'export enum Role { ADMIN }',
+                        filename: path.join(enumsWithoutIndex, 'role.enum.ts'),
+                        options: [{ requireBarrelIndex: false }],
+                    },
+                ],
                 invalid: [
+                    {
+                        code: 'export const X = 1;',
+                        filename: '/repo/src/modules/auth/constants/auth-error.ts',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'requireConstantsSubfolder' }],
+                    },
                     {
                         code: 'export enum Role { ADMIN }',
                         filename: path.join(enumsWithoutIndex, 'role.enum.ts'),
@@ -175,9 +192,18 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         });
     });
 
-    it('validates new nestjs ordering and controller rules', () => {
-        tsRuleTester.run('constructor-di-ordering', constructorDiOrderingRule, {
-            valid: [{ code: 'class S { constructor(private a: Svc, @InjectRepository(E) private r: Repo) {} }', filename: 'u.service.ts' }],
+    it('validates merged nestjs ordering and controller rules', () => {
+        tsRuleTester.run('class-member-ordering', classMemberOrderingRule, {
+            valid: [
+                { code: 'class S { constructor(private a: Svc, @InjectRepository(E) private r: Repo) {} }', filename: 'u.service.ts' },
+                { code: 'class E { @Column() id: string; @Column({ nullable: true }) note?: string; }', filename: 'u.entity.ts' },
+                { code: 'class S { pub() {} private priv() {} }', filename: 'u.service.ts' },
+                {
+                    code: 'class S {\nprivate priv() {}\npub() {}\n}',
+                    filename: 'u.service.ts',
+                    options: [{ serviceMethodOrdering: false }],
+                },
+            ],
             invalid: [
                 {
                     code: 'class S { constructor(@InjectRepository(E) private r: Repo, private a: Svc) {} }',
@@ -185,24 +211,12 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                     filename: 'u.service.ts',
                     errors: [{ messageId: 'invalidConstructorDiOrder' }],
                 },
-            ],
-        });
-
-        tsRuleTester.run('entity-column-ordering', entityColumnOrderingRule, {
-            valid: [{ code: 'class E { @Column() id: string; @Column({ nullable: true }) note?: string; }', filename: 'u.entity.ts' }],
-            invalid: [
                 {
                     code: 'class E {\n@Column({ nullable: true }) note?: string;\n@Column() id: string;\n}',
                     output: 'class E {\n@Column() id: string;\n\n@Column({ nullable: true }) note?: string;\n}',
                     filename: 'u.entity.ts',
                     errors: [{ messageId: 'invalidEntityColumnOrder' }],
                 },
-            ],
-        });
-
-        tsRuleTester.run('service-method-ordering', serviceMethodOrderingRule, {
-            valid: [{ code: 'class S { pub() {} private priv() {} }', filename: 'u.service.ts' }],
-            invalid: [
                 {
                     code: 'class S {\nprivate priv() {}\npub() {}\n}',
                     output: 'class S {\npub() {}\n\nprivate priv() {}\n}',
@@ -212,32 +226,46 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             ],
         });
 
-        tsRuleTester.run('controller-dto-response', controllerDtoResponseRule, {
-            valid: [{ code: 'class C { get() { return new UserDto(); } }', filename: 'u.controller.ts' }],
+        tsRuleTester.run('controller-response', controllerResponseRule, {
+            valid: [
+                { code: 'class C { get() { return new UserDto(); } }', filename: 'u.controller.ts' },
+                { code: 'class C { get() { return this.svc.find(); } }', filename: 'u.controller.ts' },
+                {
+                    code: 'class C { get() { return { id: 1 }; } }',
+                    filename: 'u.controller.ts',
+                    options: [{ requireDtoResponse: false }],
+                },
+            ],
             invalid: [
                 {
                     code: 'class C { get() { return { id: 1 }; } }',
                     filename: 'u.controller.ts',
                     errors: [{ messageId: 'forbidObjectLiteralReturn' }],
                 },
+                {
+                    code: 'class C { get() { return { statusCode: 200, data: [] }; } }',
+                    filename: 'u.controller.ts',
+                    options: [{ requireDtoResponse: false }],
+                    errors: [{ messageId: 'forbidManualResponseWrapper' }],
+                },
             ],
         });
 
-        tsRuleTester.run('controller-endpoint-ordering', controllerEndpointOrderingRule, {
-            valid: [{ code: 'class C {\n@Get("a") a() {}\n@Post("b") b() {}\n}', filename: 'u.controller.ts' }],
+        tsRuleTester.run('controller-structure', controllerStructureRule, {
+            valid: [
+                {
+                    code: 'class C {\n@Get({ summary: "ok", responseDto: Dto }) a() {}\n@Post({ summary: "ok", responseDto: Dto }) b() {}\n}',
+                    filename: 'u.controller.ts',
+                },
+            ],
             invalid: [
                 {
                     code: 'class C {\n@Post("b") b() {}\n@Get("a") a() {}\n}',
                     output: 'class C {\n@Get("a") a() {}\n\n@Post("b") b() {}\n}',
                     filename: 'u.controller.ts',
+                    options: [{ requireRestApiDecorator: false }],
                     errors: [{ messageId: 'invalidEndpointOrder' }],
                 },
-            ],
-        });
-
-        tsRuleTester.run('controller-rest-api-decorator', controllerRestApiDecoratorRule, {
-            valid: [{ code: 'class C { @Get({ summary: "ok", responseDto: Dto }) list() {} }', filename: 'u.controller.ts' }],
-            invalid: [
                 {
                     code: 'import { Get } from "@nestjs/common";',
                     filename: 'u.controller.ts',
@@ -247,17 +275,6 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                     code: 'class C { @Get("users") list() {} }',
                     filename: 'u.controller.ts',
                     errors: [{ messageId: 'requireRestApiOptionsObject' }],
-                },
-            ],
-        });
-
-        tsRuleTester.run('controller-standard-response', controllerStandardResponseRule, {
-            valid: [{ code: 'class C { get() { return this.svc.find(); } }', filename: 'u.controller.ts' }],
-            invalid: [
-                {
-                    code: 'class C { get() { return { statusCode: 200, data: [] }; } }',
-                    filename: 'u.controller.ts',
-                    errors: [{ messageId: 'forbidManualResponseWrapper' }],
                 },
             ],
         });

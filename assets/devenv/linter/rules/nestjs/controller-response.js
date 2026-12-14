@@ -1,11 +1,13 @@
-export const controllerStandardResponseRule = {
+export const controllerResponseRule = {
     meta: {
         type: 'problem',
-        docs: { description: 'Disallow manually wrapping standard response envelopes in controllers' },
+        docs: { description: 'Disallow raw object literals and manual response envelopes in NestJS controllers' },
         schema: [
             {
                 type: 'object',
                 properties: {
+                    requireDtoResponse: { type: 'boolean' },
+                    noManualEnvelope: { type: 'boolean' },
                     forbiddenKeys: { type: 'array', items: { type: 'string' } },
                     forbiddenPairs: {
                         type: 'array',
@@ -16,6 +18,7 @@ export const controllerStandardResponseRule = {
             },
         ],
         messages: {
+            forbidObjectLiteralReturn: 'Return a Response DTO class or service result instead of a raw object literal.',
             forbidManualResponseWrapper: 'Do not manually wrap standard response envelopes in controllers; return DTO data directly.',
         },
     },
@@ -23,6 +26,8 @@ export const controllerStandardResponseRule = {
         const filename = (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
         if (!filename.endsWith('.controller.ts')) return {};
         const opts = context.options?.[0] ?? {};
+        const checkDto = opts.requireDtoResponse !== false;
+        const checkEnvelope = opts.noManualEnvelope !== false;
         const forbiddenKeys = opts.forbiddenKeys || ['statusCode', 'isSuccess'];
         const forbiddenPairs = opts.forbiddenPairs || [['data', 'message']];
 
@@ -30,14 +35,19 @@ export const controllerStandardResponseRule = {
             'MethodDefinition ReturnStatement'(node) {
                 const arg = node.argument;
                 if (!arg || arg.type !== 'ObjectExpression') return;
-                const keys = new Set(arg.properties.map((p) => p.key?.name || p.key?.value).filter(Boolean));
-                const hasKey = forbiddenKeys.some((k) => keys.has(k));
-                const hasPair = forbiddenPairs.some(([a, b]) => keys.has(a) && keys.has(b));
-                if (hasKey || hasPair) {
-                    context.report({ node, messageId: 'forbidManualResponseWrapper' });
+                if (checkDto) {
+                    context.report({ node: arg, messageId: 'forbidObjectLiteralReturn' });
+                }
+                if (checkEnvelope) {
+                    const keys = new Set(arg.properties.map((p) => p.key?.name || p.key?.value).filter(Boolean));
+                    const hasKey = forbiddenKeys.some((k) => keys.has(k));
+                    const hasPair = forbiddenPairs.some(([a, b]) => keys.has(a) && keys.has(b));
+                    if (hasKey || hasPair) {
+                        context.report({ node, messageId: 'forbidManualResponseWrapper' });
+                    }
                 }
             },
         };
     },
 };
-export default controllerStandardResponseRule;
+export default controllerResponseRule;

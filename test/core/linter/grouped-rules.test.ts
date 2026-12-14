@@ -2,7 +2,7 @@ import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
-import { noDirectReturnAwaitRule } from '../../../assets/devenv/linter/rules/global/no-direct-return-await.js';
+import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/global/async-safety.js';
 import { noTrivialAssertionsRule } from '../../../assets/devenv/linter/rules/global/no-trivial-assertions.js';
 import { noDbCouplingInDtoRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-coupling-in-dto.js';
 import { noDbInControllerRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-in-controller.js';
@@ -10,11 +10,9 @@ import { noEntityInSharedRule } from '../../../assets/devenv/linter/rules/nestjs
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
 import { noHttpInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-http-in-service.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
-import { noDomainTypesInTsxRule } from '../../../assets/devenv/linter/rules/nextjs/no-domain-types-in-tsx.js';
-import { noNestedInlineObjectTypeRule } from '../../../assets/devenv/linter/rules/nextjs/no-nested-inline-object-type.js';
 import { noRawFetchInUiRule } from '../../../assets/devenv/linter/rules/nextjs/no-raw-fetch-in-ui.js';
 import { noServerImportInClientRule } from '../../../assets/devenv/linter/rules/nextjs/no-server-import-in-client.js';
-import { propsMustBeTypeAliasRule } from '../../../assets/devenv/linter/rules/nextjs/props-must-be-type-alias.js';
+import { typeConventionsRule } from '../../../assets/devenv/linter/rules/nextjs/type-conventions.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -36,10 +34,16 @@ describe('Grouped ESLint v9 Custom Rules', () => {
         });
     });
 
-    it('validates global/no-direct-return-await', () => {
-        tsRuleTester.run('no-direct-return-await', noDirectReturnAwaitRule, {
-            valid: [{ code: 'async function f() { const res = await load(); return res; }' }],
-            invalid: [{ code: 'async function f() { return await load(); }', errors: [{ messageId: 'directReturnAwait' }] }],
+    it('validates merged global/async-safety', () => {
+        tsRuleTester.run('async-safety', asyncSafetyRule, {
+            valid: [
+                { code: 'async function f() { const res = await loadAsync(); return res; }' },
+                { code: 'async function f() { return await load(); }', options: [{ noDirectReturnAwait: false }] },
+            ],
+            invalid: [
+                { code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] },
+                { code: 'async function f() { return await load(); }', errors: [{ messageId: 'directReturnAwait' }] },
+            ],
         });
     });
 
@@ -112,13 +116,32 @@ describe('Grouped ESLint v9 Custom Rules', () => {
     });
 
     it('validates nextjs rules', () => {
-        tsRuleTester.run('props-must-be-type-alias', propsMustBeTypeAliasRule, {
-            valid: [{ code: 'type CardProps = { title: string };', filename: 'Card.tsx' }],
+        tsRuleTester.run('type-conventions', typeConventionsRule, {
+            valid: [
+                { code: 'type CardProps = { title: string };', filename: 'Card.tsx' },
+                { code: 'export type User = { profile: UserProfile };', filename: 'src/types/user.ts' },
+                { code: 'type ButtonProps = { label: string };', filename: 'Button.tsx' },
+                {
+                    code: 'interface CardProps { title: string; }',
+                    filename: 'Card.tsx',
+                    options: [{ propsMustBeTypeAlias: false }],
+                },
+            ],
             invalid: [
                 {
                     code: 'interface CardProps { title: string; }',
                     filename: 'Card.tsx',
                     errors: [{ messageId: 'useTypeAlias' }],
+                },
+                {
+                    code: 'export interface User { profile: { name: string }; }',
+                    filename: 'src/types/user.ts',
+                    errors: [{ messageId: 'noNestedInlineObject' }],
+                },
+                {
+                    code: 'interface OrderRecord { id: string; }',
+                    filename: 'OrderCard.tsx',
+                    errors: [{ messageId: 'noDomainTypesInTsx' }],
                 },
             ],
         });
@@ -130,28 +153,6 @@ describe('Grouped ESLint v9 Custom Rules', () => {
                     code: 'async function load() { return fetch("/api/users"); }',
                     filename: 'components/UserList.tsx',
                     errors: [{ messageId: 'noRawFetchInUi' }],
-                },
-            ],
-        });
-
-        tsRuleTester.run('no-nested-inline-object-type', noNestedInlineObjectTypeRule, {
-            valid: [{ code: 'export type User = { profile: UserProfile };', filename: 'src/types/user.ts' }],
-            invalid: [
-                {
-                    code: 'export interface User { profile: { name: string }; }',
-                    filename: 'src/types/user.ts',
-                    errors: [{ messageId: 'noNestedInlineObject' }],
-                },
-            ],
-        });
-
-        tsRuleTester.run('no-domain-types-in-tsx', noDomainTypesInTsxRule, {
-            valid: [{ code: 'type ButtonProps = { label: string };', filename: 'Button.tsx' }],
-            invalid: [
-                {
-                    code: 'interface OrderRecord { id: string; }',
-                    filename: 'OrderCard.tsx',
-                    errors: [{ messageId: 'noDomainTypesInTsx' }],
                 },
             ],
         });

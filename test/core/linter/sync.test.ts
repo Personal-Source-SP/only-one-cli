@@ -60,7 +60,7 @@ describe('Linter Sync Engine', () => {
         });
 
         const result = await applyLinterSync(dir, { stacks: ['global', 'nestjs'], severity: 'warn' });
-        expect(result.copiedFiles.some((f) => f.includes('global/no-direct-return-await.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('global/async-safety.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('nestjs/no-db-in-controller.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('nextjs/'))).toBe(false);
 

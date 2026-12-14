@@ -1,4 +1,5 @@
 const HTTP_METHOD_ORDER = { Get: 1, Post: 2, Put: 3, Patch: 4, Delete: 5 };
+const HTTP_DECORATORS = new Set(['Get', 'Post', 'Put', 'Patch', 'Delete']);
 
 function getDecoratorName(decorator) {
     const expr = decorator.expression;
@@ -42,22 +43,42 @@ function getEndpointInfo(member) {
     return null;
 }
 
-export const controllerEndpointOrderingRule = {
+export const controllerStructureRule = {
     meta: {
         type: 'layout',
-        docs: { description: 'Order controller endpoints: GET -> POST -> PUT -> PATCH -> DELETE, static before dynamic' },
+        docs: { description: 'Order controller endpoints and require custom REST decorators with metadata keys' },
         fixable: 'code',
-        schema: [],
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    endpointOrdering: { type: 'boolean' },
+                    requireRestApiDecorator: { type: 'boolean' },
+                    requiredOptionKeys: { type: 'array', items: { type: 'string' } },
+                    decoratorImportHint: { type: 'string' },
+                },
+                additionalProperties: false,
+            },
+        ],
         messages: {
             invalidEndpointOrder: 'Endpoint "{{name}}" (@{{httpMethod}} "{{routePath}}") violates ordering.',
+            forbidNestCommonHttpDecorator: 'Import {{name}} from {{hint}} instead of @nestjs/common.',
+            requireRestApiOptionsObject: 'Decorator @{{name}}(...) must pass an options object containing {{keys}}.',
         },
     },
     create(context) {
         const filename = (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
         if (!filename.endsWith('.controller.ts')) return {};
+        const opts = context.options?.[0] ?? {};
+        const checkOrdering = opts.endpointOrdering !== false;
+        const checkDecorator = opts.requireRestApiDecorator !== false;
+        const requiredKeys = opts.requiredOptionKeys || ['summary', 'responseDto'];
+        const hint = opts.decoratorImportHint || 'custom REST decorators';
         const sourceCode = context.sourceCode;
+
         return {
             ClassBody(node) {
+                if (!checkOrdering) return;
                 const endpoints = node.body.filter((m) => m.type === 'MethodDefinition').map((m) => ({ node: m, info: getEndpointInfo(m) })).filter((e) => e.info !== null);
                 if (endpoints.length < 2) return;
                 const violation = endpoints.find((curr, i) => i > 0 && (curr.info.rank < endpoints[i - 1].info.rank || (curr.info.rank === endpoints[i - 1].info.rank && curr.info.isDynamic < endpoints[i - 1].info.isDynamic)));
@@ -74,7 +95,27 @@ export const controllerEndpointOrderingRule = {
                     },
                 });
             },
+            ImportDeclaration(node) {
+                if (!checkDecorator || node.source?.value !== '@nestjs/common') return;
+                for (const spec of node.specifiers) {
+                    if (spec.type === 'ImportSpecifier' && HTTP_DECORATORS.has(spec.imported?.name)) {
+                        context.report({ node: spec, messageId: 'forbidNestCommonHttpDecorator', data: { name: spec.imported.name, hint } });
+                    }
+                }
+            },
+            'MethodDefinition > Decorator'(node) {
+                if (!checkDecorator) return;
+                const expr = node.expression;
+                if (expr?.type !== 'CallExpression' || expr.callee?.type !== 'Identifier') return;
+                const name = expr.callee.name;
+                if (!HTTP_DECORATORS.has(name)) return;
+                const arg = expr.arguments[0];
+                const keys = arg?.type === 'ObjectExpression' ? new Set(arg.properties.map((p) => p.key?.name || p.key?.value).filter(Boolean)) : new Set();
+                if (!arg || arg.type !== 'ObjectExpression' || requiredKeys.some((k) => !keys.has(k))) {
+                    context.report({ node, messageId: 'requireRestApiOptionsObject', data: { name, keys: requiredKeys.join(', ') } });
+                }
+            },
         };
     },
 };
-export default controllerEndpointOrderingRule;
+export default controllerStructureRule;
