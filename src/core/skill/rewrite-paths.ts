@@ -9,11 +9,7 @@ const SOURCE_SKILLS_PREFIX_RE = /assets\/agents\/skills\//g;
  * Formats the installed skills root directory relative to project root (local)
  * or home directory with `~/` (global) using POSIX forward slashes.
  */
-export function formatSkillsRootForIde(
-    toolSkillsDir: string,
-    projectDir: string,
-    isGlobal = false,
-): string {
+export function formatSkillsRootForIde(toolSkillsDir: string, projectDir: string, isGlobal = false): string {
     const baseDir = isGlobal ? homedir() : projectDir;
     const rel = relative(baseDir, toolSkillsDir);
 

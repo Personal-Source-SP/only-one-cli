@@ -4,11 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-    formatSkillsRootForIde,
-    rewriteInstalledSkillMd,
-    rewriteSkillScriptPaths,
-} from '@/core/skill/rewrite-paths.js';
+import { formatSkillsRootForIde, rewriteInstalledSkillMd, rewriteSkillScriptPaths } from '@/core/skill/rewrite-paths.js';
 
 const tempDirs: string[] = [];
 
@@ -23,9 +19,7 @@ describe('rewrite-paths', () => {
     it('formats project-local and global IDE skills root paths', () => {
         expect(formatSkillsRootForIde('/repo/.claude/skills', '/repo', false)).toBe('.claude/skills');
         expect(formatSkillsRootForIde('/repo/.cursor/skills', '/repo', false)).toBe('.cursor/skills');
-        expect(formatSkillsRootForIde(join(homedir(), '.gemini/config/skills'), homedir(), true)).toBe(
-            '~/.gemini/config/skills',
-        );
+        expect(formatSkillsRootForIde(join(homedir(), '.gemini/config/skills'), homedir(), true)).toBe('~/.gemini/config/skills');
         expect(formatSkillsRootForIde(join(homedir(), '.claude/skills'), homedir(), true)).toBe('~/.claude/skills');
     });
 
