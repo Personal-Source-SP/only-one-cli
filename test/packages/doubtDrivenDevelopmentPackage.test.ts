@@ -24,7 +24,7 @@ describe('Doubt-Driven Development External Package Contract', () => {
         const combo = COMBOS.find((c) => c.id === 'only-one-setup');
 
         expect(combo).toBeDefined();
-        expect(combo?.version).toBe('0.0.24');
+        expect(combo?.version).toBe('0.0.25');
         expect(combo?.packages).toContain('doubt-driven-development');
     });
 

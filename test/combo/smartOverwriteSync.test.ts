@@ -123,11 +123,11 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
         });
     });
 
-    it('should declare core rules in only-one-setup combo manifest and bump version to 0.0.24', () => {
+    it('should declare core rules in only-one-setup combo manifest and bump version to 0.0.25', () => {
         const combo = COMBOS.find((c) => c.id === 'only-one-setup');
 
         expect(combo).toBeDefined();
-        expect(combo?.version).toBe('0.0.24');
+        expect(combo?.version).toBe('0.0.25');
         expect(combo?.rules).toBeDefined();
         expect(combo?.rules).toContain('context-and-tools');
         expect(combo?.rules).toContain('execution-terminal');

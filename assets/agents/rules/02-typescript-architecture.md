@@ -12,7 +12,7 @@ trigger: model_decision
 - Keep business, transport, persistence, presentation, and infrastructure layers separated; keep units small and single-responsibility.
 
 ## 2. TypeScript & Runtime Safety
-- Maintain strict TypeScript (`noImplicitAny`); avoid undocumented `any`, prefer explicit types or narrowed `unknown`.
+- Prefer narrowed `unknown` over `any` at untrusted boundaries *(strict `noImplicitAny`/`no-explicit-any` enforced by `tsconfig`/ESLint)*.
 - Use named interfaces/type aliases for public boundaries and validate untrusted runtime input.
 - Preserve public contracts; breaking changes require explicit approval, migration notes, and tests.
 

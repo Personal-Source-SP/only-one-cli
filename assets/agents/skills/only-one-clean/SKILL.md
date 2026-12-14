@@ -53,7 +53,6 @@ Activate and apply these skills throughout the clean workflow:
 
 | Skill | Trigger condition (Use When) | Core Purpose (What It Does) |
 | :--- | :--- | :--- |
-| **`task-lifecycle-resolution`** | Step 0 (Pre-clean task auto-archive) | Scans `only-one/tasks/` for completed tasks (`plan.md` with `status: done` or `debug.md` with `status: fixed`) and triggers the auto-archiving protocol before clean. |
 | **`context-engineering`** | Step 0 (Distilling negative rules) | Formats negative constraints and lessons learned into atomic rules inside `only-one/rules/<domain>.md` and updates `only-one/INDEX.md`. |
 | **`code-simplification`** | Step 0 & Step 1 (Distillation & Consolidation) | Prunes raw task context into concise archive records and merges related domain archives into unified living documents. |
 | **`source-driven-development`** | Step 2 (Codebase Audit) | Inspects active source code to ground all documented logic against actual codebase truth. |
@@ -63,7 +62,7 @@ Activate and apply these skills throughout the clean workflow:
 
 ## 2. Step-by-Step Execution Protocol
 
-### Step 0 — Pre-Clean Auto-Archive (`task-lifecycle-resolution` & `context-engineering`)
+### Step 0 — Pre-Clean Auto-Archive (`auto-archive.ts` & `context-engineering`)
 
 1. Scan `only-one/tasks/` for task folders where `plan.md` has `status: done` OR `debug.md` has `status: fixed`.
 2. For each completed task folder found:
@@ -74,6 +73,8 @@ Activate and apply these skills throughout the clean workflow:
        1. **Extract User Feedback & Distill Negative Rules (`context-engineering`)**:
           - Read `plan.md` or `debug.md` (and `concept.md` if present).
           - Extract any negative constraints, rules, anti-patterns, lessons learned (Section 5), or user warnings communicated during the task.
+          - **Inverse Pyramid Gate**: If a constraint is enforceable via AST/Type/ESLint (syntax, imports, naming, layer coupling), DO NOT append prose to `only-one/rules/<domain>.md`. Present a proposal using `assets/eslint-rule-proposal-template.md` (Rule ID, Stack Group, Chức năng, Ví dụ Vi phạm vs Hợp lệ) for user confirmation, then stage it in `improvements.md` with `target_skills: [eslint]` for `/only-one-evolve`.
+          - Write to `only-one/rules/<domain>.md` ONLY for business domain rules, workflows, or architectural trade-offs that machines cannot check.
           - Determine target domain (`core`, `workflow`, `cli`, `tui`, `stack`) and append atomic rule to `only-one/rules/<domain>.md`:
             ```markdown
             ### DOMAIN-XXX: <Rule Title>
@@ -150,7 +151,7 @@ Activate and apply these skills throughout the clean workflow:
    - Generate a single unified archive file: `only-one/archives/<domain-slug>.md` (clean slug; store `archived_at: <ISO-8601>` in frontmatter).
    - Merge the architectural decisions, component flows, and active contracts into a unified domain summary.
    - **Current-State Snapshot Compression (Lossless Invariants — Lossy History)**: Keep 100% active contracts, real file paths, system invariants, and 1-line ADR rationale; cut superseded historical steps, verbose prose, and raw code snippets > 10 lines (replace with `file:line` references). Target `only-one/archives/<domain>.md <= 10 KB` (`<= 150 lines`) and `only-one/INDEX.md <= 2.5 KB`.
-   - **Hook/Linter Rule Compaction**: In `only-one/rules/<domain>.md`, compress rules already enforced automatically by hooks or linters to a single line tagged `[ENFORCED BY HOOK/LINTER]` so prompt tokens focus on rules only humans/AI can judge.
+   - **Hook/Linter Rule Compaction**: Audit `only-one/rules/<domain>.md`; delete or compress any rule now enforced by ESLint or Hooks to 1 line `[ENFORCED BY ESLINT/HOOK]` so Markdown retains only business/architectural judgment.
    - Aggregate all active `references` and `affected_modules`.
    - Update `only-one/INDEX.md` to synchronize catalog entries.
 4. Run `npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts --lint` to verify zero orphan archives, zero broken `references:`, and zero oversized docs (`INDEX.md <= 2.5 KB`, `archives/*.md <= 10 KB`).
@@ -217,3 +218,4 @@ Display the cleanup report:
 - Always produce clean kebab-case slugs for archive filenames (`only-one/archives/<slug>.md`) without timestamp prefixes.
 - Always keep `only-one/INDEX.md` synchronized when distilling rules or authoring/consolidating archives.
 - Keep `only-one/archives/` and `only-one/rules/` flat (no nested domain subfolders); enforce size budgets via `--lint`.
+- **Inverse Pyramid Invariant**: Never store AST-enforceable coding style rules as prose in `only-one/rules/*.md`; route them to ESLint rule proposals.

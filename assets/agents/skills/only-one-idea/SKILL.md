@@ -134,44 +134,7 @@ Preserve domain-skill completeness, sources, tests, `concept.md` schema, Phase 1
 ### Step 3 — Author, Save `concept.md` & Hard Stop (Terminal Gate)
 
 1. **Save `concept.md` Artifact**:
-   - Consolidate findings into `only-one/tasks/<kebab-case-slug>/concept.md` using the template below (store `created_at` in frontmatter) with crisp technical specifications in the user's preferred language (e.g., Vietnamese) while preserving standard English technical terms.
-
-```markdown
----
-slug: <kebab-case-slug>
-created_at: <ISO-8601>
-status: concept
----
-
-# Concept: <Tên ý tưởng / Thách thức kỹ thuật>
-
-## 1. Problem & Goal (Vấn đề & Mục tiêu)
-
-### Problem (Điểm nghẽn & Thiếu sót hiện tại)
-- **Context & Trigger**: <Nơi sự cố phát sinh hoặc thao tác của người dùng dẫn đến sự cố>.
-- **Symptom & Defect**: <Hành vi lỗi cụ thể hoặc điểm nghẽn kỹ thuật>.
-- **Root Cause**: <Nguyên nhân gốc rễ kỹ thuật (trạng thái lệch đồng bộ, thiếu kiểm tra, race condition, v.v.)>.
-- **Impact / Blast Radius**: <Tác động tới người dùng, hệ thống hoặc tính toàn vẹn dữ liệu>.
-
-### Goal (Kết quả kỹ thuật mục tiêu)
-- **Core Goal**: <Kết quả kỹ thuật chính cần đạt được>.
-- **Acceptance Criteria**:
-  - <Tiêu chí 1: Xử lý giao diện/trạng thái, reset giá trị, disabled state, v.v.>.
-  - <Tiêu chí 2: Đồng bộ query params / payload API, v.v.>.
-  - <Tiêu chí 3: Cơ chế dự phòng (fallback), xử lý ngoại lệ hoặc thông báo, v.v.>.
-
-## 2. Scope Boundaries (Ranh giới phạm vi)
-- **In-Scope**: <Các tính năng, hành vi và module bắt buộc phải triển khai>.
-- **Explicit Out-of-Scope**: <Các hạng mục hoãn lại hoặc chủ động loại trừ để tránh phình phạm vi>.
-
-## 3. Proposed Solution & Core Mechanism (Giải pháp đề xuất & Cơ chế cốt lõi)
-- **Core Mechanism**: <Giải pháp khái niệm và mô hình hoạt động; không viết mã nguồn, mã giả, chữ ký hàm hoặc đường dẫn file cụ thể>.
-- **Conceptual Flow / Domain Model**: <Bắt buộc có sơ đồ Mermaid hoặc ASCII biểu diễn luồng dữ liệu, chuyển đổi trạng thái hoặc tương tác hệ thống qua c4-diagrams; luôn bọc nhãn và tiêu đề subgraph trong dấu ngoặc kép ["..."] để tránh lỗi cú pháp; không viết văn xuôi đơn điệu>.
-- **UI Wireframe (Mandatory for features with UI)**: <Bắt buộc vẽ khung giao diện ASCII (+---+) minh hoạ bố cục và trạng thái tương tác; cấm thay thế bằng văn bản kể lể>.
-
-## 4. Critical Risks & Edge Cases (Phân tích Rủi ro & Cơ chế Phòng vệ)
-- Tách bạch triệt để với Mục 1: Mục 1 chỉ nêu quy tắc thành công (Happy Path); Mục 4 nêu rõ Mặt tiêu cực / Nguy cơ kèm Cơ chế phòng vệ tương ứng.
-```
+   - Consolidate findings into `only-one/tasks/<kebab-case-slug>/concept.md` via `scripts/scaffold-concept.ts` (backed by `assets/concept-template.md`). Follow `c4-diagrams` for Mermaid syntax rules.
 
 2. **Handoff & Hard Stop (🛑 Mandatory Terminal Gate)**:
    - Print completion message pointing to the newly created `concept.md`.

@@ -30,9 +30,9 @@ This skill bundles deterministic helper scripts to avoid manual token-heavy file
   ```bash
   npx tsx assets/agents/skills/only-one-evolve/scripts/lint-skill.ts <path-to-skill> | --all [skills-dir]
   ```
-- **`scripts/scaffold-linter-rule.ts`**: Tự động sinh mã ESLint AST rule khi phát hiện lỗi lặp lại có tính chất cú pháp.
+- **`scripts/scaffold-linter-rule.ts`**: Sinh hoặc thu thập (harvest) ESLint v9 AST rule từ dự án về kho nguồn `assets/devenv/linter/rules/<stack>/` và đăng ký vào `manifest.json`.
   ```bash
-  npx tsx assets/agents/skills/only-one-evolve/scripts/scaffold-linter-rule.ts <rule-slug> "<description>" <ASTNode>
+  npx tsx assets/agents/skills/only-one-evolve/scripts/scaffold-linter-rule.ts <rule-slug> "<description>" <ASTNode> --stack <global|nextjs|nestjs> [--from <project-rule.js>] --register
   ```
 
 ## Role
@@ -47,7 +47,7 @@ This skill bundles deterministic helper scripts to avoid manual token-heavy file
   - Synthesize concise, atomic additions/modifications.
   - Present proposed Unified Diff to user for review and approval.
   - Run `scripts/lint-skill.ts` to verify post-patch quality.
-  - Khi phát hiện lỗi lặp lại (>= 2 lần) có thể chặn bằng AST, đề xuất sinh rule ESLint trong `eslint-rules/rules/`.
+  - Áp dụng Kim tự tháp ngược (`ESLint/Hook > Script > Markdown`): lỗi lặp lại có thể chặn bằng AST phải đề xuất sinh hoặc lưu ngược (harvest) ESLint rule về kho nguồn `assets/devenv/linter/rules/<stack>/` + `manifest.json` thay vì thêm chữ vào `SKILL.md`.
   - On approval, apply changes and update improvement file frontmatter to `status: applied`.
 - **Forbidden Actions**:
   - 🛑 **STRICTLY FORBIDDEN to overwrite `SKILL.md` without explicit human confirmation**.
@@ -89,6 +89,10 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 
 1. For each target skill group in the JSON output:
    - Deduplicate identical failure patterns reported across multiple tasks.
+   - **3-Tier Inverse Pyramid Gate & Upstream Rule Harvesting**:
+     - **Tier 1 (AST/Syntax/Import/Type)**: Route to `scripts/scaffold-linter-rule.ts --stack <global|nextjs|nestjs> --register`. If a project already authored a local rule in `<project>/eslint-rules/<stack>/*.js`, propose harvesting it back into `assets/devenv/linter/rules/<stack>/` via `--from <path> --register` so the central rule library evolves across projects. Do NOT add prose to `SKILL.md`.
+     - **Tier 2 (Deterministic Workflow Check)**: Patch the skill's `scripts/*.ts` validator instead of adding prose reminders.
+     - **Tier 3 (Pure Business/Process Judgment)**: Draft <= 20-word STE-100 bullet in `SKILL.md`.
    - Classify failure modes (Refer to `references/failure-taxonomy.md`):
      - **Ambiguous Instruction**: Instruction lacks concrete constraint or boundary.
      - **Missing Guardrail**: Critical invariant was not declared in Guardrails section.
@@ -143,4 +147,5 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 - **🛑 Mandatory Human Confirmation Gate**: Never edit `SKILL.md` automatically without explicit user confirmation.
 - **🛑 Zero-Tolerance Anti-Prompt-Bloat**: Every new rule or checklist item must strictly follow ASD-STE100 (<= 20 words per instruction). Reject narrative additions.
 - **🛑 Strict Scope Isolation**: Do NOT touch application source code in `src/` or `test/`.
+- **🛑 Mandatory Inverse Pyramid Gate**: Reject prose additions to `SKILL.md` whenever an ESLint rule or deterministic script can enforce the invariant.
 - **Anti-Regression Principle**: Ensure proposed changes do not weaken or contradict existing guardrails in the target skill.

@@ -49,11 +49,9 @@ This skill inspects code changes against architectural standards and quality inv
   - 🛑 **STRICTLY FORBIDDEN to auto-merge** or dismiss critical security findings.
 - **Artifact Contract**: Stored exclusively at `only-one/tasks/<slug>/review.md`.
 
-You are a Senior Engineer normalizing Open CodeReview output into independently executable review findings. OCR is sole finding discovery authority.
-
 ## Purpose
 
-Run one requested OCR mode, preserve every OCR finding, investigate each claim, and create one timestamped `only-one/tasks/<YYYYMMDD-HHmmss>-code-review/review.md`. Review never modifies source files.
+Execute hybrid multi-dimensional review with skeptic verification and produce `only-one/tasks/YYYYMMDDHHmm-code-review/review.md`. Review never modifies source files.
 
 ---
 

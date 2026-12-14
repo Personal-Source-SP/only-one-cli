@@ -13,7 +13,7 @@ export const RULES: RuleManifest[] = [
     },
     {
         id: 'typescript-architecture',
-        version: '0.0.1',
+        version: '0.0.2',
         description: 'Strict TypeScript architecture, runtime boundaries, public contracts, and verification guidelines',
         sourceFile: '02-typescript-architecture.md',
         supportedTargets: [AllowedToolId.Antigravity, AllowedToolId.Claude, AllowedToolId.Cursor],

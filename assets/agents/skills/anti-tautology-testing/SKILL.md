@@ -19,8 +19,8 @@ This skill prevents the Tautological Test anti-pattern where tests pass vacuousl
 - 🛑 **NEVER_DO**: Assert the exact values configured on mocks (e.g. `mockFn.mockReturnValue(x); expect(call()).toBe(x);`).
 - **MUST_DO**: Verify observable state transitions and contract outputs against real logic.
 
-### 3. Anti-Trivial Assertions (Strictly Forbidden)
-- 🛑 **NEVER_DO**: Use vacuous assertions such as `toBeDefined()`, `toBeTruthy()`, `toBe(true)`, `not.toBeNull()`.
+### 3. Deterministic Enforcement
+- `[ENFORCED BY ESLINT: global/no-trivial-assertions]`: Trivial matchers (`toBeDefined`, `toBeTruthy`, `toBeFalsy`, `toBe(true)`, `not.toBeNull`) are blocked automatically by the `global` ESLint group.
 - **MUST_DO**: Use precise structural assertions (`toEqual`, `toStrictEqual`, `toMatchObject`) with expected payload values.
 
 ### 4. Boundary & Negative Invariants

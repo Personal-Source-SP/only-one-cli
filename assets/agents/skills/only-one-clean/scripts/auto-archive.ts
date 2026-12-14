@@ -23,8 +23,9 @@ export interface ArchiveGraphLintReport {
     oversizedFiles: OversizedDocEntry[];
 }
 
-const INDEX_MAX_BYTES = 2560;
-const ARCHIVE_MAX_BYTES = 10240;
+export const INDEX_MAX_BYTES = 2560;
+export const ARCHIVE_MAX_BYTES = 10240;
+export const RULES_MAX_BYTES = 4096;
 
 export function lintArchiveGraph(baseDir = process.cwd()): ArchiveGraphLintReport {
     const indexPath = join(baseDir, 'only-one', 'INDEX.md');
@@ -62,6 +63,17 @@ export function lintArchiveGraph(baseDir = process.cwd()): ArchiveGraphLintRepor
                 }
             } catch {
                 // Ignore malformed optional frontmatter
+            }
+        }
+    }
+
+    const rulesDir = join(baseDir, 'only-one', 'rules');
+    if (existsSync(rulesDir)) {
+        for (const file of readdirSync(rulesDir).filter((f) => f.endsWith('.md'))) {
+            const content = readFileSync(join(rulesDir, file), 'utf8');
+            const fileBytes = Buffer.byteLength(content, 'utf8');
+            if (fileBytes > RULES_MAX_BYTES) {
+                oversizedFiles.push({ file: `only-one/rules/${file}`, bytes: fileBytes, limitBytes: RULES_MAX_BYTES });
             }
         }
     }
@@ -166,7 +178,7 @@ export function runAutoArchive(baseDir = process.cwd(), dryRun = false): Archive
                 } catch {}
             }
             const targetSkills: string[] = Array.isArray(imprFm?.target_skills) ? imprFm.target_skills : [];
-            const isOnlyOne = targetSkills.some((s) => typeof s === 'string' && s.trim().startsWith('only-one-'));
+            const isOnlyOne = targetSkills.some((s) => typeof s === 'string' && (s.trim().startsWith('only-one-') || s.trim() === 'eslint' || s.trim().startsWith('linter')));
             if (isOnlyOne) {
                 mkdirSync(globalImprovementsDir, { recursive: true });
                 const targetFile = join(globalImprovementsDir, `${slug}.md`);

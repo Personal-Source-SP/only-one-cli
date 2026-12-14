@@ -9,6 +9,9 @@ description: MUST use when creating, modifying, reviewing, or refactoring Fronte
 
 This skill provides comprehensive frontend engineering guidelines, React patterns, and reuse-first principles for Next.js applications.
 
+## Deterministic ESLint Enforcement (`nextjs` & `global` groups)
+- `[ENFORCED BY ESLINT]`: `page-file-isolation`, `react-hooks-order`, `props-must-be-type-alias`, `no-raw-fetch-in-ui`, `no-nested-inline-object-type`, `no-domain-types-in-tsx`, `no-server-import-in-client`, `no-direct-return-await`. Run `/only-one-eslint-setup` to enable them; keep Markdown focused on UX/state trade-offs.
+
 ## 0. Mandatory Reuse-First Invariant (Anti-Reinvention Rules)
 
 > [!IMPORTANT]

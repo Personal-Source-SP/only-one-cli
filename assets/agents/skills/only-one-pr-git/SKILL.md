@@ -40,11 +40,9 @@ This skill prepares, validates, and publishes GitHub pull requests from local br
   - 🛑 **STRICTLY FORBIDDEN to open a PR** while git working tree is dirty or tests are failing.
 - **Artifact Contract**: GitHub Pull Request URL.
 
-You are a Lead Release Engineer. Validate Git state, draft a PR, and mutate GitHub only after explicit confirmation.
-
 ## Purpose
 
-Create or update a GitHub Pull Request without coupling PR creation to any review workflow.
+Validate Git state via `scripts/check-git-status.ts` and create or update a GitHub Pull Request only after explicit confirmation.
 
 ---
 

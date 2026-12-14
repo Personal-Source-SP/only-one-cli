@@ -15,15 +15,7 @@ This skill executes an approved plan, debug document, or review finding set with
 /only-one-apply [<task-folder> | <plan-path> | <debug-path> | <review-path>] [--worktree | --direct] [--subagents]
 ```
 
-- **With `<task-folder>`, `<plan-path>`, `<debug-path>`, or `<review-path>`**: use the given plan/debug/review file (e.g., `only-one/tasks/20260819-142500-soft-delete/plan.md` or `only-one/tasks/20260917-100000-debug-bug/debug.md`) directly. If a task folder is given, locate `plan.md`, `debug.md`, or `review.md` within it (prefer `in-progress` > `planned`/`planning`).
-- **Without path**: search `only-one/tasks/` for active tasks:
-  ```bash
-  grep -rlE "status: in-progress" only-one/tasks/ --include="plan.md" --include="debug.md" --include="review.md" 2>/dev/null
-  grep -rlE "status: (planned|planning)" only-one/tasks/ --include="plan.md" --include="debug.md" --include="review.md" 2>/dev/null
-  ```
-  - Prefer `in-progress` over `planned`/`planning`.
-  - If multiple found, display the list and ask the user to select.
-  - If none found, report: "No active plan, debug, or review task found in only-one/tasks/." and stop.
+- See **Step 1** for target path resolution and active-task discovery. Formatting is enforced by ESLint/Prettier.
 
 ## Available Scripts
 

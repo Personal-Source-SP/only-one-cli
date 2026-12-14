@@ -287,12 +287,6 @@ export const SKILLS: SkillManifest[] = [
         description: 'Use for Next.js and React development with selectively loaded references.',
         sourceType: 'local',
     },
-    {
-        name: 'task-lifecycle-resolution',
-        version: '0.0.2',
-        description: 'Resolve and auto-archive completed tasks before running clean and maintenance workflows.',
-        sourceType: 'local',
-    },
 
     // --- 9. SDLC Core Skills (Converged from Workflows) ---
     {
@@ -353,14 +347,14 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-clean',
-        version: '0.0.9',
+        version: '0.1.0',
         description: 'Consolidate related archives, verify deep logic against codebase, and purge stale documents.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'ponytail', 'karpathy-ste100-discipline'],
     },
     {
         name: 'only-one-evolve',
-        version: '0.0.3',
+        version: '0.0.4',
         description: 'Consolidate pending task improvements and apply lean, verified upgrades to target only-one-* skills.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
@@ -397,6 +391,13 @@ export const SKILLS: SkillManifest[] = [
         name: 'only-one-doctor',
         version: '0.0.1',
         description: 'Agent-First health and security auditor checking skills drift, 15 hooks, subagents, archive lint, and redacted secret leaks.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
+    {
+        name: 'only-one-eslint-setup',
+        version: '0.0.1',
+        description: 'Agent-First ESLint v9 setup skill syncing standalone stack-grouped rules (global, nextjs, nestjs) with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },

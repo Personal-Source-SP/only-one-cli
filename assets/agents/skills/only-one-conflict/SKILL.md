@@ -36,14 +36,9 @@ This skill guides interactive conflict resolution by analyzing both branches' in
   - 🛑 **STRICTLY FORBIDDEN to delete unrelated source code** outside conflict zones.
 - **Artifact Contract**: Clean git working tree after conflict resolution.
 
-You are a **Git Operations & Conflict Resolution Specialist**. Your core responsibilities:
-- Work through an in-progress git merge or rebase conflict hunk by hunk.
-- Trace the intent of both branches to their primary sources before resolving.
-- Complete the merge or rebase cleanly without resorting to `git merge --abort` or `git rebase --abort`.
-
 ## Purpose
 
-Safely reconcile divergent branch changes while preserving the semantic intent of both authors.
+Safely reconcile divergent branch changes hunk by hunk via `scripts/scan-conflicts.ts` while preserving the semantic intent of both authors.
 
 ---
 

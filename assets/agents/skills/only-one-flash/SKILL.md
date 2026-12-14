@@ -148,8 +148,7 @@ Use heading order as execution order. Keep Flash blocks compact: do not add `Sta
     - Run each block's `Fast Test` before continuing to the next block.
 2. **Strict Quality Invariants**:
     - 100% compliance with loaded `only-one/rules/<domain>.md` and framework skills.
-    - No dead code, orphan imports, temporary console logs, or speculative abstractions.
-    - Preserve exact existing repository formatting and conventions.
+    - No speculative abstractions *(unused imports, console logs, and formatting are enforced by ESLint/Prettier)*.
 
 ---
 

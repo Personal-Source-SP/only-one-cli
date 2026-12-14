@@ -10,7 +10,7 @@ describe('Progressive Disclosure Rules Contracts', () => {
     it('should declare exactly 3 lean rules in RULES manifest', () => {
         expect(RULES).toHaveLength(3);
         expect(RULES.find((r) => r.id === 'context-and-tools')?.version).toBe('0.0.3');
-        expect(RULES.find((r) => r.id === 'typescript-architecture')?.version).toBe('0.0.1');
+        expect(RULES.find((r) => r.id === 'typescript-architecture')?.version).toBe('0.0.2');
         expect(RULES.find((r) => r.id === 'execution-terminal')?.version).toBe('0.0.3');
     });
 

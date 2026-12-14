@@ -9,6 +9,7 @@ import { createRuleCommand } from '@/commands/rule/command.js';
 import { createSkillCommand } from '@/commands/skill/command.js';
 import { createUpdateCommand } from '@/commands/update/command.js';
 import { COLORS } from '@/constants/index.js';
+import { applyLinterSync, inspectLinterSync, type LinterGroup, type LinterSeverity } from '@/core/linter/sync.js';
 
 export interface SetupCommandOptions {
     combo?: string;
@@ -17,6 +18,8 @@ export interface SetupCommandOptions {
     mcp?: string;
     package?: string;
     configs?: string;
+    linter?: string | boolean;
+    severity?: LinterSeverity;
     update?: boolean;
     prune?: boolean;
     tool?: string;
@@ -50,6 +53,12 @@ function resolveMode(options: SetupCommandOptions): { mode: string; targets: str
 
     if (options.configs) return { mode: 'configs', targets: splitCsv(options.configs) };
 
+    if (options.linter) {
+        const targets = typeof options.linter === 'string' ? splitCsv(options.linter) : [];
+
+        return { mode: 'linter', targets };
+    }
+
     return { mode: 'init', targets: [] };
 }
 
@@ -63,6 +72,8 @@ export function createSetupCommand(deps: ProgramDeps): Command {
         .option('--mcp <names>', 'Comma-separated MCP server IDs to configure')
         .option('--package <names>', 'Comma-separated dependency package IDs to install')
         .option('--configs <names>', 'Comma-separated configuration template names to copy')
+        .option('--linter [stacks]', 'Sync standalone ESLint v9 rules by stack group (auto or global,nextjs,nestjs,design-system,i18n)')
+        .option('--severity <level>', 'Override ESLint rule severity (warn or error)')
         .option('--update', 'Refresh already-installed skills, rules, hooks, and combos', false)
         .option('--prune', 'Remove orphaned assets when used with --update', false)
         .option('--tool <ids>', 'Comma-separated target IDE/agent IDs (antigravity, claude, cursor, codex)')
@@ -87,6 +98,39 @@ export function createSetupCommand(deps: ProgramDeps): Command {
             const { mode, targets } = resolveMode(options);
             const tools = splitCsv(options.tool);
             const scope = options.global ? 'global' : 'project';
+            const targetPath = pathArg ?? deps.cwd ?? process.cwd();
+
+            if (mode === 'linter') {
+                const linterOpts = {
+                    stacks: targets.length > 0 ? (targets as LinterGroup[]) : undefined,
+                    severity: options.severity,
+                    prune: Boolean(options.prune),
+                };
+
+                if (options.dryRun) {
+                    const linterProposal = await inspectLinterSync(targetPath, linterOpts);
+
+                    if (options.json) {
+                        deps.stdout(JSON.stringify({ dryRun: true, mode: 'linter', ...linterProposal }, null, 2));
+                    } else {
+                        deps.stdout(
+                            `[DRY-RUN] mode=linter stacks=${linterProposal.selectedStacks.join(',')} items=${linterProposal.items.length}`,
+                        );
+                    }
+
+                    return;
+                }
+
+                const result = await applyLinterSync(targetPath, linterOpts);
+
+                if (options.json) {
+                    deps.stdout(JSON.stringify({ ok: true, mode: 'linter', ...result }, null, 2));
+                } else {
+                    deps.stdout(`Synced ${result.copiedFiles.length} ESLint v9 rules to ${result.configPath}`);
+                }
+
+                return;
+            }
 
             const proposal = {
                 dryRun: Boolean(options.dryRun),
