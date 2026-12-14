@@ -64,6 +64,14 @@ export interface CloseOutOptions {
     actualChangedFiles?: string[];
     skipScopeCheck?: boolean;
     dryRun?: boolean;
+    writePlan?: boolean;
+}
+
+export interface PlanPatch {
+    planPath: string;
+    finalStatus: 'done' | 'fixed';
+    completedAt: string;
+    evidenceLink: string;
 }
 
 export interface CloseOutResult {
@@ -78,6 +86,7 @@ export interface CloseOutResult {
     wouldCreateImprovements: boolean;
     tokenUsage: TokenUsageSummary;
     planUpdated: boolean;
+    planPatch?: PlanPatch;
 }
 
 function readUsageNumbers(record: Record<string, any>): number {
@@ -385,7 +394,14 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         });
     }
 
-    updatePlanDocumentAtomically(planPath, { evidenceLink });
+    const completedAt = new Date().toISOString().slice(0, 10);
+    const finalStatus: 'done' | 'fixed' = planPath.endsWith('debug.md') ? 'fixed' : 'done';
+    const planPatch: PlanPatch = { planPath, finalStatus, completedAt, evidenceLink };
+    let planUpdated = false;
+    if (options.writePlan) {
+        updatePlanDocumentAtomically(planPath, { evidenceLink, completedAt, finalStatus });
+        planUpdated = true;
+    }
     clearBaselineSnapshot(baseDir, resolved.folderName);
 
     return {
@@ -398,7 +414,8 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         improvementsPath,
         wouldCreateImprovements: shouldCreateImprovements,
         tokenUsage,
-        planUpdated: true,
+        planUpdated,
+        planPatch,
     };
 }
 
@@ -412,7 +429,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const taskRef = args[0];
     if (!taskRef || taskRef.startsWith('--')) {
         console.error(
-            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--friction "skill|deficiency|cause"] [--transcript <path>] [--dry-run]',
+            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--friction "skill|deficiency|cause"] [--transcript <path>] [--write-plan] [--dry-run]',
         );
         process.exit(1);
     }
@@ -446,6 +463,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
         sessionId: parseArg(args, '--session-id'),
         skipScopeCheck: args.includes('--skip-scope-check'),
         dryRun: args.includes('--dry-run'),
+        writePlan: args.includes('--write-plan'),
     });
 
     console.log(JSON.stringify(result, null, 2));

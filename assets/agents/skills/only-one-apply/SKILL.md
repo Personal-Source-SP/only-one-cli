@@ -141,10 +141,10 @@ grep -rlE "status: (planned|planning)" only-one/tasks/ --include="plan.md" --inc
 
 ---
 
-### Step 2 — Validate document & Set status to in-progress
+### Step 2 — Validate document status (Read-Only)
 
 Check the frontmatter `status` field:
-- `planned` / `planning` $\rightarrow$ update frontmatter to `status: in-progress`.
+- `planned` / `planning` $\rightarrow$ proceed without mutating `plan.md` on disk (avoid IDE buffer conflict).
 - `in-progress` $\rightarrow$ proceed immediately, resuming from where work left off.
 - `done` / `fixed` $\rightarrow$ report: "This task is already marked done/fixed." and stop.
 
@@ -216,7 +216,7 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 2. **Wave Gatekeeper & Red Feedback Loop**:
    - Ở cuối mỗi Wave, QA Subagent mở terminal chạy test matrix nghiệm thu.
    - Nếu test fail: trích xuất log lỗi tinh gọn chuyển cho Coder Subagent sửa mã nguồn (tối đa 3 lần thử lại).
-3. **Single-Writer Contract**: Cấm Subagent sửa `plan.md`, `debug.md`, hoặc tệp ngoài danh sách riêng; chỉ `close-out.ts` cập nhật `plan.md` cuối phiên.
+3. **Single-Writer Contract**: Cấm Subagent hoặc terminal script ghi đè `plan.md`/`debug.md`; chỉ Main Agent cập nhật một lần qua IDE `edit_file` sau khi `close-out.ts` đạt chuẩn.
 
 ---
 
@@ -233,7 +233,8 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
 
 3. **Atomic Close-Out Gate (Fail-Closed)**:
-   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và ghi một lượt `plan.md` sang `status: done`.
+   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và trả về `planPatch`.
+   - Sau khi `close-out.ts` trả về `ok: true`, Main Agent dùng IDE `edit_file` cập nhật `plan.md` đúng 1 lần theo `planPatch` (`status: done`, `completed_at`, `[x]`, link `evidence.md`).
    - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md`.
    - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.
 ### Step 5b — Rebase-First Guard & Cổng Bàn Giao (Worktree Mode)
@@ -305,6 +306,7 @@ Bạn có gặp khó khăn hay điểm ma sát nào cần ghi nhận để cải
 - **🛑 Strict Tech Skill & Rule Adherence**: Applied code must strictly adhere to active language/tech skills and repository rules. Agent MUST NOT write arbitrary code based on personal assumptions.
 - **Enforce Reuse-First Verification**: Always inspect target file imports and utilize project shared utilities; never duplicate existing code.
 - **Preserve Original Line Endings**: Keep original CRLF/LF on every file and batch edits per file to prevent IDE file conflicts.
+- **Single-Channel File Write**: Never overwrite existing IDE-opened files from terminal scripts; apply `planPatch` once through IDE `edit_file`.
 - **Verify Code Formatting**: Run repository format check before completing verification to prevent build and CI failures.
 - Prioritize parsing ordered Section 2 file task blocks identically for `plan.md` and `debug.md`.
 - Execute `Fast Test Command` per file before proceeding to the next.

@@ -138,10 +138,8 @@ Preserve domain-skill completeness, sources, tests, `concept.md` schema, Phase 1
 
 2. **Handoff & Hard Stop (🛑 Mandatory Terminal Gate)**:
    - Print completion message pointing to the newly created `concept.md`.
-   - Recommend the next step to the user:
+   - Emit a single-line copyable handoff code block containing ONLY the next command:
      ```text
-     Concept specification completed at: only-one/tasks/<slug>/concept.md
-     To research codebase and draft an implementation plan, run:
      /only-one-plan only-one/tasks/<slug>
      ```
    - 🛑 **STOP IMMEDIATELY**: Do NOT modify source code, tests, or configs. Do NOT run `/only-one-plan`. Stop here.

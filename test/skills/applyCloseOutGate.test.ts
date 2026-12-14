@@ -48,7 +48,8 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         rmSync(tempDir, { recursive: true, force: true });
     });
 
-    it('creates evidence.md, skips improvements.md on clean run, and marks plan.md done', () => {
+    it('creates evidence.md, returns planPatch, and leaves plan.md untouched on disk by default', () => {
+        const beforeContent = readFileSync(planPath, 'utf8');
         const result = runCloseOutGate({
             taskRef: 'sample-task',
             baseDir: tempDir,
@@ -57,6 +58,25 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         });
 
         expect(result.ok).toBe(true);
+        expect(result.planUpdated).toBe(false);
+        expect(result.planPatch?.finalStatus).toBe('done');
+        expect(result.planPatch?.evidenceLink).toContain('file:///');
+        expect(existsSync(join(taskDir, 'evidence.md'))).toBe(true);
+        expect(existsSync(join(taskDir, 'improvements.md'))).toBe(false);
+        expect(readFileSync(planPath, 'utf8')).toBe(beforeContent);
+    });
+
+    it('updates plan.md directly on disk when writePlan opt-in is enabled for CI/headless', () => {
+        const result = runCloseOutGate({
+            taskRef: 'sample-task',
+            baseDir: tempDir,
+            writePlan: true,
+            actualChangedFiles: ['src/index.ts'],
+            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
+        });
+
+        expect(result.ok).toBe(true);
+        expect(result.planUpdated).toBe(true);
         expect(existsSync(join(taskDir, 'evidence.md'))).toBe(true);
         expect(existsSync(join(taskDir, 'improvements.md'))).toBe(false);
 
