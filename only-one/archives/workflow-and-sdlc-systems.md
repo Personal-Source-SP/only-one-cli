@@ -7,7 +7,7 @@ triggers:
   - "assets/agents/skills/**"
   - "only-one/tasks/**"
   - "only-one/INDEX.md"
-archived_at: 2026-12-14T10:41:50+07:00
+archived_at: 2026-12-14T11:24:01+07:00
 status: active
 references:
   - only-one/archives/refactor-dev-skills-standards.md
@@ -36,10 +36,10 @@ affected_modules:
 - **4 Agent-First Admin Skills (`CORE-013`)**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup`, and `/only-one-doctor` — all enforce mandatory **Proposal-First Approval Gates**.
 - **Planning & Execution (`WF-009`..`WF-025`)**:
   - `only-one-idea`: Reads `INDEX.md`, runs Doubt Cycle (`<= 3` cycles), scaffolds `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` via [scaffold-concept.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts).
-  - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`.
-  - `only-one-apply`: Dual-engine waves, Builder/Tester separation (3-retry Red Loop), worktree `.worktrees/<slug>` with Rebase-First Guard, and **Atomic Close-Out Gate** via [close-out.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-apply/scripts/close-out.ts):
-    - Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`), enforces `check-scope-alignment.ts` (fail-closed), collects Hybrid Token Usage (`exact` from JSONL/hook usage or `~est` from hook metrics), writes `evidence.md`, creates `improvements.md` only on retries/friction, and atomically writes `plan.md` (`status: done`) preserving original CRLF/LF.
-  - **Universal IDE File Conflict Shield (`CLI-018`)**: `post-stop-dispatcher.mjs` runs `prettier --check` (read-only, never mutates disk behind IDE) and accumulates session metrics/retry signals in `hook-core.mjs`.
+  - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; Smart Apply Mode Picker (`apply_mode`: `current-branch` default, `worktree-auto-merge`, `worktree-no-merge`, `new-branch`).
+  - `only-one-apply`: Dual-engine waves, Builder/Tester separation (3-retry Red Loop), `worktree-runner.ts` (`recommendApplyMode`, `createLocalBranch`, safe `mergeWorktreeBack`), `stripFencedCodeBlocks` + out-of-repo Baseline Snapshot (file + SHA-256 delta scope check), and **Atomic Close-Out Gate** via [close-out.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-apply/scripts/close-out.ts):
+    - Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`), enforces baseline-delta `check-scope-alignment.ts` (fail-closed), auto-discovers workspace + subagent transcripts for Hybrid Token Usage (`exact` top-level/usage fields or `~est`), writes `evidence.md`, creates `improvements.md` only on retries/friction, and leaves `plan.md` read-only by default — returning `planPatch` JSON for a single IDE `edit_file` update (`--write-plan` opt-in for CI/headless preserving CRLF/LF).
+  - **Universal IDE File Conflict Shield & Vietnamese Chat Invariant (`WF-015`, `CLI-018`)**: `post-stop-dispatcher.mjs` runs `prettier --check` (read-only), terminal scripts never mutate `plan.md` by default, and all 18 `only-one-*` skills enforce Vietnamese chat/report output (`lint-skill-contracts.test.ts`).
 - **Hybrid Multi-Agent Review (`WF-023`)**: `/only-one-review` runs 3 dimensions (`quality`, `stack`, auto-triggered `security`), deduplicates via [dedup-findings.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-review/scripts/dedup-findings.ts), verifies high-severity findings via isolated `skeptic-verifier` (`isReal: false` & `confidence >= 0.8` to downgrade; fail-closed otherwise).
 - **Memory, Instincts, Inverse Pyramid & Archive Lint (`CORE-001`, `CORE-014`)**:
   - Strategic Compact (`pre:strategic-compact`), PreCompact checkpoints, and bounded (`<= 4000` chars) `SessionStart` hydration in `lib/session-memory.mjs`.
