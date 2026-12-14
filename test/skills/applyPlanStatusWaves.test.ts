@@ -109,4 +109,22 @@ describe('parsePlanTasks Wave Extraction', () => {
         expect(result.waves[0].qaTasks).toHaveLength(1);
         expect(result.waves[0].qaTasks[0].track).toBe('Track QA');
     });
+
+    it('ignores example task headings inside fenced diff blocks', () => {
+        const planWithDiffExample = [
+            '### 1. `[MODIFY]` `src/real.ts`',
+            '- **Status**: `[x]`',
+            '- **Task Type**: `code`',
+            '- **Wave**: `1 (Track Dev)`',
+            '- **Depends On**: None.',
+            '```diff',
+            '+### 1. [MODIFY] src/index.ts',
+            '```',
+        ].join('\n');
+
+        const result = parsePlanTasks(planWithDiffExample);
+        expect(result.total).toBe(1);
+        expect(result.completed).toBe(1);
+        expect(result.pending).toBe(0);
+    });
 });

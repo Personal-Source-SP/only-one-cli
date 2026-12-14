@@ -11,6 +11,39 @@ export interface WorktreeOptions {
     baseBranch?: string;
 }
 
+export type ApplyMode = 'current-branch' | 'worktree-auto-merge' | 'worktree-no-merge' | 'new-branch';
+
+export interface RecommendApplyModeInput {
+    fileCount: number;
+    waveCount: number;
+    isDirtyTree: boolean;
+    preferWorktree?: boolean;
+    isBreakingOrLargeRefactor?: boolean;
+}
+
+export interface MergeWorktreeResult {
+    success: boolean;
+    conflict: boolean;
+    dirtyRoot: boolean;
+    error?: string;
+}
+
+export function recommendApplyMode(input: RecommendApplyModeInput): ApplyMode {
+    if (input.isBreakingOrLargeRefactor) {
+        return 'worktree-no-merge';
+    }
+    if (input.preferWorktree) {
+        return 'worktree-auto-merge';
+    }
+    return 'current-branch';
+}
+
+export function createLocalBranch(projectDir: string, slug: string): string {
+    const branchName = `task/${slug}`;
+    execSync(`git checkout -B "${branchName}"`, { cwd: projectDir, stdio: 'pipe' });
+    return branchName;
+}
+
 export function resolveWorktreePath(projectDir: string, slug: string): string {
     return join(projectDir, '.worktrees', slug);
 }
@@ -86,6 +119,36 @@ export function rebaseMain(options: WorktreeOptions): { success: boolean; confli
         const output = String(err.stderr || err.stdout || '');
         const hasConflict = output.includes('CONFLICT') || output.includes('Failed to merge');
         return { success: false, conflict: hasConflict, error: output };
+    }
+}
+
+export function mergeWorktreeBack(options: WorktreeOptions & { strategy?: 'no-ff' | 'squash' }): MergeWorktreeResult {
+    const { projectDir, slug, strategy = 'no-ff' } = options;
+    const branchName = `task/${slug}`;
+
+    const rootStatus = execSync('git status --porcelain', { cwd: projectDir, encoding: 'utf8' }).trim();
+    if (rootStatus.length > 0) {
+        return {
+            success: false,
+            conflict: false,
+            dirtyRoot: true,
+            error: 'Nhánh gốc đang có thay đổi chưa commit; giữ nguyên worktree để đảm bảo an toàn.',
+        };
+    }
+
+    try {
+        const flag = strategy === 'squash' ? '--squash' : '--no-ff';
+        execSync(`git merge ${flag} "${branchName}"`, { cwd: projectDir, stdio: 'pipe' });
+        cleanupWorktree(options);
+        return { success: true, conflict: false, dirtyRoot: false };
+    } catch (err: any) {
+        try {
+            execSync('git merge --abort', { cwd: projectDir, stdio: 'pipe' });
+        } catch {
+            // Ignore when no merge state was left open
+        }
+        const output = String(err.stderr || err.stdout || err.message || '');
+        return { success: false, conflict: true, dirtyRoot: false, error: output };
     }
 }
 

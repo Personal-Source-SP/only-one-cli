@@ -46,3 +46,4 @@ Display a concise Markdown table listing EVERY rule with its functional descript
 - Support ESLint v9+ Flat Config only; never generate legacy `.eslintrc.*` files.
 - Never overwrite existing `eslint.config.*` destructively.
 - Always track installed rules in `only-one/installed.json`.
+- **Mandatory Vietnamese Output**: Write ESLint rule proposals and chat reports in Vietnamese; keep symbols, paths, and commands in English.

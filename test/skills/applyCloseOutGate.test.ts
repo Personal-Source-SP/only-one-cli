@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { captureBaselineSnapshot } from '../../assets/agents/skills/only-one-apply/scripts/check-scope-alignment';
 import {
     collectHybridTokenUsage,
     runCloseOutGate,
@@ -129,5 +130,56 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         expect(fallback.source).toBe('estimated');
         expect(fallback.totalTokens).toBeGreaterThan(0);
         expect(fallback.subagentTokens).toBeGreaterThan(0);
+    });
+
+    it('extracts top-level Antigravity token fields and aggregates subagent transcripts by workspace', () => {
+        const brainRoot = join(tempDir, 'brain');
+        const mainConvDir = join(brainRoot, 'conv-main', '.system_generated', 'logs');
+        const subConvDir = join(brainRoot, 'conv-sub-1', '.system_generated', 'logs');
+        mkdirSync(mainConvDir, { recursive: true });
+        mkdirSync(subConvDir, { recursive: true });
+
+        writeFileSync(
+            join(mainConvDir, 'transcript.jsonl'),
+            [
+                JSON.stringify({ content: `Workspace: ${tempDir} SECRET_ABC` }),
+                JSON.stringify({
+                    model: 'gemini',
+                    input_tokens: 1000,
+                    cache_read_tokens: 400,
+                    output_tokens: 200,
+                    tool_calls: [{ name: 'invoke_subagent', result: { conversationId: 'conv-sub-1' } }],
+                }),
+            ].join('\n'),
+            'utf8',
+        );
+        writeFileSync(
+            join(subConvDir, 'transcript.jsonl'),
+            JSON.stringify({ input_tokens: 300, cache_read_tokens: 100, output_tokens: 50 }),
+            'utf8',
+        );
+
+        const usage = collectHybridTokenUsage({ baseDir: tempDir, brainRoot });
+        expect(usage.source).toBe('exact');
+        expect(usage.mainAgentTokens).toBe(1600);
+        expect(usage.subagentTokens).toBe(450);
+        expect(usage.totalTokens).toBe(2050);
+        expect(JSON.stringify(usage)).not.toContain('SECRET_ABC');
+    });
+
+    it('uses baseline snapshot delta inside runCloseOutGate on dirty working tree', () => {
+        writeFileSync(join(tempDir, 'dirty-prev.ts'), 'unchanged', 'utf8');
+        writeFileSync(join(tempDir, 'src-placeholder.ts'), 'x', 'utf8');
+        captureBaselineSnapshot(tempDir, tsFolder, ['dirty-prev.ts']);
+
+        const result = runCloseOutGate({
+            taskRef: tsFolder,
+            baseDir: tempDir,
+            actualChangedFiles: ['dirty-prev.ts', 'src/index.ts'],
+            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
+        });
+
+        expect(result.ok).toBe(true);
+        expect(existsSync(join(taskDir, 'evidence.md'))).toBe(true);
     });
 });

@@ -6,9 +6,16 @@ started_at: ~
 completed_at: ~
 pr_url: ~
 branch: ~
+apply_mode: current-branch | worktree-auto-merge | worktree-no-merge | new-branch
 ---
 
 # Plan: {{title}}
+
+> **Chế độ Apply (`apply_mode`)**: `{{apply_mode}}` *(Gợi ý mặc định)*
+> - [ ] `current-branch` — Apply trực tiếp trên nhánh hiện tại (dùng Baseline Snapshot)
+> - [ ] `worktree-auto-merge` — Worktree riêng + tự động merge và dọn khi 100% test PASS
+> - [ ] `worktree-no-merge` — Worktree riêng + giữ nguyên nhánh để review / mở PR
+> - [ ] `new-branch` — Tạo nhánh `task/<slug>` ngay tại chỗ (không nhân đôi worktree)
 
 ## Section 1. Directory Structure Changes
 

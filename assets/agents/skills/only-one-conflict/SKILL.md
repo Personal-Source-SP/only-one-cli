@@ -109,3 +109,4 @@ When resolving complex multi-file conflicts involving related callers and interf
 - Never execute `git merge --abort` or `git rebase --abort` unless explicitly instructed by the user.
 - Never arbitrarily discard one side of a conflict without verifying its intent.
 - Always execute test suites before finalizing the merge commit.
+- **Mandatory Vietnamese Output**: Write conflict analysis and chat reports in Vietnamese; keep symbols, paths, and commands in English.

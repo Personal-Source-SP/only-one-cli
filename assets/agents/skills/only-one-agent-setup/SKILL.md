@@ -54,3 +54,4 @@ STOP and wait for explicit user approval before running any mutating command.
 - Never pass `--yes` before explicit user approval of the dry-run proposal.
 - Keep IDE settings, extensions, and shell profiles out of scope and redirect those requests to `/only-one-ide-setup`.
 - Never bypass `only-one setup --dry-run --json` or mutate lockfiles manually.
+- **Mandatory Vietnamese Output**: Write chat proposals and reports in Vietnamese; keep symbols, paths, and commands in English.

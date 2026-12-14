@@ -219,3 +219,4 @@ Display the cleanup report:
 - Always keep `only-one/INDEX.md` synchronized when distilling rules or authoring/consolidating archives.
 - Keep `only-one/archives/` and `only-one/rules/` flat (no nested domain subfolders); enforce size budgets via `--lint`.
 - **Inverse Pyramid Invariant**: Never store AST-enforceable coding style rules as prose in `only-one/rules/*.md`; route them to ESLint rule proposals.
+- **Mandatory Vietnamese Output**: Write chat summaries and ESLint proposals in Vietnamese; keep symbols, paths, and commands in English.

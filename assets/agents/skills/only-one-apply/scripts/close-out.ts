@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 
 // @ts-expect-error -- pure ESM .mjs hook library has no .d.ts declaration file
 import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
@@ -13,7 +14,7 @@ import {
     saveEvidenceDoc,
     TokenUsageSummary,
 } from './aggregate-evidence.js';
-import { checkScopeAlignment } from './check-scope-alignment.js';
+import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta } from './check-scope-alignment.js';
 import { recordTaskImprovement } from './record-improvement.js';
 
 export interface HookSessionMetrics {
@@ -28,6 +29,8 @@ export interface HookSessionMetrics {
 
 export interface CollectTokenOptions {
     transcriptPath?: string;
+    baseDir?: string;
+    brainRoot?: string;
     sessionId?: string;
     hookMetrics?: HookSessionMetrics | null;
 }
@@ -77,43 +80,108 @@ export interface CloseOutResult {
     planUpdated: boolean;
 }
 
-function extractNumericUsageFromJsonl(transcriptPath: string): TokenUsageSummary | null {
-    if (!existsSync(transcriptPath)) return null;
+function readUsageNumbers(record: Record<string, any>): number {
+    const usage = record.usage || record.tokenUsage || record.metadata?.usage;
+    const source = usage && typeof usage === 'object' ? usage : record;
+    const input = Number(source.input_tokens ?? source.inputTokens ?? 0) || 0;
+    const output = Number(source.output_tokens ?? source.outputTokens ?? 0) || 0;
+    const cache =
+        Number(source.cache_read_input_tokens ?? source.cache_read_tokens ?? source.cacheReadInputTokens ?? 0) || 0;
+    return Number(source.total_tokens ?? source.totalTokens ?? 0) || input + output + cache;
+}
+
+function extractSubagentIds(record: Record<string, any>): string[] {
+    const ids: string[] = [];
+    const calls = Array.isArray(record.tool_calls) ? record.tool_calls : [];
+    for (const call of calls) {
+        const cid = call?.result?.conversationId || call?.output?.conversationId;
+        if (typeof cid === 'string' && cid.length > 0) ids.push(cid);
+    }
+    return ids;
+}
+
+function discoverWorkspaceTranscript(baseDir?: string, brainRoot?: string): string | null {
+    const root = brainRoot || join(homedir(), '.gemini', 'antigravity', 'brain');
+    if (!existsSync(root)) return null;
     try {
-        const lines = readFileSync(transcriptPath, 'utf8').split(/\r?\n/).filter(Boolean);
-        let mainTokens = 0;
-        let subagentTokens = 0;
-        let found = false;
+        const normBase = baseDir ? resolve(baseDir).replace(/\\/g, '/').toLowerCase() : '';
+        const candidates = readdirSync(root, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => join(root, entry.name, '.system_generated', 'logs', 'transcript.jsonl'))
+            .filter((file) => existsSync(file))
+            .map((file) => ({ file, mtimeMs: statSync(file).mtimeMs }))
+            .sort((a, b) => b.mtimeMs - a.mtimeMs);
 
-        for (const line of lines) {
-            let record: Record<string, any>;
-            try {
-                record = JSON.parse(line);
-            } catch {
-                continue;
-            }
-            const usage = record.usage || record.tokenUsage || record.metadata?.usage;
-            if (!usage || typeof usage !== 'object') continue;
-            const input = Number(usage.input_tokens ?? usage.inputTokens ?? 0) || 0;
-            const output = Number(usage.output_tokens ?? usage.outputTokens ?? 0) || 0;
-            const cache = Number(usage.cache_read_input_tokens ?? usage.cacheReadInputTokens ?? 0) || 0;
-            const total = Number(usage.total_tokens ?? usage.totalTokens ?? 0) || input + output + cache;
-            if (total <= 0) continue;
-
-            found = true;
-            if (record.subagent || record.parentConversationId || record.role === 'subagent') {
-                subagentTokens += total;
-            } else {
-                mainTokens += total;
+        if (candidates.length === 0) return null;
+        if (normBase) {
+            for (const candidate of candidates.slice(0, 12)) {
+                const head = readFileSync(candidate.file, 'utf8')
+                    .slice(0, 65536)
+                    .replace(/\\\\/g, '/')
+                    .replace(/\\/g, '/')
+                    .toLowerCase();
+                if (head.includes(normBase)) return candidate.file;
             }
         }
+        return candidates[0].file;
+    } catch {
+        return null;
+    }
+}
 
+function sumJsonlTokens(transcriptPath: string): {
+    mainTokens: number;
+    subagentTokens: number;
+    found: boolean;
+    subIds: Set<string>;
+} {
+    const subIds = new Set<string>();
+    if (!existsSync(transcriptPath)) return { mainTokens: 0, subagentTokens: 0, found: false, subIds };
+    const lines = readFileSync(transcriptPath, 'utf8').split(/\r?\n/).filter(Boolean);
+    let mainTokens = 0;
+    let subagentTokens = 0;
+    let found = false;
+    for (const line of lines) {
+        let record: Record<string, any>;
+        try {
+            record = JSON.parse(line);
+        } catch {
+            continue;
+        }
+        for (const id of extractSubagentIds(record)) subIds.add(id);
+        const total = readUsageNumbers(record);
+        if (total <= 0) continue;
+        found = true;
+        if (record.subagent || record.parentConversationId || record.role === 'subagent') {
+            subagentTokens += total;
+        } else {
+            mainTokens += total;
+        }
+    }
+    return { mainTokens, subagentTokens, found, subIds };
+}
+
+function extractNumericUsageFromJsonl(transcriptPath: string, brainRoot?: string): TokenUsageSummary | null {
+    if (!existsSync(transcriptPath)) return null;
+    try {
+        const main = sumJsonlTokens(transcriptPath);
+        let subTokens = main.subagentTokens;
+        let found = main.found;
+        const resolvedBrain = brainRoot || resolve(dirname(transcriptPath), '../../..');
+        for (const subId of main.subIds) {
+            const subPath = join(resolvedBrain, subId, '.system_generated', 'logs', 'transcript.jsonl');
+            const sub = sumJsonlTokens(subPath);
+            if (sub.found) {
+                found = true;
+                subTokens += sub.mainTokens + sub.subagentTokens;
+            }
+        }
         if (!found) return null;
         return {
             source: 'exact',
-            totalTokens: mainTokens + subagentTokens,
-            mainAgentTokens: mainTokens,
-            subagentTokens,
+            totalTokens: main.mainTokens + subTokens,
+            mainAgentTokens: main.mainTokens,
+            subagentTokens: subTokens,
         };
     } catch {
         return null;
@@ -121,8 +189,9 @@ function extractNumericUsageFromJsonl(transcriptPath: string): TokenUsageSummary
 }
 
 export function collectHybridTokenUsage(options: CollectTokenOptions = {}): TokenUsageSummary {
-    if (options.transcriptPath) {
-        const exact = extractNumericUsageFromJsonl(options.transcriptPath);
+    const transcriptPath = options.transcriptPath || discoverWorkspaceTranscript(options.baseDir, options.brainRoot);
+    if (transcriptPath) {
+        const exact = extractNumericUsageFromJsonl(transcriptPath, options.brainRoot);
         if (exact) return exact;
     }
 
@@ -217,6 +286,7 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
 
     const tokenUsage = collectHybridTokenUsage({
         transcriptPath: options.transcriptPath,
+        baseDir,
         sessionId: options.sessionId,
     });
     const retries = Number(options.retries || 0);
@@ -237,7 +307,8 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
     }
 
     if (!options.skipScopeCheck && !options.dryRun) {
-        const changedFiles = options.actualChangedFiles ?? getGitChangedFiles(baseDir);
+        const rawChangedFiles = options.actualChangedFiles ?? getGitChangedFiles(baseDir);
+        const changedFiles = computeSessionDelta(baseDir, resolved.folderName, rawChangedFiles);
         const scope = checkScopeAlignment(readFileSync(planPath, 'utf8'), changedFiles);
         if (!scope.aligned) {
             return {
@@ -315,6 +386,7 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
     }
 
     updatePlanDocumentAtomically(planPath, { evidenceLink });
+    clearBaselineSnapshot(baseDir, resolved.folderName);
 
     return {
         ok: true,

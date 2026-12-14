@@ -166,4 +166,5 @@ Use heading order as execution order. Keep Flash blocks compact: do not add `Sta
 - **Mandatory Review Gate**: Stop after emitting Flash Plan; edit only after explicit user confirmation.
 - **Compact File Changes Contract**: Each block contains exactly `Target`, `Change`, `Preserve`, and `Fast Test`; heading order is execution order.
 - **Flash Scope Boundary**: If work needs a dependency graph, full Unified Diffs, or complex architecture decisions, stop and hand off to `/only-one-idea` and `/only-one-plan`.
+- **Mandatory Vietnamese Output**: Write in-chat plans and completion reports in Vietnamese; keep symbols, paths, and commands in English.
 

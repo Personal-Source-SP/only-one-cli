@@ -72,3 +72,4 @@ This skill provides comprehensive frontend engineering guidelines, React pattern
 
 3. **Proactive Reflection & Constructive Challenge**:
    - After inspecting the reference file, if the Agent discovers a superior solution or detects a conflict between skill guidelines and the active codebase, the Agent is **ENCOURAGED TO CHALLENGE ASSUMPTIONS** and align with the user via [grill-me](../grill-me/SKILL.md).
+   - **Mandatory Vietnamese Output**: Write UI analysis and chat reports in Vietnamese; keep symbols, paths, and commands in English.

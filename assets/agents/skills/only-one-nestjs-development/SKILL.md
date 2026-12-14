@@ -78,3 +78,4 @@ This skill enforces enterprise architectural standards, patterns, and reuse-firs
 
 3. **Execution**:
    - Write and modify code only after resolving architectural ambiguities or confirming the proposed approach with the user.
+   - **Mandatory Vietnamese Output**: Write design explanations and chat reports in Vietnamese; keep symbols, paths, and commands in English.

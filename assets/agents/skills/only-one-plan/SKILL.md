@@ -157,6 +157,7 @@ started_at: <YYYY-MM-DD>
 completed_at: ~
 pr_url: ~
 branch: ~
+apply_mode: current-branch | worktree-auto-merge | worktree-no-merge | new-branch
 ---
 ```
 
@@ -175,7 +176,9 @@ Use the canonical 4-section template in `assets/plan-template.md` and verify out
    - ❌ **Strict No-Duplicate Artifacts**: Do NOT create secondary IDE-specific planning artifacts (such as `implementation_plan.md` in IDE brain/artifact directories). Present `plan.md` directly to the user.
 2. Stop after presenting the plan.
 3. Do not implement project changes before explicit user approval.
-4. Once approved, the user proceeds to `/only-one-apply <task-folder>/plan.md` to execute the plan.
+4. **Chọn chế độ Apply (Mặc định `current-branch` + 1 chạm)**:
+   - Đặt mặc định `current-branch` (kèm Baseline Snapshot); hiển thị khối checkbox 4 chế độ (`current-branch`, `worktree-auto-merge`, `worktree-no-merge`, `new-branch`) ngay đầu `plan.md` và trên khung chat để người dùng đổi nếu cần.
+   - Hướng dẫn bước tiếp: `/only-one-apply <task-folder>/plan.md [--mode <apply_mode>]`.
 
 ---
 

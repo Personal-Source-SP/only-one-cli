@@ -51,3 +51,4 @@ description: Unified SDLC entry router using deterministic Size Classifier (triv
 - 🛑 Mọi thay đổi chạm auth, token, SQL, secret hoặc public API bắt buộc tối thiểu tier `standard`.
 - 🛑 Không viết mã nguồn trước khi người dùng duyệt kế hoạch/patch blueprint ở Gate 1.
 - 🛑 Giữ nguyên quyền gọi trực tiếp mọi lệnh lẻ `only-one-*` của người dùng.
+- 🛑 Mọi báo cáo phân loại và bàn giao trên khung chat bắt buộc hiển thị bằng Tiếng Việt.

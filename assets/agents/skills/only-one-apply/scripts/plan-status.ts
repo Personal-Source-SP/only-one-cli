@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { stripFencedCodeBlocks } from './check-scope-alignment.js';
+
 export interface ParsedTask {
     order: number;
     action: 'NEW' | 'MODIFY' | 'DELETE' | 'RENAME';
@@ -33,15 +35,16 @@ export interface PlanStatusResult {
 
 export function parsePlanTasks(content: string): PlanStatusResult {
     const tasks: ParsedTask[] = [];
-    const taskBlockRegex = /### (\d+)\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/g;
-    const matches = [...content.matchAll(taskBlockRegex)];
+    const cleanContent = stripFencedCodeBlocks(content);
+    const taskBlockRegex = /^### (\d+)\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
+    const matches = [...cleanContent.matchAll(taskBlockRegex)];
     const testFileRegex = /(\.test\.|\.spec\.|_test\.)/;
 
     matches.forEach((match) => {
         const order = parseInt(match[1], 10);
         const action = match[2] as any;
         const filePath = match[3].trim();
-        const blockContent = content.slice(match.index);
+        const blockContent = cleanContent.slice(match.index);
 
         const statusMatch = blockContent.match(/-\s*\*\*Status\*\*:\s*`?(\[[ x/]\])`?/i);
         const status = (statusMatch ? statusMatch[1] : '[ ]') as any;

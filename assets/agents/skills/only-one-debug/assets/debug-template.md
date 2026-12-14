@@ -11,31 +11,31 @@ reproduction_test: <Command or test path>
 
 ## Section 1. Diagnosis & Directory Structure Changes
 
-### Symptom
-- **Actual**: <Observed behavior or stack trace>.
-- **Expected**: <Expected behavior>.
-- **Blast Radius**: <Affected users, modules, or data>.
+### Symptom (Triệu chứng)
+- **Thực tế**: <Hành vi lỗi quan sát được hoặc stack trace>.
+- **Kỳ vọng**: <Hành vi đúng theo hợp đồng>.
+- **Phạm vi ảnh hưởng**: <Người dùng, module hoặc dữ liệu chịu tác động>.
 
-### Reproduction
-- **Trigger**: <Minimal triggering conditions>.
-- **Red Test**: <Automated reproduction case>.
-- **Command**: `<Exact reproduction command>`.
+### Reproduction (Tái hiện lỗi)
+- **Điều kiện kích hoạt**: <Điều kiện tối thiểu gây ra lỗi>.
+- **Red Test**: <Ca kiểm thử tự động tái hiện lỗi>.
+- **Lệnh chạy**: `<Lệnh tái hiện chính xác>`.
 
-### Evidence
-- **Observed Facts**: <Runtime evidence, logs, state, or call path>.
-- **Fault Location**: <Confirmed module or boundary>.
+### Evidence (Bằng chứng thực nghiệm)
+- **Dữ kiện quan sát**: <Log runtime, trạng thái hoặc luồng gọi hàm>.
+- **Vị trí lỗi**: <Module hoặc ranh giới đã xác nhận>.
 
-### Root Cause
-- **Mechanical Cause**: <Why code creates failure>.
-- **Trigger Mechanism**: <Condition converting defect into failure>.
-- **Violated Invariant**: <Broken contract or assumption>.
+### Root Cause (Nguyên nhân gốc rễ)
+- **Nguyên nhân cơ học**: <Lý do mã nguồn tạo ra lỗi>.
+- **Cơ chế kích hoạt**: <Điều kiện chuyển khuyết tật thành sự cố>.
+- **Ràng buộc bị vi phạm**: <Hợp đồng hoặc giả định bị phá vỡ>.
 
-### Hypotheses Rejected
-- <Optional: hypothesis and evidence disproving it>.
+### Hypotheses Rejected (Giả thuyết đã bác bỏ)
+- <Tùy chọn: giả thuyết và bằng chứng thực nghiệm bác bỏ>.
 
-### Fix Constraints
-- <Behavior and contracts that must remain unchanged>.
-- <Security, data, rollback, and explicit out-of-scope boundaries>.
+### Fix Constraints (Ràng buộc khi vá lỗi)
+- <Hành vi và hợp đồng bắt buộc phải giữ nguyên>.
+- <Ranh giới bảo mật, dữ liệu, rollback và ngoài phạm vi>.
 
 ### Defect Call Trace / State Divergence Flow
 ```mermaid
@@ -88,19 +88,19 @@ src/path/to/module/
 - **Task Type**: `code`
 - **Wave**: `1 (Track QA)`
 - **Depends On**: None.
-- **Context**: <Current failure mechanism in one sentence>.
+- **Context**: <Mô tả cơ chế lỗi hiện tại trong một câu tiếng Việt>.
 - **Target Symbols / AST Seams**: `describe('reproduction')`.
-- **Invariants**: <Regression constraint in one sentence>.
+- **Invariants**: <Ràng buộc chống hồi quy trong một câu tiếng Việt>.
 
-> **Action**: Add a deterministic Red reproduction and regression guard.
+> **Action**: Thêm bài test tái hiện Red và khóa hồi quy cho lỗi đã chứng minh.
 
 **Test checklist**
-- [ ] Existing fixtures/helpers reused.
-- [ ] No duplicate setup.
-- [ ] Test covers changed behavior only.
-- [ ] Existing test toolchain used.
-- **Decision**: <Reuse or new-test evidence>.
-- **Rejected alternative**: <Larger test approach rejected and reason>.
+- [ ] Đã tái sử dụng fixture/helper hiện có.
+- [ ] Không lặp lại thiết lập dư thừa.
+- [ ] Test chỉ bao phủ hành vi lỗi cần vá.
+- [ ] Sử dụng bộ công cụ test sẵn có của dự án.
+- **Decision**: <Bằng chứng tái sử dụng hoặc lý do tạo test mới>.
+- **Rejected alternative**: <Phương án kiểm thử cồng kềnh bị từ chối và lý do>.
 
 ```diff
 @@ line N @@
@@ -115,19 +115,19 @@ src/path/to/module/
 - **Task Type**: `code`
 - **Wave**: `2 (Track Dev)`
 - **Depends On**: ### 1.
-- **Context**: <Current mechanism causing the defect>.
+- **Context**: <Cơ chế hiện tại gây ra lỗi bằng tiếng Việt>.
 - **Target Symbols / AST Seams**: `TargetClass.targetMethod`.
-- **Invariants**: <Must-not-break behavior>.
+- **Invariants**: <Hành vi cốt lõi bắt buộc không được phá vỡ>.
 
-> **Action**: Apply the surgical root-cause fix.
+> **Action**: Áp dụng bản vá tối thiểu xử lý triệt để nguyên nhân gốc.
 
 **Ponytail checklist**
-- [ ] Required by proven root cause.
-- [ ] Existing implementation and dependencies searched.
-- [ ] No duplicate logic or speculative extension point.
-- [ ] Minimum diff preserves correctness and safety.
-- **Decision**: <Reuse target or evidence-backed reason for new code>.
-- **Rejected alternative**: <Larger solution rejected and reason>.
+- [ ] Bắt buộc theo nguyên nhân gốc đã chứng minh.
+- [ ] Đã rà soát mã nguồn và phụ thuộc sẵn có.
+- [ ] Không tạo logic trùng lặp hay mở rộng suy đoán.
+- [ ] Diff tối thiểu đảm bảo tính đúng đắn và an toàn.
+- **Decision**: <Mục tiêu tái sử dụng hoặc lý do viết mã mới>.
+- **Rejected alternative**: <Giải pháp phức tạp hơn bị từ chối và lý do>.
 
 ```diff
 @@ line N @@

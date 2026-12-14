@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { lintSkill, validateAllSkills } from '@assets/skills/only-one-evolve/scripts/lint-skill.js';
@@ -27,5 +28,21 @@ Read only-one/rules.md and run npx tsx assets/skills/only-one-demo/scripts/run.t
         expect(report.totalChecked).toBeGreaterThanOrEqual(12);
         expect(report.failedSkills).toEqual([]);
         expect(report.allValid).toBe(true);
+    });
+
+    it('đảm bảo 100% skill only-one-* có quy tắc báo cáo Tiếng Việt', () => {
+        const skillsRoot = path.resolve(process.cwd(), 'assets/agents/skills');
+        const onlyOneDirs = readdirSync(skillsRoot, { withFileTypes: true })
+            .filter((d) => d.isDirectory() && d.name.startsWith('only-one-'))
+            .map((d) => d.name);
+
+        const missingViRule = onlyOneDirs.filter((name) => {
+            const file = path.join(skillsRoot, name, 'SKILL.md');
+
+            if (!existsSync(file)) return true;
+
+            return !/(Tiếng Việt|tiếng Việt|Vietnamese)/i.test(readFileSync(file, 'utf8'));
+        });
+        expect(missingViRule).toEqual([]);
     });
 });

@@ -149,3 +149,4 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 - **🛑 Strict Scope Isolation**: Do NOT touch application source code in `src/` or `test/`.
 - **🛑 Mandatory Inverse Pyramid Gate**: Reject prose additions to `SKILL.md` whenever an ESLint rule or deterministic script can enforce the invariant.
 - **Anti-Regression Principle**: Ensure proposed changes do not weaken or contradict existing guardrails in the target skill.
+- **Mandatory Vietnamese Output**: Write evolution summaries and proposals in Vietnamese; keep symbols, paths, and commands in English.

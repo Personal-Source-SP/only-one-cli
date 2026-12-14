@@ -12,7 +12,7 @@ This skill executes an approved plan, debug document, or review finding set with
 ## Input
 
 ```text
-/only-one-apply [<task-folder> | <plan-path> | <debug-path> | <review-path>] [--worktree | --direct] [--subagents]
+/only-one-apply [<task-folder> | <plan-path> | <debug-path> | <review-path>] [--mode current-branch|worktree-auto-merge|worktree-no-merge|new-branch] [--subagents]
 ```
 
 - See **Step 1** for target path resolution and active-task discovery. Formatting is enforced by ESLint/Prettier.
@@ -104,16 +104,14 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 
 ### Step 0 — Khởi tạo Chế độ Thực thi (Dual-Engine Mode Selection)
 
-1. Kiểm tra tham số đầu vào:
-   - Nếu người dùng truyền cờ `--worktree`: Kích hoạt chế độ **Worktree Mode**.
-   - Nếu người dùng truyền cờ `--direct`: Kích hoạt chế độ **Direct Mode**.
-   - Nếu không truyền cờ và working tree có tệp uncommitted: Đề xuất kích hoạt **Worktree Mode**.
-2. Khởi tạo không gian làm việc Worktree:
-   - Chạy hàm khởi tạo worktree từ runner nội bộ:
-     ```bash
-     npx tsx -e "import { spawnWorktree } from './assets/agents/skills/only-one-apply/scripts/worktree-runner.js'; spawnWorktree({ projectDir: process.cwd(), slug: '<slug>' });"
-     ```
-   - Chuyển ngữ cảnh thao tác tệp và lệnh kiểm thử sang thư mục `.worktrees/<slug>`.
+1. Đọc `apply_mode` từ frontmatter `plan.md` (cho phép ghi đè bằng cờ `--mode`):
+   - `current-branch`: Chụp baseline snapshot bằng `check-scope-alignment.ts --capture-baseline <folder>` trước khi sửa tệp.
+   - `new-branch`: Gọi `createLocalBranch` tạo nhánh `task/<slug>` tại chỗ và chụp baseline snapshot.
+   - `worktree-auto-merge` / `worktree-no-merge`: Gọi `spawnWorktree` tạo `.worktrees/<slug>` và chuyển toàn bộ thao tác vào worktree.
+2. Chụp baseline snapshot ngay đầu phiên:
+   ```bash
+   npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts --capture-baseline <task-folder-name>
+   ```
 
 ### Step 1 — Locate and read the plan or debug document
 
@@ -250,9 +248,10 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
      git -C .worktrees/<slug> pull --rebase origin main
      ```
    - Nếu xảy ra xung đột: Kích hoạt `/only-one-conflict` giải quyết ngay trong worktree.
-2. Hiển thị lựa chọn bàn giao cho người dùng:
-   - **Lựa chọn 1 (Chuẩn PR)**: Kích hoạt `/only-one-pr-git` đẩy nhánh và tạo Pull Request.
-   - **Lựa chọn 2 (Local Merge)**: Merge nhánh task vào root và dọn dẹp worktree.
+2. Hoàn tất theo `apply_mode`:
+   - `worktree-auto-merge`: Gọi `mergeWorktreeBack` (mặc định `--no-ff`); nếu nhánh gốc dirty hoặc conflict, giữ nguyên worktree và báo bàn giao `/only-one-conflict`.
+   - `worktree-no-merge`: Giữ nguyên nhánh `task/<slug>` và worktree để người dùng review hoặc chạy `/only-one-pr-git`.
+   - `current-branch` / `new-branch`: Giữ nguyên thay đổi tại nhánh hiện tại; baseline đã tự động dọn bởi `close-out.ts`.
 
 3. **In-Chat Walkthrough Presentation (Zero walkthrough.md File Creation)**:
    - Output a concise, high-signal walkthrough report directly in chat.

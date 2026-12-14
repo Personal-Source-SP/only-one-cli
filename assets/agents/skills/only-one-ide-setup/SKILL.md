@@ -42,3 +42,4 @@ STOP and wait for explicit user approval (require separate explicit confirmation
 - Never pass `--prune` to `extensions-vs` without explicit user opt-in (risk of removing user-installed personal extensions).
 - Keep AI agent assets (skills, rules, hooks, MCPs, subagents, combos) out of scope and redirect those requests to `/only-one-agent-setup`.
 - Never execute unapproved commands or silently swallow CLI errors.
+- **Mandatory Vietnamese Output**: Write IDE sync proposals and chat reports in Vietnamese; keep symbols, paths, and commands in English.

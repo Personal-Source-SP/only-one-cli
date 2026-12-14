@@ -147,12 +147,13 @@ Use the canonical 4-section template in `assets/debug-template.md` and verify ou
 
 ## 4. Summary Report
 
-Report `debug.md` path, Symptom, Mechanical Root Cause, Proposed Fix, changed files, and Red Test command. Keep narrative concise and preserve technical terms.
+Xuất báo cáo khung chat bằng Tiếng Việt gồm đường dẫn `debug.md`, Triệu chứng, Nguyên nhân gốc, Đề xuất sửa, tệp thay đổi và lệnh Red Test.
 
 ---
 
 ## Guardrails
 
+- **Mandatory Vietnamese Output**: Write `debug.md` narrative and chat reports in Vietnamese; keep symbols, paths, and commands in English.
 - **Strict Lifecycle Isolation**: Never modify product source code or execute the patch during `/only-one-debug`.
 - **Enforce 80% ASD-STE100 Writing Specification**: Sentence length <= 20 words for instructions, <= 25 words for context, eliminate passive voice, and structure fixes as Prerequisites -> Action -> Verification.
 - **Enforce Mandatory Failure Trace Diagram**: Always include a Mermaid sequence or divergence diagram in Section 1 Diagnosis to prove the broken mechanical boundary visually.

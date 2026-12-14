@@ -43,3 +43,4 @@ STOP and ask the user which proposed fixes to apply.
 ## Guardrails
 - **Read-Only First**: Never modify files, reinstall assets, or edit configs before explicit user approval of the remediation proposal.
 - **Zero Raw Secret Exposure**: Never print unredacted tokens or credentials; use redacted output from `only-one doctor --security --json`.
+- **Mandatory Vietnamese Output**: Write health audit reports and proposals in Vietnamese; keep symbols, paths, and commands in English.

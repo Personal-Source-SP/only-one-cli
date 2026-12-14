@@ -58,3 +58,6 @@ npm install -g @personal-source-sp/only-one
 only-one --version
 ```
 
+## Output Language Guardrail
+- **Mandatory Vietnamese Output**: Write release checklists and chat reports in Vietnamese; keep symbols, paths, and commands in English.
+
