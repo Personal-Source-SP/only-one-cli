@@ -90,31 +90,6 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         });
     }
 
-    // 2. Thư viện & Tools: GitNexus
-    try {
-        const gitNexusVer = execFileSync('gitnexus', ['--version'], {
-            encoding: 'utf-8',
-            shell: isWindows,
-            stdio: ['ignore', 'pipe', 'ignore'],
-        }).trim();
-        results.push({
-            category: 'Libraries',
-            name: 'GitNexus',
-            ok: true,
-            detail: gitNexusVer,
-            required: false,
-        });
-    } catch {
-        results.push({
-            category: 'Libraries',
-            name: 'GitNexus',
-            ok: false,
-            detail: 'not found',
-            required: false,
-            remediation: 'Install gitnexus global CLI or check path',
-        });
-    }
-
     // Target IDE resolution
     const rawTarget = options.targetEditorId || 'antigravity,claude';
     const selectedEditorIds = rawTarget
