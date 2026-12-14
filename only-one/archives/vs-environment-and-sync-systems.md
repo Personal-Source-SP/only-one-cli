@@ -6,7 +6,7 @@ triggers:
   - "src/core/vs/**"
   - "src/commands/extensions-vs/**"
   - "assets/devenv/editor/**"
-archived_at: 2026-12-13T22:13:00+07:00
+archived_at: 2026-12-14T12:45:14+07:00
 status: active
 references:
   - only-one/archives/workflow-and-sdlc-systems.md
@@ -40,7 +40,7 @@ affected_modules:
 flowchart TD
     Host["Developer Environment (Win32 / Darwin)"] --> Cmd["only-one setting-vs / extensions-vs [--prune]"]
     Cmd --> Loader["Library Loader (loadVsLibraryManifest)"]
-    Loader --> Manifest["assets/devenv/editor/index.ts (VS_LIBRARY v0.0.3)"]
+    Loader --> Manifest["assets/devenv/editor/index.ts (VS_LIBRARY v0.0.4)"]
     Cmd --> Resolver["resolveVsEditorCommand (Fail-Fast Probe)"]
     Resolver --> Runner["NodeVsProcessRunner (Platform-Aware Shell)"]
     Cmd --> Diff["Diff Installed vs Manifest (Target vs Orphaned)"]
@@ -49,14 +49,14 @@ flowchart TD
 ```
 
 ### 2.2. Các Quyết định Kỹ thuật Chính
-1. **Deterministic Alphabetical Sorting & Parity**: Danh mục extension trong `VS_LIBRARY.extensions` được sắp xếp thứ tự A-Z, bao gồm đầy đủ `anysphere.cursorpyright`, từ khóa `Paygate` trong cSpell, và `python.languageServer: "Default"`.
+1. **Deterministic Alphabetical Sorting & Parity**: Danh mục extension trong `VS_LIBRARY.extensions` (v0.0.4) được sắp xếp thứ tự A-Z với 35 extensions đồng bộ từ Antigravity IDE (đã loại bỏ các extension độc quyền Cursor `anysphere.*`).
 2. **Declarative Pruning (`--prune`)**: Khi kích hoạt `--prune`, CLI so sánh tập hợp extension đang cài trên editor với `VS_LIBRARY.extensions` (hoặc explicit list), phân loại các extension thừa để gọi `--uninstall-extension` một cách an toàn.
 3. **Platform-Aware Shell Execution**: `NodeVsProcessRunner` kích hoạt `{ shell: process.platform === 'win32', windowsHide: true }` cho phép Windows tự động phân giải các tệp batch script trong `PATH`.
 4. **Fail-Fast & Actionable Command Resolution**: `resolveVsEditorCommand` kiểm tra tính hợp lệ của từng candidate command; nếu không tìm thấy executable nào sẽ ném ngoại lệ rõ ràng kèm hướng dẫn cấu hình biến môi trường `PATH`.
 5. **Resilient Rollback & Error Preservation**: `VsSyncTransaction.rollback()` tự động bỏ qua các lỗi lành tính (như extension đã không còn tồn tại) để dọn dẹp triệt để journal/backup files, đồng thời bảo toàn exception nguyên bản của bước install.
 
 ## 3. Scope & Key Modules (Phạm vi & Các Module Chính)
-- **Asset Manifest**: [`assets/devenv/editor/index.ts`](file:///d:/Sources/PERSONAL/only-one-cli/assets/devenv/editor/index.ts) (Cấu hình chuẩn 36 extensions và 41 settings keys, version `0.0.3`).
+- **Asset Manifest**: [`assets/devenv/editor/index.ts`](file:///d:/Sources/PERSONAL/only-one-cli/assets/devenv/editor/index.ts) (Cấu hình chuẩn 35 extensions và settings đồng bộ Antigravity, version `0.0.4`).
 - **CLI Commands & Step Actions**:
   - [`src/commands/extensions-vs/command.ts`](file:///d:/Sources/PERSONAL/only-one-cli/src/commands/extensions-vs/command.ts) (Đăng ký option `--prune`).
   - [`src/commands/extensions-vs/actions/step-5-execute-and-report.ts`](file:///d:/Sources/PERSONAL/only-one-cli/src/commands/extensions-vs/actions/step-5-execute-and-report.ts) (Báo cáo tóm tắt cả installed và pruned extensions).
