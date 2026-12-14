@@ -10,7 +10,7 @@ import { reportDoctorResultsStep, runDoctorChecksStep } from './actions/index.js
 export function createDoctorCommand(deps: ProgramDeps): Command {
     return new Command('doctor')
         .description('🩺 Audit environment, agent health (skills/hooks/subagents/archives), and security')
-        .option('-e, --editor <editor>', 'Target IDE editor (vscode, cursor, antigravity, all)')
+        .option('-e, --editor <editors>', 'Target IDE editor(s) comma-separated (default: antigravity,claude; or vscode, cursor, all)')
         .option('--security', 'Include plaintext secret & hook integrity security audit (enabled by default)', true)
         .option('--json', 'Output structured JSON report without interactive prompts', false)
         .helpOption('-h, --help', 'display help for command')
@@ -29,6 +29,7 @@ export function createDoctorCommand(deps: ProgramDeps): Command {
 
             if (!targetEditorId && !nonInteractive && deps.prompts?.select) {
                 const choices = [
+                    { name: 'Antigravity + Claude (Default)', value: 'antigravity,claude' },
                     ...getAllowedVsSettingsTargets().map((t) => ({ name: t.vs?.name || t.id, value: t.id })),
                     { name: 'Check All Supported IDEs', value: 'all' },
                 ];
@@ -39,7 +40,7 @@ export function createDoctorCommand(deps: ProgramDeps): Command {
             }
 
             const checks = await runDoctorChecksStep({
-                targetEditorId: targetEditorId || (nonInteractive ? 'all' : 'vscode'),
+                targetEditorId: targetEditorId || 'antigravity,claude',
                 cwd: deps.cwd,
                 security: options.security,
             });

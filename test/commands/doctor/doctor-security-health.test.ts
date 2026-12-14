@@ -2,10 +2,19 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { SUBAGENTS } from '@assets/agents/subagents/index.js';
+import { SKILLS } from '@assets/skills/index.js';
+import { VS_LIBRARY } from '@assets/vs/index.js';
 import { createProgram } from '@src/index.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { runArchiveLintChecks, runHooksHealthChecks, runSecurityAuditChecks, runSkillsHealthChecks } from '@/core/doctor/security-audit.js';
+import {
+    runArchiveLintChecks,
+    runHooksHealthChecks,
+    runSecurityAuditChecks,
+    runSkillsHealthChecks,
+    runSubagentsHealthChecks,
+} from '@/core/doctor/security-audit.js';
 
 describe('doctor agent health and security audit', () => {
     let tempDir: string;
@@ -85,5 +94,31 @@ describe('doctor agent health and security audit', () => {
         expect(parsed.summary.total).toBeGreaterThan(0);
         expect(Array.isArray(parsed.checks)).toBe(true);
         expect(parsed.checks.some((c) => c.category === 'Security Audit')).toBe(true);
+        expect(parsed.checks.some((c) => c.name.toLowerCase().includes('cursor'))).toBe(false);
+    });
+
+    it('detects all canonical subagents in ~/.gemini/config/agents', async () => {
+        const fakeHome = join(tempDir, 'home');
+        const agyAgentsDir = join(fakeHome, '.gemini', 'config', 'agents');
+        mkdirSync(agyAgentsDir, { recursive: true });
+
+        for (const sub of SUBAGENTS) {
+            writeFileSync(join(agyAgentsDir, sub.sourceFile), `# ${sub.id}\n`, 'utf-8');
+        }
+
+        const checks = await runSubagentsHealthChecks(tempDir, fakeHome);
+        expect(checks).toHaveLength(1);
+        expect(checks[0].ok).toBe(true);
+        expect(checks[0].detail).toContain(`All ${SUBAGENTS.length} subagents available`);
+    });
+
+    it('excludes removed 5 redundant skills from SKILLS and Cursor anysphere extensions from VS_LIBRARY', () => {
+        const skillNames = new Set(SKILLS.map((s) => s.name));
+
+        for (const removed of ['codebase-scout', 'terminal-runner', 'browser-tester', 'api-tester', 'frontend-ui-engineering']) {
+            expect(skillNames.has(removed)).toBe(false);
+        }
+
+        expect(VS_LIBRARY.extensions.some((ext) => ext.startsWith('anysphere.'))).toBe(false);
     });
 });

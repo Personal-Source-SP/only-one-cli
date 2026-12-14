@@ -127,7 +127,6 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 | **`ponytail`** | Before each file-level design or unified diff | Select first sufficient solution rung and record reuse/new-code evidence beside each file. |
 | **`api-and-interface-design`** | Designing or modifying REST/GraphQL APIs, DTOs, or module boundaries | Enforce Contract-first design, Hyrum's Law (hide internal details), error semantics, and boundary validation in Section 2. |
 | **`c4-diagrams`** | Multi-module file changes (>= 2 modules), complex call chains, or async workflows | Produce mandatory Mermaid or ASCII C4 Component or Sequence diagrams at the top of Section 2. |
-| **`frontend-ui-engineering`** | Building or modifying user-facing frontend components | Design component architecture, state management, 5-state matrix, and accessibility in Section 2 task blocks. |
 | **`source-driven-development`** | Introducing new library APIs or framework methods | Ground all code signatures in verified official documentation in Section 2 to prevent API hallucination. |
 | **`karpathy-ste100-discipline`** | Writing Section 2 task blocks and diff boundaries | Enforce surgical changes, simplicity first, and 80% ASD-STE100 tri-part action verification (<= 20 words for instructions, <= 25 words for context, active voice). |
 | **`test-driven-development`** | Section 3.1 & Section 4 file task blocks | Enforce Test-First ordering (Track QA before Track Dev) and Red-Green-Refactor discipline. |

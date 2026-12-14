@@ -116,11 +116,17 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     }
 
     // Target IDE resolution
-    const targetEditorId = options.targetEditorId || 'vscode';
-    const targetsToCheck =
-        targetEditorId === 'all' ? getAllowedVsSettingsTargets() : getAllowedVsSettingsTargets().filter((t) => t.id === targetEditorId);
+    const rawTarget = options.targetEditorId || 'antigravity,claude';
+    const selectedEditorIds = rawTarget
+        .split(',')
+        .map((id) => id.trim().toLowerCase())
+        .filter(Boolean);
+    const checkAllEditors = selectedEditorIds.includes('all');
+    const selectedSet = new Set(selectedEditorIds);
 
-    const effectiveTargets = targetsToCheck.length ? targetsToCheck : [getAllowedVsSettingsTargets()[0]];
+    const effectiveTargets = checkAllEditors
+        ? getAllowedVsSettingsTargets()
+        : getAllowedVsSettingsTargets().filter((t) => selectedSet.has(t.id.toLowerCase()));
 
     for (const target of effectiveTargets) {
         const editorDescriptor = target.vs || findVsEditor(target.id as any);
@@ -185,7 +191,10 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
 
     // 4. Các MCP: Check using target IDE adapter global config + local mcp.json fallback
     let configuredMcps: string[] = [];
-    const mcpAdapter = findMcpIdeAdapter(targetEditorId);
+    const primaryMcpTarget = checkAllEditors
+        ? 'antigravity'
+        : selectedEditorIds.find((id) => Boolean(findMcpIdeAdapter(id))) || 'antigravity';
+    const mcpAdapter = findMcpIdeAdapter(primaryMcpTarget);
     let mcpServersObj: Record<string, unknown> = {};
 
     if (mcpAdapter) {
@@ -228,9 +237,11 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     // 5. Skills: Check against SKILLS manifest (local workspace or global IDE config)
     const skillLocations = [
         { label: '.agents/skills', dir: join(cwd, '.agents', 'skills') },
-        { label: '~/.gemini/config/skills', dir: join(home, '.gemini', 'config', 'skills') },
-        { label: '~/.claude/skills', dir: join(home, '.claude', 'skills') },
-        { label: '~/.cursor/skills', dir: join(home, '.cursor', 'skills') },
+        ...(checkAllEditors || selectedSet.has('antigravity')
+            ? [{ label: '~/.gemini/config/skills', dir: join(home, '.gemini', 'config', 'skills') }]
+            : []),
+        ...(checkAllEditors || selectedSet.has('claude') ? [{ label: '~/.claude/skills', dir: join(home, '.claude', 'skills') }] : []),
+        ...(checkAllEditors || selectedSet.has('cursor') ? [{ label: '~/.cursor/skills', dir: join(home, '.cursor', 'skills') }] : []),
     ];
 
     for (const skill of SKILLS) {
@@ -271,9 +282,11 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
 
     const ruleLocations = [
         { label: '.agents/rules', dir: join(cwd, '.agents', 'rules') },
-        { label: '~/.gemini/config/rules', dir: join(home, '.gemini', 'config', 'rules') },
-        { label: '~/.claude/rules', dir: join(home, '.claude', 'rules') },
-        { label: '~/.cursor/rules', dir: join(home, '.cursor', 'rules') },
+        ...(checkAllEditors || selectedSet.has('antigravity')
+            ? [{ label: '~/.gemini/config/rules', dir: join(home, '.gemini', 'config', 'rules') }]
+            : []),
+        ...(checkAllEditors || selectedSet.has('claude') ? [{ label: '~/.claude/rules', dir: join(home, '.claude', 'rules') }] : []),
+        ...(checkAllEditors || selectedSet.has('cursor') ? [{ label: '~/.cursor/rules', dir: join(home, '.cursor', 'rules') }] : []),
     ];
 
     for (const ruleManifest of RULES) {

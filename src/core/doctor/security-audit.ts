@@ -156,11 +156,14 @@ export async function runHooksHealthChecks(cwd: string): Promise<CheckResult[]> 
     return results;
 }
 
-export async function runSubagentsHealthChecks(cwd: string): Promise<CheckResult[]> {
+export async function runSubagentsHealthChecks(cwd: string, homeDir: string = homedir()): Promise<CheckResult[]> {
     const dirs = [
+        join(cwd, '.agents', 'agents'),
         join(cwd, '.agents', 'subagents'),
-        join(homedir(), '.gemini', 'config', 'subagents'),
-        join(homedir(), '.claude', 'agents'),
+        join(homeDir, '.gemini', 'config', 'agents'),
+        join(homeDir, '.gemini', 'config', 'subagents'),
+        join(homeDir, '.claude', 'agents'),
+        join(homeDir, '.cursor', 'agents'),
     ];
     const missing = SUBAGENTS.filter((s) => !dirs.some((d) => existsSync(join(d, s.sourceFile))));
 
