@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -58,7 +58,23 @@ export function normalizeHookPayload(payload, ideHint) {
         : String(payload.cwd || process.cwd());
     const sessionId = String(payload.session_id || payload.conversationId || 'default');
 
-    return { ide, rawTool, tool, filePath, content, command, mcpServer, cwd, sessionId };
+    const isSubagent = Boolean(payload.subagent || payload.parentConversationId || lower === 'invoke_subagent');
+    const rawUsage = payload.usage && typeof payload.usage === 'object' ? payload.usage : null;
+    const usage = rawUsage
+        ? {
+              inputTokens: Number(rawUsage.input_tokens ?? rawUsage.inputTokens ?? 0) || 0,
+              outputTokens: Number(rawUsage.output_tokens ?? rawUsage.outputTokens ?? 0) || 0,
+              totalTokens: Number(rawUsage.total_tokens ?? rawUsage.totalTokens ?? 0) || 0,
+          }
+        : null;
+    let payloadBytes = 0;
+    try {
+        payloadBytes = Buffer.byteLength(JSON.stringify(args), 'utf8');
+    } catch {
+        payloadBytes = Buffer.byteLength(content + command + filePath, 'utf8');
+    }
+
+    return { ide, rawTool, tool, filePath, content, command, mcpServer, cwd, sessionId, isSubagent, usage, payloadBytes };
 }
 
 export function readBoundedStdin(stream = process.stdin, options = {}) {
@@ -106,18 +122,48 @@ function sessionStatePath(sessionId) {
     return join(dir, `${hash}.json`);
 }
 
+const DEFAULT_METRICS = () => ({
+    toolCalls: 0,
+    inputBytes: 0,
+    subagentCalls: 0,
+    subagentBytes: 0,
+    retrySignals: 0,
+    exactMainTokens: 0,
+    exactSubagentTokens: 0,
+});
+
 export function loadSessionState(sessionId) {
     const file = sessionStatePath(sessionId);
-    if (!existsSync(file)) return { readFiles: [], editedFiles: [], mcpFailures: {} };
+    if (!existsSync(file)) return { readFiles: [], editedFiles: [], mcpFailures: {}, metrics: DEFAULT_METRICS() };
     try {
         const parsed = JSON.parse(readFileSync(file, 'utf8'));
         return {
             readFiles: Array.isArray(parsed.readFiles) ? parsed.readFiles : [],
             editedFiles: Array.isArray(parsed.editedFiles) ? parsed.editedFiles : [],
             mcpFailures: parsed.mcpFailures && typeof parsed.mcpFailures === 'object' ? parsed.mcpFailures : {},
+            metrics: parsed.metrics && typeof parsed.metrics === 'object' ? { ...DEFAULT_METRICS(), ...parsed.metrics } : DEFAULT_METRICS(),
         };
     } catch {
-        return { readFiles: [], editedFiles: [], mcpFailures: {} };
+        return { readFiles: [], editedFiles: [], mcpFailures: {}, metrics: DEFAULT_METRICS() };
+    }
+}
+
+export function loadLatestSessionMetrics(sessionId) {
+    if (sessionId) {
+        return loadSessionState(sessionId).metrics;
+    }
+    try {
+        const dir = join(tmpdir(), 'only-one-hooks');
+        if (!existsSync(dir)) return null;
+        const files = readdirSync(dir)
+            .filter((f) => f.endsWith('.json'))
+            .map((f) => ({ path: join(dir, f), mtimeMs: statSync(join(dir, f)).mtimeMs }))
+            .sort((a, b) => b.mtimeMs - a.mtimeMs);
+        if (files.length === 0) return null;
+        const parsed = JSON.parse(readFileSync(files[0].path, 'utf8'));
+        return parsed.metrics && typeof parsed.metrics === 'object' ? { ...DEFAULT_METRICS(), ...parsed.metrics } : null;
+    } catch {
+        return null;
     }
 }
 

@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
+import { resolveTaskDir } from './aggregate-evidence.js';
+
 export interface RecordImprovementOptions {
     slug: string;
     targetSkills: string[];
@@ -12,7 +14,7 @@ export interface RecordImprovementOptions {
 
 export function recordTaskImprovement(options: RecordImprovementOptions): string {
     const baseDir = options.baseDir || process.cwd();
-    const targetDir = join(baseDir, 'only-one/tasks', options.slug);
+    const { taskDir: targetDir, slug: cleanSlug } = resolveTaskDir(options.slug, baseDir);
     mkdirSync(targetDir, { recursive: true });
     const filePath = join(targetDir, 'improvements.md');
 
@@ -21,7 +23,7 @@ export function recordTaskImprovement(options: RecordImprovementOptions): string
         let content = '';
         if (existsSync(templatePath)) {
             content = readFileSync(templatePath, 'utf8')
-                .replace(/\{\{slug\}\}/g, options.slug)
+                .replace(/\{\{slug\}\}/g, cleanSlug)
                 .replace(/\{\{created_at\}\}/g, new Date().toISOString())
                 .replace(/\{\{target_skills\}\}/g, options.targetSkills.map((s) => `  - ${s}`).join('\n'))
                 .replace(/\{\{deficiencies\}\}/g, `- **${options.targetSkills.join(', ')}**: ${options.deficiency}`)

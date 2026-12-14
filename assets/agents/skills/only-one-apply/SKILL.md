@@ -36,6 +36,10 @@ This skill executes an approved plan, debug document, or review finding set with
   npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>
   ```
 - **`scripts/aggregate-evidence.ts`**: Tổng hợp bằng chứng kiểm thử và xuất `evidence.md`.
+- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, đo token Hybrid, sinh `evidence.md`, ghi có điều kiện `improvements.md`, cập nhật `plan.md` giữ nguyên EOL).
+  ```bash
+  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>]
+  ```
 
 ## Role
 
@@ -190,11 +194,11 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 
 1. **Test-First Application**:
    - Đối với các task code có test đi kèm: luôn áp dụng task block test trước, sau đó áp dụng task block code logic.
-   - Chuẩn hóa line endings sang LF trước khi sửa file trên Windows.
-   - Đánh dấu trạng thái task đang xử lý là `Status: [/]`.
+   - Giữ nguyên line endings gốc (CRLF/LF) trên mọi tệp và gom các sửa đổi cùng tệp vào một lượt ghi.
+   - Theo dõi tiến độ qua checklist chat; không sửa lặt vặt `plan.md` sau từng tệp để tránh IDE conflict.
 2. **Execute Section 3 Test Command**:
    - Chạy lệnh kiểm thử tương ứng được chỉ định trong Section 3 cho module/file đang thực thi.
-   - Nếu test **PASS (Green)**: Đánh dấu `Status: [x]` cho cả task test và task code, chuyển sang task block tiếp theo.
+   - Nếu test **PASS (Green)**: Ghi nhận hoàn tất trong bộ nhớ phiên và chuyển sang task block tiếp theo.
 3. **Self-Healing Red Loop (Tối đa 3 lần thử)**:
    - Nếu test **FAIL (Red)**:
      - Dừng lại, đọc thông báo lỗi từ test runner (stack trace, assertion failure).
@@ -214,7 +218,7 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 2. **Wave Gatekeeper & Red Feedback Loop**:
    - Ở cuối mỗi Wave, QA Subagent mở terminal chạy test matrix nghiệm thu.
    - Nếu test fail: trích xuất log lỗi tinh gọn chuyển cho Coder Subagent sửa mã nguồn (tối đa 3 lần thử lại).
-3. **Single-Writer Contract**: Chỉ Orchestrator được đánh dấu `[x]` vào `plan.md` sau khi Wave Gatekeeper phê duyệt.
+3. **Single-Writer Contract**: Cấm Subagent sửa `plan.md`, `debug.md`, hoặc tệp ngoài danh sách riêng; chỉ `close-out.ts` cập nhật `plan.md` cuối phiên.
 
 ---
 
@@ -230,20 +234,10 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    - Đọc Section 3.2 của `plan.md`: BẮT BUỘC thực thi các lệnh chạy thử thật (CLI commands, Web flows, hoặc API curl probes) trên terminal.
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
 
-2b. **Post-Apply Scope Alignment Gate**:
-   - Chạy `npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>`.
-   - Nếu phát hiện `unexpectedFiles` (scope drift), báo cáo ngay cho PM trước khi xuất `evidence.md`.
-
-3. **Thu thập Bằng chứng & Xuất bản Báo cáo `evidence.md`**:
-   - Kích hoạt `aggregate-evidence.ts` để sinh báo cáo `only-one/tasks/<slug>/evidence.md`.
-   - **Quy tắc Thư mục `evidence/`**: CHỈ khởi tạo thư mục `evidence/` NẾU có tệp hình ảnh (ảnh chụp màn hình `.png`). Nếu không có ảnh, TUYỆT ĐỐI KHÔNG tạo thư mục `evidence/` trên đĩa. Toàn bộ log lệnh và payload được nhúng trực tiếp vào `evidence.md`.
-   - **Trung tâm Nghiệm thu Concept**: Báo cáo `evidence.md` tự động xuất bản Mục 2 (Concept Traceability & Acceptance Matrix) đối soát từng tiêu chí của Concept, cùng chi tiết danh sách Test Cases (Mục 3) và kết quả Chạy thử Runtime (Mục 4).
-   - Đính kèm liên kết `[evidence.md](file:///...)` vào Section 3 của `plan.md`.
-   - Update document frontmatter:
-   ```yaml
-   status: done   # review.md only when no executable OPEN/SELECTED/IN_PROGRESS/FAILED findings remain; debug.md uses fixed
-   completed_at: <YYYY-MM-DD>
-   ```
+3. **Atomic Close-Out Gate (Fail-Closed)**:
+   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và ghi một lượt `plan.md` sang `status: done`.
+   - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md`.
+   - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.
 ### Step 5b — Rebase-First Guard & Cổng Bàn Giao (Worktree Mode)
 
 1. Nếu thực thi trong **Worktree Mode**:
@@ -271,6 +265,7 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 # 🏁 Hoàn tất: `<slug>` (`status: done` / `fixed`)
 
 - **Trạng thái**: `DONE` ✅ (X files changed, Y tests passed)
+- **Token**: `~Z tokens` (`exact` hoặc `~est` — Main: `M`, Subagents: `S`)
 - **Điểm mấu chốt**: <1-2 câu tóm tắt giá trị kỹ thuật đã hoàn thành>
 
 <details>
@@ -307,10 +302,10 @@ Bạn có gặp khó khăn hay điểm ma sát nào cần ghi nhận để cải
 
 ## Guardrails
 
-- **🛑 Strict Task Document Invariant (Zero walkthrough.md Creation)**: Each task folder must contain ONLY `concept.md`, `plan.md` (or `debug.md`), and optional `improvements.md`. Never generate a separate `walkthrough.md` file on disk. Present walkthrough results directly in the conversation response.
+- **🛑 Strict Task Document Invariant**: Each task folder contains only `concept.md`, `plan.md` (or `debug.md`), `evidence.md`, and optional `improvements.md` when friction occurs. Never create `walkthrough.md`.
 - **🛑 Strict Tech Skill & Rule Adherence**: Applied code must strictly adhere to active language/tech skills and repository rules. Agent MUST NOT write arbitrary code based on personal assumptions.
 - **Enforce Reuse-First Verification**: Always inspect target file imports and utilize project shared utilities; never duplicate existing code.
-- **Normalize Line Endings**: Convert target file line endings to LF before applying edits when running on Windows.
+- **Preserve Original Line Endings**: Keep original CRLF/LF on every file and batch edits per file to prevent IDE file conflicts.
 - **Verify Code Formatting**: Run repository format check before completing verification to prevent build and CI failures.
 - Prioritize parsing ordered Section 2 file task blocks identically for `plan.md` and `debug.md`.
 - Execute `Fast Test Command` per file before proceeding to the next.

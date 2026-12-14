@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
 export interface PlannedTestCase {
     id: string;
@@ -29,6 +29,15 @@ export interface ConceptCriterion {
     status: 'PASS' | 'FAIL';
 }
 
+export interface TokenUsageSummary {
+    source: 'exact' | 'estimated';
+    totalTokens: number;
+    mainAgentTokens: number;
+    subagentTokens: number;
+    toolCalls?: number;
+    note?: string;
+}
+
 export interface EvidenceReportData {
     taskSlug: string;
     title: string;
@@ -44,6 +53,51 @@ export interface EvidenceReportData {
     plannedTestCases?: PlannedTestCase[];
     runtimeSanityChecks?: RuntimeSanityCheck[];
     imageArtifacts?: ImageArtifact[];
+    tokenUsage?: TokenUsageSummary;
+}
+
+export interface ResolvedTaskDir {
+    taskDir: string;
+    folderName: string;
+    slug: string;
+}
+
+const TIMESTAMP_PREFIX_RE = /^\d{12}-/;
+
+export function resolveTaskDir(taskRef: string, baseDir = process.cwd()): ResolvedTaskDir {
+    const cleaned = taskRef.trim().replace(/[\\/]+$/, '');
+    const candidatePath = resolve(baseDir, cleaned);
+    if (existsSync(candidatePath)) {
+        const isFile = statSync(candidatePath).isFile();
+        const taskDir = isFile ? dirname(candidatePath) : candidatePath;
+        const folderName = basename(taskDir);
+        return { taskDir, folderName, slug: folderName.replace(TIMESTAMP_PREFIX_RE, '') };
+    }
+
+    const tasksRoot = join(baseDir, 'only-one/tasks');
+    const directDir = join(tasksRoot, cleaned);
+    if (existsSync(directDir) && statSync(directDir).isDirectory()) {
+        return { taskDir: directDir, folderName: cleaned, slug: cleaned.replace(TIMESTAMP_PREFIX_RE, '') };
+    }
+
+    if (existsSync(tasksRoot)) {
+        const cleanSlug = cleaned.replace(TIMESTAMP_PREFIX_RE, '');
+        const matches = readdirSync(tasksRoot)
+            .filter((entry) => {
+                const full = join(tasksRoot, entry);
+                return statSync(full).isDirectory() && (entry === cleanSlug || entry.endsWith(`-${cleanSlug}`));
+            })
+            .sort();
+        if (matches.length > 0) {
+            const matched = matches[matches.length - 1];
+            return { taskDir: join(tasksRoot, matched), folderName: matched, slug: matched.replace(TIMESTAMP_PREFIX_RE, '') };
+        }
+    }
+
+    const normalizedRef = /\.(md)$/i.test(cleaned) ? dirname(cleaned) : cleaned;
+    const fallbackName = basename(normalizedRef);
+    const fallbackSlug = fallbackName.replace(TIMESTAMP_PREFIX_RE, '');
+    return { taskDir: join(tasksRoot, fallbackName), folderName: fallbackName, slug: fallbackSlug };
 }
 
 export function extractPlannedTestsFromPlan(planPath: string): PlannedTestCase[] {
@@ -66,7 +120,7 @@ export function extractPlannedTestsFromPlan(planPath: string): PlannedTestCase[]
 }
 
 export function ensureEvidenceDirs(taskSlug: string, hasImages = false, baseDir = process.cwd()) {
-    const taskDir = join(baseDir, 'only-one/tasks', taskSlug);
+    const { taskDir } = resolveTaskDir(taskSlug, baseDir);
     const evidenceDir = join(taskDir, 'evidence');
 
     if (hasImages) {
@@ -120,6 +174,16 @@ ${data.imageArtifacts.map((img) => `| ${img.name} | ${img.status} | [Xem ảnh](
 `
         : '';
 
+    const tokenLine = data.tokenUsage
+        ? (() => {
+              const tu = data.tokenUsage;
+              const prefix = tu.source === 'estimated' ? '~' : '';
+              const tag = tu.source === 'exact' ? 'exact' : '~est';
+              const callsPart = typeof tu.toolCalls === 'number' ? `, ${tu.toolCalls} tool calls` : '';
+              return `\n- **Token Usage**: \`${prefix}${tu.totalTokens.toLocaleString('en-US')} tokens (${tag})\` — Main: \`${tu.mainAgentTokens.toLocaleString('en-US')}\`, Subagents: \`${tu.subagentTokens.toLocaleString('en-US')}\`${callsPart}`;
+          })()
+        : '';
+
     return `---
 task_slug: ${data.taskSlug}
 status: verified
@@ -131,7 +195,7 @@ verified_at: ${now}
 ## 1. Executive Summary
 - **Overall Status**: ${data.testSuite.status === 'PASS' ? '✅ ALL VERIFIED' : '❌ VERIFICATION FAILED'}
 - **Test Suite**: \`${data.testSuite.command}\` (${data.testSuite.passed}/${data.testSuite.total} passed in ${data.testSuite.duration})
-- **Verified At**: ${now}
+- **Verified At**: ${now}${tokenLine}
 ${conceptSection}
 ## ${testSectionNum}. Test Execution Details (Theo Kế hoạch Plan)
 ${plannedTestRows
@@ -154,7 +218,9 @@ ${imageSection}
 export function saveEvidenceDoc(data: EvidenceReportData, baseDir = process.cwd()): string {
     const hasImages = (data.imageArtifacts && data.imageArtifacts.length > 0) || false;
     ensureEvidenceDirs(data.taskSlug, hasImages, baseDir);
-    const docPath = join(baseDir, 'only-one/tasks', data.taskSlug, 'evidence.md');
+    const { taskDir } = resolveTaskDir(data.taskSlug, baseDir);
+    mkdirSync(taskDir, { recursive: true });
+    const docPath = join(taskDir, 'evidence.md');
     writeFileSync(docPath, generateEvidenceReport(data), 'utf8');
     const normalizedPath = resolve(docPath).replace(/\\/g, '/');
     return `file:///${normalizedPath.replace(/^\//, '')}`;

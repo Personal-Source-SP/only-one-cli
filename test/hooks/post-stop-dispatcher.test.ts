@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -46,5 +46,29 @@ describe('PostToolUse, Failure & Batch Stop Dispatcher (4 Hooks)', () => {
         expect(res.warnings.some((w: string) => w.includes('service.ts'))).toBe(true);
         expect(res.warnings.some((w: string) => w.includes('service.test.ts'))).toBe(false);
         expect(res.nextState.editedFiles).toEqual([]);
+    });
+
+    it('tích lũy metrics toolCalls, bytes, subagentCalls và retrySignals trong phiên', () => {
+        let state: Record<string, any> = { readFiles: [], editedFiles: [], mcpFailures: {} };
+        state = handlePostToolUse(
+            normalizeHookPayload({ tool_name: 'Edit', tool_input: { file_path: 'src/a.ts', new_string: 'const x = 1;' } }),
+            state,
+        );
+        state = handlePostToolUse(normalizeHookPayload({ tool_name: 'invoke_subagent', tool_input: { Prompt: 'run tests now' } }), state);
+        state = handlePostToolUseFailure(normalizeHookPayload({ tool_name: 'Bash', tool_input: { command: 'npm test' } }), state);
+
+        expect(state.metrics.toolCalls).toBe(2);
+        expect(state.metrics.subagentCalls).toBe(1);
+        expect(state.metrics.inputBytes).toBeGreaterThan(0);
+        expect(state.metrics.retrySignals).toBe(1);
+    });
+
+    it('không tự ý ghi đè tệp trên đĩa khi chạy evaluateStopBatch (chế độ chỉ kiểm tra)', () => {
+        const rawContent = 'export const a=1\n';
+        const targetFile = join(tempDir, 'unformatted.ts');
+        writeFileSync(targetFile, rawContent, 'utf8');
+
+        evaluateStopBatch({ readFiles: [], editedFiles: [targetFile], mcpFailures: {} }, { cwd: tempDir, env: {} });
+        expect(readFileSync(targetFile, 'utf8')).toBe(rawContent);
     });
 });

@@ -1,0 +1,381 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+// @ts-expect-error -- pure ESM .mjs hook library has no .d.ts declaration file
+import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
+import {
+    ConceptCriterion,
+    extractPlannedTestsFromPlan,
+    ImageArtifact,
+    resolveTaskDir,
+    RuntimeSanityCheck,
+    saveEvidenceDoc,
+    TokenUsageSummary,
+} from './aggregate-evidence.js';
+import { checkScopeAlignment } from './check-scope-alignment.js';
+import { recordTaskImprovement } from './record-improvement.js';
+
+export interface HookSessionMetrics {
+    toolCalls?: number;
+    inputBytes?: number;
+    subagentCalls?: number;
+    subagentBytes?: number;
+    retrySignals?: number;
+    exactMainTokens?: number;
+    exactSubagentTokens?: number;
+}
+
+export interface CollectTokenOptions {
+    transcriptPath?: string;
+    sessionId?: string;
+    hookMetrics?: HookSessionMetrics | null;
+}
+
+export interface FrictionPayload {
+    skill: string;
+    deficiency: string;
+    cause: string;
+    suggestion?: string;
+}
+
+export interface CloseOutOptions {
+    taskRef: string;
+    baseDir?: string;
+    title?: string;
+    testSuite: {
+        command: string;
+        status: 'PASS' | 'FAIL';
+        passed: number;
+        failed: number;
+        total: number;
+        duration: string;
+    };
+    conceptCriteria?: ConceptCriterion[];
+    runtimeSanityChecks?: RuntimeSanityCheck[];
+    imageArtifacts?: ImageArtifact[];
+    retries?: number;
+    friction?: FrictionPayload;
+    transcriptPath?: string;
+    sessionId?: string;
+    actualChangedFiles?: string[];
+    skipScopeCheck?: boolean;
+    dryRun?: boolean;
+}
+
+export interface CloseOutResult {
+    ok: boolean;
+    error?: string;
+    resolvedTaskDir: string;
+    folderName: string;
+    slug: string;
+    evidencePath?: string;
+    evidenceLink?: string;
+    improvementsPath: string | null;
+    wouldCreateImprovements: boolean;
+    tokenUsage: TokenUsageSummary;
+    planUpdated: boolean;
+}
+
+function extractNumericUsageFromJsonl(transcriptPath: string): TokenUsageSummary | null {
+    if (!existsSync(transcriptPath)) return null;
+    try {
+        const lines = readFileSync(transcriptPath, 'utf8').split(/\r?\n/).filter(Boolean);
+        let mainTokens = 0;
+        let subagentTokens = 0;
+        let found = false;
+
+        for (const line of lines) {
+            let record: Record<string, any>;
+            try {
+                record = JSON.parse(line);
+            } catch {
+                continue;
+            }
+            const usage = record.usage || record.tokenUsage || record.metadata?.usage;
+            if (!usage || typeof usage !== 'object') continue;
+            const input = Number(usage.input_tokens ?? usage.inputTokens ?? 0) || 0;
+            const output = Number(usage.output_tokens ?? usage.outputTokens ?? 0) || 0;
+            const cache = Number(usage.cache_read_input_tokens ?? usage.cacheReadInputTokens ?? 0) || 0;
+            const total = Number(usage.total_tokens ?? usage.totalTokens ?? 0) || input + output + cache;
+            if (total <= 0) continue;
+
+            found = true;
+            if (record.subagent || record.parentConversationId || record.role === 'subagent') {
+                subagentTokens += total;
+            } else {
+                mainTokens += total;
+            }
+        }
+
+        if (!found) return null;
+        return {
+            source: 'exact',
+            totalTokens: mainTokens + subagentTokens,
+            mainAgentTokens: mainTokens,
+            subagentTokens,
+        };
+    } catch {
+        return null;
+    }
+}
+
+export function collectHybridTokenUsage(options: CollectTokenOptions = {}): TokenUsageSummary {
+    if (options.transcriptPath) {
+        const exact = extractNumericUsageFromJsonl(options.transcriptPath);
+        if (exact) return exact;
+    }
+
+    const metrics = options.hookMetrics !== undefined ? options.hookMetrics : loadLatestSessionMetrics(options.sessionId);
+    if (metrics) {
+        const exactMain = Number(metrics.exactMainTokens || 0);
+        const exactSub = Number(metrics.exactSubagentTokens || 0);
+        if (exactMain + exactSub > 0) {
+            return {
+                source: 'exact',
+                totalTokens: exactMain + exactSub,
+                mainAgentTokens: exactMain,
+                subagentTokens: exactSub,
+                toolCalls: Number(metrics.toolCalls || 0),
+            };
+        }
+
+        const totalBytes = Number(metrics.inputBytes || 0);
+        const subBytes = Number(metrics.subagentBytes || 0);
+        const mainBytes = Math.max(0, totalBytes - subBytes);
+        const toolCalls = Number(metrics.toolCalls || 0);
+        const subCalls = Number(metrics.subagentCalls || 0);
+        const mainCalls = Math.max(0, toolCalls - subCalls);
+
+        const mainTokens = Math.ceil(mainBytes / 4) + mainCalls * 180;
+        const subagentTokens = Math.ceil(subBytes / 4) + subCalls * 180;
+        return {
+            source: 'estimated',
+            totalTokens: mainTokens + subagentTokens,
+            mainAgentTokens: mainTokens,
+            subagentTokens,
+            toolCalls,
+            note: 'Estimated from hook session bytes and tool calls (~est)',
+        };
+    }
+
+    return {
+        source: 'estimated',
+        totalTokens: 0,
+        mainAgentTokens: 0,
+        subagentTokens: 0,
+        note: 'No exact transcript usage or hook session metrics available',
+    };
+}
+
+export function updatePlanDocumentAtomically(
+    planPath: string,
+    options: { evidenceLink: string; completedAt?: string; finalStatus?: 'done' | 'fixed' },
+): void {
+    const raw = readFileSync(planPath, 'utf8');
+    const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+    const normalized = raw.replace(/\r\n/g, '\n');
+    const completedAt = options.completedAt || new Date().toISOString().slice(0, 10);
+    const finalStatus = options.finalStatus || (planPath.endsWith('debug.md') ? 'fixed' : 'done');
+
+    let updated = normalized
+        .replace(/^status:\s*(planned|planning|in-progress|open)\s*$/m, `status: ${finalStatus}`)
+        .replace(/^completed_at:\s*.*$/m, `completed_at: ${completedAt}`)
+        .replace(/^(- \*\*Status\*\*:\s*`)\[[\s/]\]`$/gm, '$1[x]`');
+
+    const linkLine = `- **Verification Evidence**: [evidence.md](${options.evidenceLink})`;
+    if (!updated.includes('[evidence.md](')) {
+        if (/^## Section 3\./m.test(updated)) {
+            updated = updated.replace(/(^## Section 3\.[^\n]*\n)/m, `$1\n${linkLine}\n`);
+        } else {
+            updated = `${updated.trimEnd()}\n\n${linkLine}\n`;
+        }
+    }
+
+    const finalContent = eol === '\r\n' ? updated.replace(/\n/g, '\r\n') : updated;
+    writeFileSync(planPath, finalContent, 'utf8');
+}
+
+function getGitChangedFiles(cwd: string): string[] {
+    try {
+        const rawDiff = execFileSync('git', ['status', '--porcelain', '-uall'], { cwd, encoding: 'utf8' });
+        return rawDiff
+            .split(/\r?\n/)
+            .map((line) => line.slice(3).trim())
+            .filter(Boolean);
+    } catch {
+        return [];
+    }
+}
+
+export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
+    const baseDir = options.baseDir || process.cwd();
+    const resolved = resolveTaskDir(options.taskRef, baseDir);
+    const planPath = existsSync(join(resolved.taskDir, 'plan.md'))
+        ? join(resolved.taskDir, 'plan.md')
+        : join(resolved.taskDir, 'debug.md');
+
+    const tokenUsage = collectHybridTokenUsage({
+        transcriptPath: options.transcriptPath,
+        sessionId: options.sessionId,
+    });
+    const retries = Number(options.retries || 0);
+    const shouldCreateImprovements = Boolean(options.friction || retries > 0);
+
+    if (!existsSync(planPath)) {
+        return {
+            ok: false,
+            error: `Không tìm thấy plan.md hoặc debug.md trong ${resolved.taskDir}`,
+            resolvedTaskDir: resolved.taskDir,
+            folderName: resolved.folderName,
+            slug: resolved.slug,
+            improvementsPath: null,
+            wouldCreateImprovements: shouldCreateImprovements,
+            tokenUsage,
+            planUpdated: false,
+        };
+    }
+
+    if (!options.skipScopeCheck && !options.dryRun) {
+        const changedFiles = options.actualChangedFiles ?? getGitChangedFiles(baseDir);
+        const scope = checkScopeAlignment(readFileSync(planPath, 'utf8'), changedFiles);
+        if (!scope.aligned) {
+            return {
+                ok: false,
+                error: `Phát hiện lệch phạm vi (scope drift): unexpected=[${scope.unexpectedFiles.join(', ')}], missing=[${scope.missingFiles.join(', ')}]`,
+                resolvedTaskDir: resolved.taskDir,
+                folderName: resolved.folderName,
+                slug: resolved.slug,
+                improvementsPath: null,
+                wouldCreateImprovements: shouldCreateImprovements,
+                tokenUsage,
+                planUpdated: false,
+            };
+        }
+    }
+
+    if (options.dryRun) {
+        return {
+            ok: true,
+            resolvedTaskDir: resolved.taskDir,
+            folderName: resolved.folderName,
+            slug: resolved.slug,
+            improvementsPath: null,
+            wouldCreateImprovements: shouldCreateImprovements,
+            tokenUsage,
+            planUpdated: false,
+        };
+    }
+
+    const plannedTestCases = extractPlannedTestsFromPlan(planPath);
+    const evidenceLink = saveEvidenceDoc(
+        {
+            taskSlug: resolved.folderName,
+            title: options.title || resolved.slug,
+            testSuite: options.testSuite,
+            conceptCriteria: options.conceptCriteria,
+            plannedTestCases,
+            runtimeSanityChecks: options.runtimeSanityChecks,
+            imageArtifacts: options.imageArtifacts,
+            tokenUsage,
+        },
+        baseDir,
+    );
+
+    const evidencePath = join(resolved.taskDir, 'evidence.md');
+    if (!existsSync(evidencePath)) {
+        return {
+            ok: false,
+            error: 'Fail-Closed Gate: Không thể xác nhận evidence.md trên đĩa.',
+            resolvedTaskDir: resolved.taskDir,
+            folderName: resolved.folderName,
+            slug: resolved.slug,
+            improvementsPath: null,
+            wouldCreateImprovements: shouldCreateImprovements,
+            tokenUsage,
+            planUpdated: false,
+        };
+    }
+
+    let improvementsPath: string | null = null;
+    if (shouldCreateImprovements) {
+        const friction = options.friction || {
+            skill: 'only-one-apply',
+            deficiency: `Task required ${retries} retry iteration(s) during execution.`,
+            cause: 'Automated Red Feedback Loop detected test/runtime failure before passing.',
+        };
+        improvementsPath = recordTaskImprovement({
+            slug: resolved.folderName,
+            targetSkills: [friction.skill],
+            deficiency: friction.deficiency,
+            cause: friction.cause,
+            suggestion: friction.suggestion,
+            baseDir,
+        });
+    }
+
+    updatePlanDocumentAtomically(planPath, { evidenceLink });
+
+    return {
+        ok: true,
+        resolvedTaskDir: resolved.taskDir,
+        folderName: resolved.folderName,
+        slug: resolved.slug,
+        evidencePath,
+        evidenceLink,
+        improvementsPath,
+        wouldCreateImprovements: shouldCreateImprovements,
+        tokenUsage,
+        planUpdated: true,
+    };
+}
+
+function parseArg(args: string[], flag: string): string | undefined {
+    const idx = args.indexOf(flag);
+    return idx !== -1 && idx + 1 < args.length ? args[idx + 1] : undefined;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || '')) {
+    const args = process.argv.slice(2);
+    const taskRef = args[0];
+    if (!taskRef || taskRef.startsWith('--')) {
+        console.error(
+            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--friction "skill|deficiency|cause"] [--transcript <path>] [--dry-run]',
+        );
+        process.exit(1);
+    }
+
+    const passed = Number(parseArg(args, '--passed') ?? 0);
+    const total = Number(parseArg(args, '--total') ?? passed);
+    const failed = Math.max(0, total - passed);
+    const frictionRaw = parseArg(args, '--friction');
+    let friction: FrictionPayload | undefined;
+    if (frictionRaw) {
+        const [skill, deficiency, cause, suggestion] = frictionRaw.split('|');
+        if (skill && deficiency && cause) {
+            friction = { skill: skill.trim(), deficiency: deficiency.trim(), cause: cause.trim(), suggestion: suggestion?.trim() };
+        }
+    }
+
+    const result = runCloseOutGate({
+        taskRef,
+        title: parseArg(args, '--title'),
+        testSuite: {
+            command: parseArg(args, '--test-cmd') || 'npm test',
+            status: failed === 0 ? 'PASS' : 'FAIL',
+            passed,
+            failed,
+            total,
+            duration: parseArg(args, '--duration') || '0s',
+        },
+        retries: Number(parseArg(args, '--retries') ?? 0),
+        friction,
+        transcriptPath: parseArg(args, '--transcript'),
+        sessionId: parseArg(args, '--session-id'),
+        skipScopeCheck: args.includes('--skip-scope-check'),
+        dryRun: args.includes('--dry-run'),
+    });
+
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.ok) process.exit(1);
+}

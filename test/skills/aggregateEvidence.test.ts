@@ -1,4 +1,5 @@
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import {
     ensureEvidenceDirs,
     extractPlannedTestsFromPlan,
     generateEvidenceReport,
+    resolveTaskDir,
 } from '../../assets/agents/skills/only-one-apply/scripts/aggregate-evidence';
 
 describe('Aggregate Evidence Module', () => {
@@ -97,5 +99,49 @@ describe('Aggregate Evidence Module', () => {
 
         expect(report).toContain('## 2. Concept Traceability & Acceptance Matrix');
         expect(report).toContain('Tự động kiểm tra CLI');
+    });
+
+    it('should resolve timestamped YYYYMMDDHHmm-<slug> task folder from clean slug or full folder', () => {
+        const tempRoot = mkdtempSync(join(tmpdir(), 'only-one-resolve-task-'));
+
+        try {
+            const tsFolder = '202612141023-demo-feature';
+            mkdirSync(join(tempRoot, 'only-one/tasks', tsFolder), { recursive: true });
+
+            const fromSlug = resolveTaskDir('demo-feature', tempRoot);
+            expect(fromSlug.folderName).toBe(tsFolder);
+            expect(fromSlug.slug).toBe('demo-feature');
+
+            const fromPlanPath = resolveTaskDir(join(tempRoot, 'only-one/tasks', tsFolder, 'plan.md'), tempRoot);
+            expect(fromPlanPath.folderName).toBe(tsFolder);
+        } finally {
+            rmSync(tempRoot, { recursive: true, force: true });
+        }
+    });
+
+    it('should render Token Usage Summary with exact or ~est label in Executive Summary', () => {
+        const report = generateEvidenceReport({
+            taskSlug: testSlug,
+            title: 'Token Metrics Task',
+            testSuite: {
+                command: 'npm test',
+                status: 'PASS',
+                passed: 4,
+                failed: 0,
+                total: 4,
+                duration: '0.5s',
+            },
+            tokenUsage: {
+                source: 'estimated',
+                totalTokens: 12400,
+                mainAgentTokens: 9100,
+                subagentTokens: 3300,
+                toolCalls: 18,
+            },
+        });
+
+        expect(report).toContain('~12,400 tokens (~est)');
+        expect(report).toContain('Main: `9,100`');
+        expect(report).toContain('Subagents: `3,300`');
     });
 });

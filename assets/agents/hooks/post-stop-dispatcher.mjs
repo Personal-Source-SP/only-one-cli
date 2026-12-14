@@ -19,11 +19,34 @@ const JS_TS_REGEX = /\.(ts|tsx|js|jsx|mjs|cjs)$/i;
 
 export function handlePostToolUse(event, state, env = process.env) {
     if (!isHookEnabled('post:session-state-tracker', 'standard', env)) return state;
+    const prevMetrics = state.metrics || {
+        toolCalls: 0,
+        inputBytes: 0,
+        subagentCalls: 0,
+        subagentBytes: 0,
+        retrySignals: 0,
+        exactMainTokens: 0,
+        exactSubagentTokens: 0,
+    };
     const next = {
         readFiles: [...(state.readFiles || [])],
         editedFiles: [...(state.editedFiles || [])],
         mcpFailures: { ...(state.mcpFailures || {}) },
+        metrics: { ...prevMetrics },
     };
+
+    const bytes = Number(event.payloadBytes || 0);
+    next.metrics.toolCalls += 1;
+    next.metrics.inputBytes += bytes;
+    if (event.isSubagent) {
+        next.metrics.subagentCalls += 1;
+        next.metrics.subagentBytes += bytes;
+    }
+    if (event.usage) {
+        const total = event.usage.totalTokens || event.usage.inputTokens + event.usage.outputTokens;
+        if (event.isSubagent) next.metrics.exactSubagentTokens += total;
+        else next.metrics.exactMainTokens += total;
+    }
 
     if ((event.tool === 'Read' || event.tool === 'Search') && event.filePath) {
         const norm = normalizePath(event.filePath);
@@ -42,10 +65,20 @@ export function handlePostToolUse(event, state, env = process.env) {
 
 export function handlePostToolUseFailure(event, state, env = process.env) {
     if (!isHookEnabled('post:mcp-failure-tracker', 'standard', env)) return state;
+    const prevMetrics = state.metrics || {
+        toolCalls: 0,
+        inputBytes: 0,
+        subagentCalls: 0,
+        subagentBytes: 0,
+        retrySignals: 0,
+        exactMainTokens: 0,
+        exactSubagentTokens: 0,
+    };
     const next = {
         readFiles: [...(state.readFiles || [])],
         editedFiles: [...(state.editedFiles || [])],
         mcpFailures: { ...(state.mcpFailures || {}) },
+        metrics: { ...prevMetrics, retrySignals: Number(prevMetrics.retrySignals || 0) + 1 },
     };
     if (event.tool === 'MCP' && event.mcpServer) {
         next.mcpFailures[event.mcpServer] = Number(next.mcpFailures[event.mcpServer] || 0) + 1;
@@ -63,9 +96,12 @@ export function evaluateStopBatch(state, options = {}) {
 
     if (!options.skipExternalTools && jsTsFiles.length > 0 && isHookEnabled('stop:batch-format-typecheck', 'standard', env)) {
         const isWin = process.platform === 'win32';
-        spawnSync(isWin ? 'npx.cmd' : 'npx', ['--no-install', 'prettier', '--write', ...jsTsFiles], {
-            cwd, timeout: 15000, stdio: 'ignore', shell: isWin,
+        const fmt = spawnSync(isWin ? 'npx.cmd' : 'npx', ['--no-install', 'prettier', '--check', ...jsTsFiles], {
+            cwd, timeout: 15000, encoding: 'utf8', shell: isWin,
         });
+        if (fmt.status && fmt.status !== 0) {
+            warnings.push('⚠️ [stop:batch-format-typecheck] Phát hiện tệp chưa đúng chuẩn Prettier (chạy `npm run format` để định dạng).');
+        }
         if (existsSync(resolve(cwd, 'tsconfig.json'))) {
             const tsc = spawnSync(isWin ? 'npx.cmd' : 'npx', ['--no-install', 'tsc', '--noEmit'], {
                 cwd, timeout: 30000, encoding: 'utf8', shell: isWin,
