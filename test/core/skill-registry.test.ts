@@ -52,6 +52,25 @@ describe('skill registry integrity', () => {
         expect(existsSync(join(skillsDir, 'i-have-adhd'))).toBe(false);
     });
 
+    it('registers c4-diagrams and gherkin-authoring from intent-driven-dev/skills without local copies', () => {
+        const migratedSkills = [
+            { name: 'c4-diagrams', skillPath: '.agents/skills/c4-diagrams/SKILL.md' },
+            { name: 'gherkin-authoring', skillPath: '.agents/skills/gherkin-authoring/SKILL.md' },
+        ];
+
+        for (const expected of migratedSkills) {
+            const skill = SKILLS.find(({ name }) => name === expected.name);
+
+            expect(skill).toMatchObject({
+                version: '0.0.2',
+                source: 'intent-driven-dev/skills',
+                sourceType: 'skills.sh',
+                skillPath: expected.skillPath,
+            });
+            expect(existsSync(join(skillsDir, expected.name))).toBe(false);
+        }
+    });
+
     it('requires local SKILL.md with frontmatter name matching each local manifest', () => {
         for (const skill of SKILLS) {
             if (skill.sourceType === 'skills.sh' || skill.sourceType === 'github') {

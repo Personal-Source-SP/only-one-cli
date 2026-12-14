@@ -61,9 +61,9 @@ describe('Global Commands Integration (--global flag)', () => {
         };
 
         const cmd = createSkillCommand(deps as ProgramDeps);
-        await cmd.parseAsync(['node', 'test', tempHome, 'c4-diagrams', '--tool', 'antigravity', '--global']);
+        await cmd.parseAsync(['node', 'test', tempHome, 'sparring-partner', '--tool', 'antigravity', '--global']);
 
-        const skillDest = join(tempHome, '.gemini/config/skills/c4-diagrams/SKILL.md');
+        const skillDest = join(tempHome, '.gemini/config/skills/sparring-partner/SKILL.md');
         expect(existsSync(skillDest)).toBe(true);
         expect(existsSync(join(tempHome, '.gemini/config/skills.json'))).toBe(false);
         expect(existsSync(join(tempHome, '.agents'))).toBe(false);
@@ -72,7 +72,7 @@ describe('Global Commands Integration (--global flag)', () => {
         expect(existsSync(lockPath)).toBe(true);
 
         const lock = await readInstalledLockfile(tempHome, true);
-        expect(lock.installed.skills?.['c4-diagrams']).toBeDefined();
+        expect(lock.installed.skills?.['sparring-partner']).toBeDefined();
 
         // Must never touch gitignore in homedir
         expect(existsSync(join(tempHome, '.gitignore'))).toBe(false);
@@ -145,9 +145,9 @@ describe('Global Commands Integration (--global flag)', () => {
         };
 
         const cmd = createSkillCommand(deps as ProgramDeps);
-        await cmd.parseAsync(['node', 'test', tempHome, 'c4-diagrams', '--tool', 'cursor', '--global']);
+        await cmd.parseAsync(['node', 'test', tempHome, 'sparring-partner', '--tool', 'cursor', '--global']);
 
-        const skillDest = join(tempHome, '.cursor/skills/c4-diagrams/SKILL.md');
+        const skillDest = join(tempHome, '.cursor/skills/sparring-partner/SKILL.md');
         expect(existsSync(skillDest)).toBe(true);
         expect(existsSync(join(tempHome, '.gitignore'))).toBe(false);
     });

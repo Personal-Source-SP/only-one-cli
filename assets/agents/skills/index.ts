@@ -146,15 +146,19 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'c4-diagrams',
-        version: '0.0.1',
+        version: '0.0.2',
         description: 'Architecture diagrams in C4/Mermaid.',
-        sourceType: 'local',
+        source: 'intent-driven-dev/skills',
+        sourceType: 'skills.sh',
+        skillPath: '.agents/skills/c4-diagrams/SKILL.md',
     },
     {
         name: 'gherkin-authoring',
-        version: '0.0.1',
+        version: '0.0.2',
         description: 'Draft BDD Gherkin acceptance scenarios for success metrics verification.',
-        sourceType: 'local',
+        source: 'intent-driven-dev/skills',
+        sourceType: 'skills.sh',
+        skillPath: '.agents/skills/gherkin-authoring/SKILL.md',
     },
 
     // --- 3. Build Phase: Incremental Implementation & Safety ---

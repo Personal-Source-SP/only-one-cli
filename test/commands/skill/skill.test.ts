@@ -47,7 +47,7 @@ describe('skill command', () => {
             const checkboxMock = vi
                 .fn()
                 .mockResolvedValueOnce(['cursor']) // First call: IDE selection
-                .mockResolvedValueOnce(['c4-diagrams']); // Second call: Skill selection
+                .mockResolvedValueOnce(['sparring-partner']); // Second call: Skill selection
 
             const program = createProgram({
                 cwd,
@@ -63,9 +63,9 @@ describe('skill command', () => {
 
             const output = writes.join('\n');
             expect(output).toContain('SKILLS SYNC REPORT');
-            expect(output).toContain('c4-diagrams');
+            expect(output).toContain('sparring-partner');
 
-            const skillPath = join(cwd, '.cursor', 'skills', 'c4-diagrams');
+            const skillPath = join(cwd, '.cursor', 'skills', 'sparring-partner');
             expect(existsSync(join(skillPath, 'SKILL.md'))).toBe(true);
         } finally {
             await rm(cwd, { recursive: true, force: true });
