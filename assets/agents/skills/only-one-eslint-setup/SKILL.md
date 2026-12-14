@@ -25,13 +25,38 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
 2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, and `items`.
 
 ### Step 2 — Present Proposal Report Table & Wait for Approval
-Display a concise Markdown table listing EVERY rule with its functional description so the user can review before installing:
-| Action | Rule ID | Group | Severity | Chức năng (Description) |
-| :--- | :--- | :--- | :--- | :--- |
-| `[ADD]` / `[UPDATE]` / `[DELETE]` / `[KEEP]` | `<group>/<rule>` | `<group>` | `<warn\|error>` | `<description>` |
-- Highlight `eslintWarning` if ESLint is missing or `< v9` (propose `npm i -D eslint@^9 typescript-eslint`).
-- Highlight `parserWarning` if TypeScript parser is missing.
-- Ask user to confirm stacks, severity (`warn` recommended for legacy repos, `error` for greenfield), and `--prune` if `[DELETE]` items exist.
+Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1 dòng riêng (never comma-join). Hide empty groups (`0` mục).
+
+```markdown
+### 🛡️ Đề xuất đồng bộ ESLint v9 (`<detectedStacks>`)
+**Tổng quan**: `🔴 Xóa: Z` | `🟡 Sửa: Y` | `🟢 Thêm mới: X` | `⚪ Giữ nguyên: W`
+*(Cảnh báo môi trường nếu có `eslintWarning` / `parserWarning`)*
+
+#### 🔴 Sắp Xóa (`Z` mục — cần bật `--prune`)
+| Rule ID | Nhóm | Lý do xóa |
+| :--- | :--- | :--- |
+| `<group>/<rule>` | `<group>` | `<Rule không còn trong nguồn chuẩn>` |
+
+#### 🟡 Sắp Sửa / Cập nhật (`Y` mục)
+| Rule ID | Nhóm | Mức độ | Chức năng |
+| :--- | :--- | :--- | :--- |
+| `<group>/<rule>` | `<group>` | `<warn\|error>` | `<Mô tả ngắn Tiếng Việt>` |
+
+#### 🟢 Sắp Thêm mới (`X` mục)
+| Rule ID | Nhóm | Mức độ | Chức năng |
+| :--- | :--- | :--- | :--- |
+| `<group>/<rule>` | `<group>` | `<warn\|error>` | `<Mô tả ngắn Tiếng Việt>` |
+
+<details>
+<summary>⚪ Giữ nguyên (W rule — bấm để xem)</summary>
+
+- `<group>/<rule>` (`<warn|error>`)
+</details>
+
+**Xác nhận**: Xác nhận stack, mức độ (`warn` cho dự án cũ / `error` cho dự án mới) và bật `--prune` nếu có mục xóa?
+```
+
+- Highlight `eslintWarning` (propose `npm i -D eslint@^9 typescript-eslint`) and `parserWarning` when present.
 - Stop and wait for explicit approval.
 
 ### Step 3 — Apply Approved Sync & Wire Flat Config
@@ -40,7 +65,7 @@ Display a concise Markdown table listing EVERY rule with its functional descript
    only-one setup --linter <stacks> --severity <warn|error> [--prune] --yes --json
    ```
 2. If the project's `eslint.config.*` does not yet spread `./eslint-rules/only-one.config.mjs`, show a 1-line import/spread diff and apply only after confirmation.
-3. Verify with `npx eslint` on a targeted sample and report results concisely.
+3. Verify with `npx eslint` on a targeted sample và xuất báo cáo kết quả bằng Tiếng Việt (số rule đã xóa/sửa/thêm, mỗi mục 1 dòng riêng).
 
 ## Guardrails
 - Support ESLint v9+ Flat Config only; never generate legacy `.eslintrc.*` files.

@@ -22,20 +22,46 @@ Inspects and syncs editor `settings.json`, IDE extensions, and Git/shell profile
 2. Run `npx only-one doctor --editor <target> --json` (read-only) to inspect missing `settings.json` or missing extensions.
 
 ### Step 2 — Present Proposal Report & Wait for Approval
-Present a concise table to the user containing:
-- **Target Editor(s) / Shell Profile**
-- **Planned Additions / Updates** (settings keys to merge, missing extension IDs to install, or shell snippets to sync)
-- **Planned Removals / Prune Impact** (extra extensions removed if `--prune` is enabled; managed shell snippet blocks replaced on sync; note that `setting-vs` never auto-deletes user keys from `settings.json`)
-- **Exact Command(s)** to be executed (include `--force` only after approval to avoid TTY hangs):
-  - Settings: `npx only-one setting-vs --editors <ids> [--settings <keys>] --force`
-  - Extensions: `npx only-one extensions-vs --editors <ids> [--extensions <ids>] [--prune] --force`
-  - Git/Shell: `npx only-one git --profile <bash|zsh|all> (--all | --snippets <ids>) --force`
+Present the Vietnamese grouped proposal report below. Put every extension, setting key, or shell snippet on 1 dòng riêng (never comma-join). Hide empty groups (`0` mục).
 
-STOP and wait for explicit user approval (require separate explicit confirmation before enabling `--prune` on `extensions-vs` since it removes extensions outside the manifest).
+```markdown
+### 🛠️ Đề xuất đồng bộ IDE & Môi trường (`<IDE / Shell>`)
+**Tổng quan**: `🔴 Xóa: Z` | `🟡 Sửa: Y` | `🟢 Thêm mới: X` | `⚪ Giữ nguyên: W`
+
+#### 🔴 Sắp Xóa (`Z` mục — yêu cầu xác nhận `--prune`)
+| Hạng mục | Loại | Ảnh hưởng |
+| :--- | :--- | :--- |
+| `<extension-id>` | `Extension` | `<Xóa khỏi IDE khi bật --prune>` |
+
+#### 🟡 Sắp Sửa / Cập nhật (`Y` mục)
+| Hạng mục | Loại | Thay đổi |
+| :--- | :--- | :--- |
+| `<setting-key / snippet>` | `Setting / Shell` | `<Giá trị cũ → Giá trị mới>` |
+
+#### 🟢 Sắp Thêm mới (`X` mục)
+| Hạng mục | Loại | Mô tả |
+| :--- | :--- | :--- |
+| `<extension-id / setting-key>` | `Extension / Setting / Shell` | `<Cài mới hoặc thêm vào settings.json>` |
+
+<details>
+<summary>⚪ Giữ nguyên (W mục — bấm để xem)</summary>
+
+- `<item>` (`Loại`)
+</details>
+
+**Lệnh dự kiến**:
+- Settings: `npx only-one setting-vs --editors <ids> [--settings <keys>] --force`
+- Extensions: `npx only-one extensions-vs --editors <ids> [--extensions <ids>] [--prune] --force`
+- Git/Shell: `npx only-one git --profile <bash|zsh|all> (--all | --snippets <ids>) --force`
+
+**Xác nhận**: Bạn duyệt thực hiện không? (Xác nhận riêng nếu muốn bật `--prune` để xóa extension ngoài danh sách.)
+```
+
+STOP and wait for explicit user approval before running any command.
 
 ### Step 3 — Execute Approved Sync & Verify
 1. Run ONLY the approved command(s).
-2. Re-run `npx only-one doctor --editor <target> --json` to confirm IDE settings and extensions status.
+2. Re-run `npx only-one doctor --editor <target> --json` và báo cáo kết quả Tiếng Việt gom nhóm (`🔴 Đã Xóa`, `🟡 Đã Cập nhật`, `🟢 Đã Thêm mới`, mỗi mục 1 dòng riêng).
 
 ## Guardrails
 - Never mutate `settings.json`, install/prune extensions, or overwrite shell profiles before explicit user approval.

@@ -45,4 +45,28 @@ Read only-one/rules.md and run npx tsx assets/skills/only-one-demo/scripts/run.t
         });
         expect(missingViRule).toEqual([]);
     });
+
+    it('khóa mẫu báo cáo Tiếng Việt gom nhóm Xóa/Sửa/Thêm (1 dòng/mục) trên 3 skill setup', () => {
+        const skillsRoot = path.resolve(process.cwd(), 'assets/agents/skills');
+
+        for (const name of ['only-one-agent-setup', 'only-one-ide-setup', 'only-one-eslint-setup']) {
+            const content = readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
+            expect(content).toContain('🔴 Sắp Xóa');
+            expect(content).toContain('🟡 Sắp Sửa / Cập nhật');
+            expect(content).toContain('🟢 Sắp Thêm mới');
+            expect(content).toContain('<details>');
+            expect(content).toMatch(/1 dòng riêng/i);
+            expect(lintSkill(content).valid).toBe(true);
+        }
+    });
+
+    it('khóa mẫu báo cáo Tiếng Việt gom nhóm Lỗi/Cảnh báo trên only-one-doctor', () => {
+        const doctorPath = path.resolve(process.cwd(), 'assets/agents/skills/only-one-doctor/SKILL.md');
+        const content = readFileSync(doctorPath, 'utf8');
+        expect(content).toContain('❌ Lỗi cần xử lý');
+        expect(content).toContain('⚠️ Cảnh báo / Cần cập nhật');
+        expect(content).toContain('<details>');
+        expect(content).toMatch(/1 dòng riêng/i);
+        expect(lintSkill(content).valid).toBe(true);
+    });
 });

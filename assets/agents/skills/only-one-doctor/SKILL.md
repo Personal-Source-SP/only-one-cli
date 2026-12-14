@@ -33,16 +33,38 @@ Parse `summary` and `checks` grouped by category:
 - **Archive Graph Lint**: Orphan archives, broken links, oversized `INDEX.md` (> 2.5 KB) or `archives/*.md` (> 10 KB).
 
 ### Step 2 — Present Report & Remediation Proposal (STOP & WAIT)
-Summarize passed/failed counts and list each failing check with its proposed fix:
-- Missing/drifted skills, hooks, or subagents → `only-one setup --update --force --yes` (or targeted `--combo`/`--skill`)
-- Oversized or broken archive docs → `/only-one-clean`
-- Plaintext secret leaks → Manual rotation + replace with `${ENV_VAR}` placeholder (never auto-delete credentials without confirmation)
+Present the Vietnamese grouped health report below. Put every finding on 1 dòng riêng (never comma-join). Hide empty groups (`0` mục).
+
+```markdown
+### 🩺 Báo cáo sức khỏe hệ thống (`<selected IDEs>`)
+**Tổng quan**: `❌ Lỗi: Z` | `⚠️ Cảnh báo: Y` | `✅ Đạt: X`
+
+#### ❌ Lỗi cần xử lý (`Z` mục — ưu tiên bảo mật)
+| # | Hạng mục | Nhóm | Chi tiết | Đề xuất khắc phục |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `<name>` | `Security / Environment` | `<Chi tiết đã ẩn secret>` | `<Lệnh hoặc bước sửa Tiếng Việt>` |
+
+#### ⚠️ Cảnh báo / Cần cập nhật (`Y` mục)
+| # | Hạng mục | Nhóm | Chi tiết | Đề xuất khắc phục |
+| :-: | :--- | :--- | :--- | :--- |
+| 2 | `<name>` | `Skills / Hooks / Subagents / Archives / IDE` | `<Thiếu hoặc lệch phiên bản>` | `<Gợi ý /only-one-agent-setup hoặc /only-one-clean>` |
+
+<details>
+<summary>✅ Đã đạt (X mục — bấm để xem)</summary>
+
+- `<name>` (`Nhóm`) — `<Chi tiết ngắn>`
+</details>
+
+**Xác nhận**: Bạn muốn xử lý mục nào (gõ số `1, 2`, `Tất cả`, hoặc `Bỏ qua`)?
+```
+
+- Plaintext secret leaks require manual rotation + `${ENV_VAR}` replacement (never auto-delete credentials).
 
 STOP and ask the user which proposed fixes to apply.
 
 ### Step 3 — Apply Approved Fixes & Re-Verify
 1. Execute ONLY the fixes approved by the user.
-2. Re-run `npx only-one doctor --editor <selected> --security --json` and report the updated pass/fail summary.
+2. Re-run `npx only-one doctor --editor <selected> --security --json` và báo cáo kết quả trước/sau bằng Tiếng Việt (số Lỗi/Cảnh báo/Đạt sau khi sửa).
 
 ## Guardrails
 - **Read-Only First**: Never modify files, reinstall assets, or edit configs before explicit user approval of the remediation proposal.

@@ -33,14 +33,38 @@ Manages AI agent workspace and global assets (`skills`, `rules`, `hooks`, `mcps`
    - Inspect installed global/workspace `rules/`, `skills/`, `subagents/`, and `hooks/` directories to flag any stale files no longer in source (such as removed rules, renamed skills, or legacy `*.sh` hooks) while preserving third-party skills (e.g., `ui-ux-pro-max-cli`).
 
 ### Step 2 — Present Proposal Report & Wait for Approval
-Present a concise table to the user containing:
-- **Action / Mode** (`combo`, `skill`, `rule`, `mcp`, `package`, `update`)
-- **Targets to Install / Update** (exact IDs)
-- **Orphans / Stale Files to Prune** (removed upstream rules, skills, combos, or legacy `*.sh` hooks)
-- **Target IDEs & Scope** (`project` vs `global`)
-- **Exact Command(s)** to be executed
+Present the Vietnamese grouped proposal report below. Put every skill, rule, hook, subagent, or MCP on 1 dòng riêng (never comma-join). Hide empty groups (`0` mục).
 
-STOP and wait for explicit user approval before running any mutating command.
+```markdown
+### 📋 Đề xuất đồng bộ AI Agent (`<IDE>` — `<global|project>`)
+**Tổng quan**: `🔴 Xóa: Z` | `🟡 Sửa: Y` | `🟢 Thêm mới: X` | `⚪ Giữ nguyên: W`
+
+#### 🔴 Sắp Xóa (`Z` mục)
+| Hạng mục | Loại | Lý do / Ảnh hưởng |
+| :--- | :--- | :--- |
+| `<id>` | `Skill / Rule / Hook / Subagent` | `<Mô tả ngắn Tiếng Việt>` |
+
+#### 🟡 Sắp Sửa / Cập nhật (`Y` mục)
+| Hạng mục | Loại | Thay đổi (`Cũ → Mới`) |
+| :--- | :--- | :--- |
+| `<id>` | `Skill / Rule / Hook / Subagent` | `<v0.0.1 → v0.0.2>` |
+
+#### 🟢 Sắp Thêm mới (`X` mục)
+| Hạng mục | Loại | Mô tả chức năng |
+| :--- | :--- | :--- |
+| `<id>` | `Skill / Rule / Hook / Subagent / MCP` | `<Mô tả ngắn Tiếng Việt>` |
+
+<details>
+<summary>⚪ Giữ nguyên (W mục — bấm để xem)</summary>
+
+- `<id>` (`Loại`)
+</details>
+
+**Lệnh dự kiến**: `<exact command>`
+**Xác nhận**: Bạn duyệt thực hiện các thay đổi trên không? (Gõ `Duyệt` hoặc ghi rõ mục muốn bỏ qua.)
+```
+
+STOP and wait for explicit user approval before running any command.
 
 ### Step 3 — Execute After Explicit User Approval
 1. Run the approved sync and prune command(s) non-interactively:
@@ -48,7 +72,7 @@ STOP and wait for explicit user approval before running any mutating command.
    npx only-one setup --update --prune [--global] --yes --json
    npx only-one setup <approved-flags> --yes --json
    ```
-2. Report the structured JSON outcome (installed, updated, and pruned items) and recommend `/only-one-doctor` to verify health & security.
+2. Xuất báo cáo kết quả bằng Tiếng Việt theo cùng cấu trúc gom nhóm (`🔴 Đã Xóa`, `🟡 Đã Cập nhật`, `🟢 Đã Thêm mới`, mỗi mục 1 dòng riêng) và gợi ý chạy `/only-one-doctor` để kiểm tra lại.
 
 ## Guardrails
 - Never pass `--yes` before explicit user approval of the dry-run proposal.
