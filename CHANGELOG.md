@@ -1,5 +1,44 @@
 # Changelog
 
+### [1.1.0] - 2026-12-14
+
+#### Added
+- add Claude Code and Remote SSH VS Code extensions
+- add force option to bypass prompts in doctor and skill commands
+- add doctor step-1 checks execution action
+- add doctor checks step for environment, IDE, MCPs, and skills
+- add new admin skills and test suite for skill contracts
+- add doctor subagents, skills, and IDE prompt configurations
+- add only-one-apply skill, close-out script, and workflow rules
+- add agent skill definitions and implementation scripts for only-one cli
+- initialize knowledge index, architecture archives, and domain rule catalogs
+- add post-stop hook dispatcher and apply closeout gate scripts
+- add ECC gap skills and combo manifests with core skill installer and tests
+- add skill registry manifest and tests for skills.sh migration
+- add deterministic linter governance, agents, rules, and skills assets
+- add agent skill manifests and IDE setup configuration
+- add agent skill manifests and setup documentation
+- add core asset sync logic and tests
+- add doctor step-1-run-checks command action implementation
+- transition to unified agent-first setup cli with runtime hooks and health auditing
+- add agent assets, rules, skills, and corresponding tests
+- add setup and doctor commands with core security audit and agent skill assets
+- add agent hooks, memory management, and clean skill assets
+- add subagents, combos, skill scripts, and related tests
+- implement runtime hooks engine with dispatchers and tests
+- add core skills and combo manifests for upgraded workflows
+- add only-one-ui binary script
+
+#### Changed
+- add architecture and system archive documentation files
+- add archive for workflow and SDLC systems
+- add index and architecture archive documentation for core, workflow, and cli domains
+- remove go tui engine and related toolchain scripts
+- update package-lock.json dependencies
+- add knowledge index, CLI and workflow rules, and tests
+
+# Changelog
+
 ## [Unreleased]
 
 ### Added
