@@ -5,6 +5,8 @@ export const VS_LIBRARY: VsLibraryManifest = {
     extensions: [
         'aaron-bond.better-comments',
         'adpyke.codesnap',
+        'anthropic.claude-code',
+        'anysphere.remote-ssh',
         'bierner.markdown-mermaid',
         'bierner.markdown-preview-github-styles',
         'bradlc.vscode-tailwindcss',
