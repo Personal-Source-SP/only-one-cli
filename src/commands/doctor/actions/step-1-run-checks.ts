@@ -163,12 +163,15 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
 
             for (const cmd of editorDescriptor.commandCandidates) {
                 try {
-                    const extOutput = execFileSync(cmd, ['--list-extensions'], { encoding: 'utf-8' });
+                    const extOutput = execFileSync(cmd, ['--list-extensions'], {
+                        encoding: 'utf-8',
+                        shell: isWindows,
+                        windowsHide: true,
+                    });
                     installedExts = extOutput
-                        .trim()
-                        .split('\n')
-                        .filter(Boolean)
-                        .map((e) => e.toLowerCase());
+                        .split(/\r?\n/)
+                        .map((e) => e.trim().toLowerCase())
+                        .filter(Boolean);
                     break;
                 } catch {
                     // Command candidate failed
