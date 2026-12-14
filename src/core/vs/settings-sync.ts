@@ -58,27 +58,23 @@ export const flattenSettings = (obj: Record<string, unknown>, prefix = ''): Reco
 };
 
 export const filterSettingsByKeyList = (settingsObj: Record<string, unknown>, allowedKeys: string[]): Record<string, unknown> => {
-    const flat = flattenSettings(settingsObj);
     const allowedSet = new Set(allowedKeys);
     const result: Record<string, unknown> = {};
 
-    for (const [key, value] of Object.entries(flat)) {
-        if (!allowedSet.has(key)) continue;
-
-        const parts = key.split('.');
-        let current = result;
-
-        for (let i = 0; i < parts.length - 1; i += 1) {
-            const part = parts[i];
-
-            if (!current[part] || typeof current[part] !== 'object') {
-                current[part] = {};
-            }
-
-            current = current[part] as Record<string, unknown>;
+    for (const [key, value] of Object.entries(settingsObj)) {
+        if (allowedSet.has(key)) {
+            result[key] = value;
         }
+    }
 
-        current[parts[parts.length - 1]] = value;
+    if (Object.keys(result).length < allowedSet.size) {
+        const flat = flattenSettings(settingsObj);
+
+        for (const key of allowedKeys) {
+            if (!(key in result) && key in flat) {
+                result[key] = flat[key];
+            }
+        }
     }
 
     return result;
@@ -172,7 +168,7 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
             const allowedKeys = request.settingKeysPerEditor?.[editor.id] ?? request.settingKeys;
             const settingsToMerge = allowedKeys ? filterSettingsByKeyList(manifest.settings, allowedKeys) : manifest.settings;
 
-            const nextSettings = request.force ? settingsToMerge : mergeSettings(target, settingsToMerge);
+            const nextSettings = mergeSettings(target, settingsToMerge);
 
             // Compute diff
             const oldFlat = flattenSettings(target);
