@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { interfaceMemberOrderingRule } from '../../../eslint-rules/rules/interface-member-ordering.js';
+import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
 
 describe('interfaceMemberOrderingRule', () => {
     it('flags required property declared after optional property', () => {
         const reports: any[] = [];
         const context = {
+            options: [{ sortByLength: false }],
             report: (reportObj: any) => reports.push(reportObj),
         };
 
@@ -27,6 +28,7 @@ describe('interfaceMemberOrderingRule', () => {
     it('allows deterministic order where required properties precede optional properties', () => {
         const reports: any[] = [];
         const context = {
+            options: [{ sortByLength: false }],
             report: (reportObj: any) => reports.push(reportObj),
         };
 

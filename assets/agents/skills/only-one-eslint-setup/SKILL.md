@@ -22,7 +22,7 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
    ```bash
    only-one setup --linter --dry-run --json
    ```
-2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
+2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `presetItems`, `missingPresetPlugins`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
 3. **Audit & Classify Existing Local Rules** (when `untrackedLocalRules` is non-empty):
    - Inspect each file in `untrackedLocalRules` and classify into 1 of 3 actions:
      - `🔄 Thay bằng rule CLI chuẩn`: Rule duplicates a standard CLI rule in `items`.
@@ -57,6 +57,11 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
 | :--- | :--- | :--- | :--- |
 | `<relativePath>` | `<🔄 Thay bằng CLI \| 📦 Về custom/ & ESM \| 🌱 Đề xuất gom CLI>` | `<cli-rule \| eslint-rules/custom/...>` | `<Lý do ngắn Tiếng Việt>` |
 
+#### 🧩 Presets & Plugin phụ thuộc (`presetItems` — ẩn cảnh báo nếu đủ plugin)
+| Preset | Nhóm | Plugin còn thiếu trong `package.json` |
+| :--- | :--- | :--- |
+| `eslint-rules/presets/<file>` | `<group>` | `<Đủ plugin \| danh sách gói cần cài thêm>` |
+
 <details>
 <summary>⚪ Giữ nguyên (W rule — bấm để xem)</summary>
 
@@ -77,7 +82,7 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
 2. Execute approved local rule migrations:
    - Move approved business rules into `eslint-rules/custom/`, normalize to Standalone ESM (zero internal file imports), and register in `eslint-rules/custom/index.mjs`.
    - Remove legacy duplicate local rule files only when explicitly approved as replaced by CLI rules.
-3. If `eslint.config.*` does not yet spread `./eslint-rules/only-one.config.mjs` and `./eslint-rules/custom/index.mjs`, show a minimal import/spread diff and apply after confirmation.
+3. Propose an import-only `eslint.config.mjs` (importing only `./eslint-rules/presets/index.js`, `./eslint-rules/only-one.config.mjs`, and `./eslint-rules/custom/index.mjs`) and apply only after confirmation.
 4. Verify with `npx eslint` on a targeted sample và xuất báo cáo kết quả bằng Tiếng Việt (số rule CLI đã xóa/sửa/thêm và số rule địa phương đã chuẩn hóa, mỗi mục 1 dòng riêng).
 
 ## Guardrails

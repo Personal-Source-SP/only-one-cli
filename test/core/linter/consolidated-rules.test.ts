@@ -35,6 +35,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [
             'global/no-direct-return-await',
+            'global/no-blank-line-after-declaration',
             'global/constants-structure',
             'global/require-barrel-index',
             'nextjs/props-must-be-type-alias',
@@ -63,8 +64,9 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             expect(customRulesPlugin.rules[rule.ruleName as keyof typeof customRulesPlugin.rules]).toBeTruthy();
         }
 
-        for (const groupRules of Object.values(presets)) {
-            for (const level of Object.values(groupRules)) {
+        for (const stackPreset of Object.values(presets)) {
+            for (const config of Object.values(stackPreset.rules)) {
+                const level = Array.isArray(config) ? config[0] : config;
                 expect(level).toBe('error');
             }
         }

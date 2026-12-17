@@ -3,8 +3,8 @@
 Danh sách chuẩn **38 standalone ESLint v9 rules** phân theo **6 nhóm thư mục** (`global/`, `nextjs/`, `nestjs/`, `tests/`, `design-system/`, `i18n/`).
 
 > **Ghi chú tương thích**:
-> - Khi bật `only-one/no-blank-line-after-declaration` cùng `padding-line-between-statements`, đặt `{ blankLine: 'any', prev: ['const', 'let'], next: '*' }` và `{ blankLine: 'any', prev: 'expression', next: 'throw' }`.
-> - `only-one/async-safety` đã tự động cho phép `return await` bên trong `try/catch` để tương thích `@typescript-eslint/return-await`.
+> - `only-one/statement-spacing` thay thế hoàn toàn `padding-line-between-statements` và `no-blank-line-after-declaration` (nhường top-level `.tsx` & `use*.ts` cho `declaration-order`).
+> - `only-one/async-safety` hỗ trợ `{ noDirectReturnAwait: false }` khi dùng cùng `@typescript-eslint/return-await` ở NestJS.
 > - `only-one/no-manual-memo` thuộc preset opt-in `react-compiler` (chỉ bật cho dự án dùng React Compiler).
 
 ## 1. `global/` (12 rules)
@@ -14,13 +14,13 @@ Danh sách chuẩn **38 standalone ESLint v9 rules** phân theo **6 nhóm thư m
 | `only-one/architectural-boundaries` | `**/*.{ts,tsx,js,jsx}` | Chặn import chéo layer sai quy tắc. | `import { Repo } from '../infra/repo'` | `import { IRepo } from './repo.interface'` |
 | `only-one/async-safety` | `**/*.{ts,tsx,js,jsx}` | `*Async` phải `await`; cấm `return await` ngoài `try/catch`. | `return await load();` | `const res = await load(); return res;` |
 | `only-one/directory-conventions` | `**/*.{ts,tsx}` | `constants/` chia subfolder; thư mục model có `index.ts`. | `constants/auth-error.ts` | `constants/errors/auth-error.ts` + `index.ts` |
-| `only-one/interface-member-ordering` | `**/*.{ts,tsx}` | Required trước optional; trong mỗi nhóm xếp theo độ dài khai báo (tính cả `\| null`, `\| undefined`); hỗ trợ `groupHandlers`. | `interface A { name: string \| null; id: string; }` | `interface A { id: string; name: string \| null; }` |
+| `only-one/interface-member-ordering` | `**/*.{ts,tsx}` | Sắp xếp cả `interface` và `TSTypeLiteral`: required → optional → handler, ngắn → dài (tính cả `\| null`, `\| undefined`). | `type A = { name: string \| null; id: string; }` | `type A = { id: string; name: string \| null; }` |
 | `only-one/max-params-interface` | `**/*.{ts,tsx}` | Tối đa 3 params; nhiều hơn gom vào interface/DTO. | `function create(a, b, c, d) {}` | `function create(p: ICreateDto) {}` |
 | `only-one/no-await-in-condition` | `src/**/*.{ts,tsx}` | Cấm `await` trực tiếp trong `if`/`while`/`for`/ternary (autofix). | `if (await isValid()) {}` | `const ok = await isValid(); if (ok) {}` |
-| `only-one/no-blank-line-after-declaration` | `src/**/*.{ts,tsx}` | Cấm dòng trống sau `const`/`let` trước `if`/`return`/method dùng biến đó, và giữa `logger.*()` với `throw` (autofix). | `logger.warn('x');\n\nthrow err;` | `logger.warn('x');\nthrow err;` |
+| `only-one/statement-spacing` | `src/**/*.{ts,tsx}` | SSOT khoảng cách câu lệnh: cách dòng trước `return`/control block, liền dòng khi `const/let` dùng ngay hoặc `logger.*()` trước `throw` (autofix). | `logger.warn('x');\n\nthrow err;` | `logger.warn('x');\nthrow err;` |
 | `only-one/no-plain-comments` | `src/**/*.{ts,tsx}` | Cấm comment thường; chỉ cho JSDoc, `TODO`, directive (autofix). | `// lấy user` | `/** Lấy user */` |
 | `only-one/no-type-assertion` | `src/**/*.{ts,tsx}` | Cấm `as T`, trừ `as const`, `as unknown`, `as unknown as T`. | `const c = {} as ICfg;` | `const c: ICfg = {};` |
-| `only-one/object-key-order` | `src/**/*.{ts,tsx}` | Xếp key object `>= 3` keys: shorthand → thường → nested/fn (autofix). | `{ fn: () => 1, age: 2, id }` | `{ id, age: 2, fn: () => 1 }` |
+| `only-one/object-key-order` | `src/**/*.{ts,tsx}` | Xếp key object `>= 3` keys: shorthand → thường → nested/fn; bỏ qua `return {}` trong page hooks `use*.ts` (autofix). | `{ fn: () => 1, age: 2, id }` | `{ id, age: 2, fn: () => 1 }` |
 | `only-one/no-inline-object-type` | `**/*.{ts,tsx}` | Cấm object type inline; tách thành `type`/`interface`. | `function f(p: { id: string }) {}` | `type IP = { id: string }; function f(p: IP) {}` |
 | `only-one/no-type-alias` | `**/*.{ts,tsx}` | Cấm alias trực tiếp `type A = B` (trừ `*Props`). | `type IUserRow = IUser;` | `const rows: IUser[] = [];` |
 
@@ -74,3 +74,11 @@ Danh sách chuẩn **38 standalone ESLint v9 rules** phân theo **6 nhóm thư m
 | Tên rule | Phạm vi | Mô tả | Case cũ (❌) | Case mới (✅) |
 | :--- | :--- | :--- | :--- | :--- |
 | `only-one/strict-i18n` | `**/*.{tsx,jsx}` | Cấm chữ hiển thị hardcode trong JSX; dùng hàm dịch i18n. | `<Button>Save</Button>` | `<Button>{t('common.save')}</Button>` |
+
+## 7. `presets/` (Built-in & Ecosystem Configs — 100% `error`)
+
+| Tệp preset | Nhóm stack | Nội dung chính |
+| :--- | :--- | :--- |
+| `presets/global.js` | `global` | TypeScript strictness, `eqeqeq`, `max-depth`, `max-lines`, cấm tự viết lại `lodash`, `simple-import-sort` và `import/*`. |
+| `presets/nestjs.js` | `nestjs` | Type-checked async/promise safety, `no-console`, `import/no-cycle`, cấm import `Logger` từ `@nestjs/common`. |
+| `presets/nextjs.js` | `nextjs` | `react-compiler`, `react/no-multi-comp`, `no-relative-import-paths`, FE import groups, `perfectionist/sort-jsx-props`, giới hạn 300 dòng cho `page.tsx`. |

@@ -4,12 +4,12 @@ import { directoryConventionsRule } from './rules/global/directory-conventions.j
 import { interfaceMemberOrderingRule } from './rules/global/interface-member-ordering.js';
 import { maxParamsInterfaceRule } from './rules/global/max-params-interface.js';
 import { noAwaitInConditionRule } from './rules/global/no-await-in-condition.js';
-import { noBlankLineAfterDeclarationRule } from './rules/global/no-blank-line-after-declaration.js';
 import { noInlineObjectTypeRule } from './rules/global/no-inline-object-type.js';
 import { noPlainCommentsRule } from './rules/global/no-plain-comments.js';
 import { noTypeAliasRule } from './rules/global/no-type-alias.js';
 import { noTypeAssertionRule } from './rules/global/no-type-assertion.js';
 import { objectKeyOrderRule } from './rules/global/object-key-order.js';
+import { statementSpacingRule } from './rules/global/statement-spacing.js';
 import { classMemberOrderingRule } from './rules/nestjs/class-member-ordering.js';
 import { controllerResponseRule } from './rules/nestjs/controller-response.js';
 import { controllerStructureRule } from './rules/nestjs/controller-structure.js';
@@ -36,7 +36,7 @@ import { noTrivialAssertionsRule } from './rules/tests/no-trivial-assertions.js'
 import { testsFolderLayoutRule } from './rules/tests/tests-folder-layout.js';
 import { strictDesignTokensRule } from './rules/design-system/strict-design-tokens.js';
 import { strictI18nRule } from './rules/i18n/strict-i18n.js';
-import { presets } from './presets/index.js';
+import { presetMeta, presets } from './presets/index.js';
 
 export const customRulesPlugin = {
     rules: {
@@ -46,12 +46,12 @@ export const customRulesPlugin = {
         'interface-member-ordering': interfaceMemberOrderingRule,
         'max-params-interface': maxParamsInterfaceRule,
         'no-await-in-condition': noAwaitInConditionRule,
-        'no-blank-line-after-declaration': noBlankLineAfterDeclarationRule,
         'no-inline-object-type': noInlineObjectTypeRule,
         'no-plain-comments': noPlainCommentsRule,
         'no-type-alias': noTypeAliasRule,
         'no-type-assertion': noTypeAssertionRule,
         'object-key-order': objectKeyOrderRule,
+        'statement-spacing': statementSpacingRule,
         'class-member-ordering': classMemberOrderingRule,
         'controller-response': controllerResponseRule,
         'controller-structure': controllerStructureRule,
@@ -84,5 +84,5 @@ export const customRulesPlugin = {
     },
 };
 
-export { presets };
+export { presetMeta, presets };
 export default customRulesPlugin;

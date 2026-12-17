@@ -1,5 +1,6 @@
 const getFilename = (context) => (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
 const isTestFile = (filename) => /\.spec\.ts$/.test(filename) || filename.includes('/_tests/');
+const PAGE_HOOK = /(?:^|\/)src\/app\/.*\/hooks\/use[^/]*\.tsx?$/;
 
 const MIN_KEYS = 3;
 const COMPLEX_VALUES = new Set(['ObjectExpression', 'ArrayExpression', 'FunctionExpression', 'ArrowFunctionExpression']);
@@ -68,7 +69,8 @@ export const objectKeyOrderRule = {
 
         return {
             ObjectExpression(node) {
-                if (!isSortable(node) || isOrderSensitive(node)) return;
+                const isPageHookReturn = PAGE_HOOK.test(filename) && node.parent?.type === 'ReturnStatement';
+                if (isPageHookReturn || !isSortable(node) || isOrderSensitive(node)) return;
 
                 const { properties } = node;
                 const sorted = [...properties].sort((a, b) => getGroup(a) - getGroup(b) || compareProperties(a, b));

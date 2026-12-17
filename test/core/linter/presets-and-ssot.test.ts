@@ -1,0 +1,151 @@
+import tsParser from '@typescript-eslint/parser';
+import { RuleTester } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
+import { presetMeta, presets } from '../../../assets/devenv/linter/presets/index.js';
+import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
+import { objectKeyOrderRule } from '../../../assets/devenv/linter/rules/global/object-key-order.js';
+import { statementSpacingRule } from '../../../assets/devenv/linter/rules/global/statement-spacing.js';
+
+const tsRuleTester = new RuleTester({
+    languageOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+        parser: tsParser,
+        parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+});
+
+function extractSeverity(entry: unknown): string {
+    if (Array.isArray(entry)) return String(entry[0]);
+
+    return String(entry);
+}
+
+describe('Linter Stack Presets & SSOT Rules', () => {
+    it('enforces 100% error severity with zero off or warn across all presets and manifest', () => {
+        expect(Object.keys(presets).sort()).toEqual(['global', 'nestjs', 'nextjs']);
+        expect(Object.keys(presetMeta).sort()).toEqual(['global', 'nestjs', 'nextjs']);
+
+        for (const [stack, preset] of Object.entries(presets)) {
+            const rulesObj = (preset as { rules: Record<string, unknown> }).rules;
+            expect(Object.keys(rulesObj).length).toBeGreaterThan(0);
+
+            for (const [ruleName, config] of Object.entries(rulesObj)) {
+                const severity = extractSeverity(config);
+                expect(severity, `${stack}:${ruleName} must be error`).toBe('error');
+            }
+
+            const scoped = (preset as { scopedConfigs?: Array<{ rules: Record<string, unknown> }> }).scopedConfigs ?? [];
+
+            for (const block of scoped) {
+                for (const [ruleName, config] of Object.entries(block.rules)) {
+                    const severity = extractSeverity(config);
+                    expect(severity, `${stack}:scoped:${ruleName} must be error`).toBe('error');
+                }
+            }
+        }
+
+        for (const rule of manifest.rules) {
+            expect(rule.defaultSeverity).toBe('error');
+        }
+
+        expect(manifest.presets.map((p) => p.group)).toEqual(['global', 'nestjs', 'nextjs']);
+    });
+
+    it('validates unified global/statement-spacing without oscillation', () => {
+        tsRuleTester.run('statement-spacing', statementSpacingRule, {
+            valid: [
+                { code: 'function f() {\nconst a = 1;\nreturn a;\n}', filename: 'src/a.ts' },
+                { code: 'function f() {\nconst user = getUser();\nif (!user) return;\n\nreturn user;\n}', filename: 'src/a.ts' },
+                { code: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}', filename: 'src/a.ts' },
+                { code: 'function f() {\ndoWork();\n\nreturn 1;\n}', filename: 'src/a.ts' },
+                { code: 'function f() {\nconst a = 1;\n\nreturn 2;\n}', filename: 'src/a.ts' },
+                {
+                    code: 'export function Page() {\nconst data = useData();\n\nreturn <div />;\n}',
+                    filename: 'src/app/users/page.tsx',
+                },
+                {
+                    code: 'export function useUsers() {\nconst data = getData();\n\nreturn { data };\n}',
+                    filename: 'src/app/users/hooks/useUsers.ts',
+                },
+            ],
+            invalid: [
+                {
+                    code: 'function f() {\nconst a = 1;\n\nreturn a;\n}',
+                    output: 'function f() {\nconst a = 1;\nreturn a;\n}',
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'blankLineAfterDeclaration' }],
+                },
+                {
+                    code: 'function f() {\nconst list = getList();\n\nlist.push(1);\n}',
+                    output: 'function f() {\nconst list = getList();\nlist.push(1);\n}',
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'blankLineAfterDeclaration' }],
+                },
+                {
+                    code: 'function f() {\nthis.loggerService.warn("dup");\n\nthrow new Error("dup");\n}',
+                    output: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}',
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'blankLineAfterLogBeforeThrow' }],
+                },
+                {
+                    code: 'function f() {\ndoWork();\nreturn 1;\n}',
+                    output: 'function f() {\ndoWork();\n\nreturn 1;\n}',
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'missingBlankLine' }],
+                },
+                {
+                    code: 'function f(ok: boolean) {\ndoWork();\nif (ok) {\n    run();\n}\ndoNext();\n}',
+                    output: 'function f(ok: boolean) {\ndoWork();\n\nif (ok) {\n    run();\n}\n\ndoNext();\n}',
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'missingBlankLine' }, { messageId: 'missingBlankLine' }],
+                },
+            ],
+        });
+    });
+
+    it('orders both TSInterfaceDeclaration and TSTypeLiteral in interface-member-ordering', () => {
+        tsRuleTester.run('interface-member-ordering', interfaceMemberOrderingRule, {
+            valid: [
+                {
+                    code: 'type ICardProps = { id: string; name: string | null; note?: string; onClick: () => void; };',
+                    options: [{ groupHandlers: true }],
+                },
+            ],
+            invalid: [
+                {
+                    code: 'type ICardProps = { onClick: () => void; note?: string; id: string; };',
+                    output: 'type ICardProps = { id: string; note?: string; onClick: () => void; };',
+                    options: [{ groupHandlers: true }],
+                    errors: [{ messageId: 'invalidMemberOrder' }],
+                },
+                {
+                    code: 'type IUser = { fullName: string | null; id: string; };',
+                    output: 'type IUser = { id: string; fullName: string | null; };',
+                    errors: [{ messageId: 'invalidMemberOrder' }],
+                },
+            ],
+        });
+    });
+
+    it('skips top-level return object in page hooks in object-key-order', () => {
+        tsRuleTester.run('object-key-order', objectKeyOrderRule, {
+            valid: [
+                {
+                    code: 'export function useUsers() {\n    return { veryLongKey: 1, id, fn: () => {} };\n}',
+                    filename: 'src/app/users/hooks/useUsers.ts',
+                },
+            ],
+            invalid: [
+                {
+                    code: 'const cfg = { fn: () => {}, age: 1, id };',
+                    output: 'const cfg = { id, age: 1, fn: () => {} };',
+                    filename: 'src/app/users/hooks/useUsers.ts',
+                    errors: [{ messageId: 'unorderedKeys' }],
+                },
+            ],
+        });
+    });
+});

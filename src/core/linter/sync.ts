@@ -20,10 +20,20 @@ export interface LinterRuleManifest {
     description: string;
 }
 
+export interface LinterPresetManifest {
+    id: string;
+    group: LinterGroup;
+    file: string;
+    version: string;
+    requiredPlugins: string[];
+    description: string;
+}
+
 export interface LinterManifest {
     schemaVersion: number;
     pluginName: string;
     groups: LinterGroup[];
+    presets?: LinterPresetManifest[];
     rules: LinterRuleManifest[];
 }
 
@@ -61,6 +71,12 @@ export interface UntrackedLocalRule {
     basename: string;
 }
 
+export interface MissingPresetPlugin {
+    preset: LinterGroup;
+    file: string;
+    missing: string[];
+}
+
 export interface LinterSyncProposal {
     projectDir: string;
     targetDir: string;
@@ -73,6 +89,8 @@ export interface LinterSyncProposal {
     eslintConfigFile?: string;
     parserWarning?: string;
     items: LinterSyncItem[];
+    presetItems: LinterPresetManifest[];
+    missingPresetPlugins: MissingPresetPlugin[];
     untrackedLocalRules: UntrackedLocalRule[];
     hasCustomConfig: boolean;
 }
@@ -88,6 +106,8 @@ export interface LinterSyncResult {
 
 const CUSTOM_DIR_NAME = 'custom';
 const CUSTOM_CONFIG_FILENAME = 'index.mjs';
+const PRESETS_DIR_NAME = 'presets';
+const RULES_DIR_NAME = 'rules';
 
 function isCustomRuleIdOrPath(value: string): boolean {
     const normalized = value.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -143,6 +163,8 @@ async function scanUntrackedLocalRules(
             const relFromTarget = path.relative(rootDir, fullPath).replace(/\\/g, '/');
 
             if (relFromTarget === 'only-one.config.mjs') continue;
+
+            if (relFromTarget === `${PRESETS_DIR_NAME}/index.js`) continue;
 
             if (relFromTarget === `${CUSTOM_DIR_NAME}/${CUSTOM_CONFIG_FILENAME}`) {
                 hasCustomConfig = true;
@@ -225,6 +247,17 @@ export async function detectProjectStacks(projectDir: string): Promise<DetectedS
     return { stacks, hasEslint, eslintVersion, eslintWarning, hasTypeScript, hasTypeScriptParser, eslintConfigFile, parserWarning };
 }
 
+async function readProjectDeps(projectDir: string): Promise<Record<string, string>> {
+    try {
+        const pkgRaw = await fs.readFile(path.join(projectDir, 'package.json'), 'utf-8');
+        const pkg = JSON.parse(pkgRaw) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+
+        return { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+    } catch {
+        return {};
+    }
+}
+
 export async function inspectLinterSync(projectDir: string, options: LinterSyncOptions = {}): Promise<LinterSyncProposal> {
     const { manifest } = await loadLinterManifest();
     const detected = await detectProjectStacks(projectDir);
@@ -233,16 +266,31 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     const lockfile = await readInstalledLockfile(projectDir);
     const installed = lockfile.installed.linter ?? {};
     const targetDir = options.targetDir ?? 'eslint-rules';
+    const projectDeps = await readProjectDeps(projectDir);
 
     const items: LinterSyncItem[] = [];
     const activeIds = new Set<string>();
     const managedRelPaths = new Set<string>();
+    const presetItems: LinterPresetManifest[] = [];
+    const missingPresetPlugins: MissingPresetPlugin[] = [];
+
+    for (const preset of manifest.presets ?? []) {
+        if (!selectedSet.has(preset.group)) continue;
+
+        presetItems.push(preset);
+        managedRelPaths.add(path.join(targetDir, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
+        const missing = preset.requiredPlugins.filter((pkg) => !(pkg in projectDeps));
+
+        if (missing.length > 0) {
+            missingPresetPlugins.push({ preset: preset.group, file: preset.file, missing });
+        }
+    }
 
     for (const rule of manifest.rules) {
         if (!selectedSet.has(rule.group)) continue;
 
         activeIds.add(rule.id);
-        managedRelPaths.add(path.join(targetDir, rule.file).replace(/\\/g, '/'));
+        managedRelPaths.add(path.join(targetDir, RULES_DIR_NAME, rule.file).replace(/\\/g, '/'));
         const current = installed[rule.id];
         const severity = options.severity ?? rule.defaultSeverity;
 
@@ -308,19 +356,30 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         eslintConfigFile: detected.eslintConfigFile,
         parserWarning: detected.parserWarning,
         items,
+        presetItems,
+        missingPresetPlugins,
         untrackedLocalRules,
         hasCustomConfig,
     };
 }
 
-function generateStandaloneConfig(pluginName: string, rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>): string {
-    const imports = rules.map((r) => `import ${r.manifest.exportName} from './${r.manifest.file}';`).join('\n');
+function generateStandaloneConfig(
+    pluginName: string,
+    rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>,
+    selectedStacks: LinterGroup[],
+): string {
+    const hasNestJs = selectedStacks.includes('nestjs');
+    const imports = rules.map((r) => `import ${r.manifest.exportName} from './${RULES_DIR_NAME}/${r.manifest.file}';`).join('\n');
     const pluginEntries = rules.map((r) => `            '${r.manifest.ruleName}': ${r.manifest.exportName},`).join('\n');
     const ruleConfigs = rules
-        .map(
-            (r) =>
-                `    {\n        files: ${JSON.stringify(r.manifest.files)},\n        rules: { '${pluginName}/${r.manifest.ruleName}': '${r.severity}' },\n    },`,
-        )
+        .map((r) => {
+            const ruleValue =
+                hasNestJs && r.manifest.ruleName === 'async-safety'
+                    ? `['${r.severity}', { noDirectReturnAwait: false }]`
+                    : `'${r.severity}'`;
+
+            return `    {\n        files: ${JSON.stringify(r.manifest.files)},\n        rules: { '${pluginName}/${r.manifest.ruleName}': ${ruleValue} },\n    },`;
+        })
         .join('\n');
 
     return `${imports}\n\nexport const onlyOnePlugin = {\n    rules: {\n${pluginEntries}\n    },\n};\n\nexport default [\n    {\n        plugins: { '${pluginName}': onlyOnePlugin },\n    },\n${ruleConfigs}\n];\n`;
@@ -347,16 +406,31 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         activeRules.push({ manifest: rule, severity: item.severity });
 
         const srcFile = path.join(assetsDir, 'rules', rule.file);
-        const destFile = path.join(destRoot, rule.file);
+        const destFile = path.join(destRoot, RULES_DIR_NAME, rule.file);
         await fs.mkdir(path.dirname(destFile), { recursive: true });
         await fs.copyFile(srcFile, destFile);
-        const relFile = path.join(proposal.targetDir, rule.file).replace(/\\/g, '/');
+        const relFile = path.join(proposal.targetDir, RULES_DIR_NAME, rule.file).replace(/\\/g, '/');
         copiedFiles.push(relFile);
         lockEntries.push({ type: 'linter', id: rule.id, version: rule.version, files: [relFile] });
     }
 
+    if (proposal.presetItems.length > 0) {
+        const presetsDestDir = path.join(destRoot, PRESETS_DIR_NAME);
+        await fs.mkdir(presetsDestDir, { recursive: true });
+
+        for (const preset of proposal.presetItems) {
+            const srcPreset = path.join(assetsDir, PRESETS_DIR_NAME, preset.file);
+            const destPreset = path.join(presetsDestDir, preset.file);
+            await fs.copyFile(srcPreset, destPreset);
+            copiedFiles.push(path.join(proposal.targetDir, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
+        }
+
+        await fs.copyFile(path.join(assetsDir, PRESETS_DIR_NAME, 'index.js'), path.join(presetsDestDir, 'index.js'));
+        copiedFiles.push(path.join(proposal.targetDir, PRESETS_DIR_NAME, 'index.js').replace(/\\/g, '/'));
+    }
+
     const configPath = path.join(destRoot, 'only-one.config.mjs');
-    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeRules), 'utf-8');
+    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeRules, proposal.selectedStacks), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
     const customDir = path.join(destRoot, CUSTOM_DIR_NAME);

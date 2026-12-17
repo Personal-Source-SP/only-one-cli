@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { architecturalBoundariesRule } from '../../../eslint-rules/rules/architectural-boundaries.js';
+import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/global/architectural-boundaries.js';
 
 describe('architecturalBoundariesRule', () => {
     it('flags forbidden imports when custom boundary options are violated', () => {

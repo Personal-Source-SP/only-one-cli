@@ -5,12 +5,12 @@ import { describe, it } from 'vitest';
 import { asyncSafetyRule } from '../../../../assets/devenv/linter/rules/global/async-safety.js';
 import { interfaceMemberOrderingRule } from '../../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
 import { noAwaitInConditionRule } from '../../../../assets/devenv/linter/rules/global/no-await-in-condition.js';
-import { noBlankLineAfterDeclarationRule } from '../../../../assets/devenv/linter/rules/global/no-blank-line-after-declaration.js';
 import { noInlineObjectTypeRule } from '../../../../assets/devenv/linter/rules/global/no-inline-object-type.js';
 import { noPlainCommentsRule } from '../../../../assets/devenv/linter/rules/global/no-plain-comments.js';
 import { noTypeAliasRule } from '../../../../assets/devenv/linter/rules/global/no-type-alias.js';
 import { noTypeAssertionRule } from '../../../../assets/devenv/linter/rules/global/no-type-assertion.js';
 import { objectKeyOrderRule } from '../../../../assets/devenv/linter/rules/global/object-key-order.js';
+import { statementSpacingRule } from '../../../../assets/devenv/linter/rules/global/statement-spacing.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -78,8 +78,8 @@ describe('Global New & Upgraded ESLint Rules', () => {
         });
     });
 
-    it('validates global/no-blank-line-after-declaration (if/return/method + logger before throw)', () => {
-        tsRuleTester.run('no-blank-line-after-declaration', noBlankLineAfterDeclarationRule, {
+    it('validates global/statement-spacing (if/return/method + logger before throw)', () => {
+        tsRuleTester.run('statement-spacing', statementSpacingRule, {
             valid: [
                 { code: 'function f() {\nconst a = 1;\nreturn a;\n}', filename: 'src/a.ts' },
                 { code: 'function f() {\nconst a = 1;\n\nconst b = a + 1;\nreturn b;\n}', filename: 'src/a.ts' },

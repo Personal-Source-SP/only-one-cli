@@ -59,13 +59,17 @@ describe('Linter Sync Engine', () => {
             devDependencies: { 'typescript-eslint': '^8.0.0' },
         });
 
-        const result = await applyLinterSync(dir, { stacks: ['global', 'nestjs'], severity: 'warn' });
-        expect(result.copiedFiles.some((f) => f.includes('global/async-safety.js'))).toBe(true);
-        expect(result.copiedFiles.some((f) => f.includes('nestjs/no-db-in-controller.js'))).toBe(true);
-        expect(result.copiedFiles.some((f) => f.includes('nextjs/'))).toBe(false);
+        const result = await applyLinterSync(dir, { stacks: ['global', 'nestjs'], severity: 'error' });
+        expect(result.copiedFiles.some((f) => f.includes('rules/global/async-safety.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('rules/nestjs/no-db-in-controller.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('presets/global.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('presets/nestjs.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('rules/nextjs/'))).toBe(false);
 
         const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one.config.mjs'), 'utf-8');
-        expect(configContent).toContain("'only-one/no-db-in-controller': 'warn'");
+        expect(configContent).toContain("'only-one/no-db-in-controller': 'error'");
+        expect(configContent).toContain("'only-one/async-safety': ['error', { noDirectReturnAwait: false }]");
+        expect(result.proposal.missingPresetPlugins.some((p) => p.preset === 'nestjs')).toBe(true);
 
         const lockfile = await readInstalledLockfile(dir);
         expect(lockfile.installed.linter?.['nestjs/no-db-in-controller']?.version).toBe('1.0.0');
@@ -92,8 +96,8 @@ describe('Linter Sync Engine', () => {
         expect(detected.stacks).toEqual(['global', 'tests']);
 
         const result = await applyLinterSync(dir, { stacks: ['global', 'tests'] });
-        expect(result.copiedFiles.some((f) => f.includes('tests/no-trivial-assertions.js'))).toBe(true);
-        expect(result.copiedFiles.some((f) => f.includes('tests/tests-folder-layout.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('rules/tests/no-trivial-assertions.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('rules/tests/tests-folder-layout.js'))).toBe(true);
     });
 
     it('reports untracked local rules in eslint-rules/ and flags custom/ membership', async () => {
