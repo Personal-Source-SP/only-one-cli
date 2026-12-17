@@ -7,7 +7,7 @@ triggers:
   - "assets/agents/skills/**"
   - "only-one/tasks/**"
   - "only-one/INDEX.md"
-archived_at: 2026-12-14T12:45:14+07:00
+archived_at: 2026-12-17T18:45:57+07:00
 status: active
 references:
   - only-one/archives/refactor-dev-skills-standards.md
@@ -25,6 +25,7 @@ affected_modules:
   - assets/agents/skills/only-one-agent-setup
   - assets/agents/skills/only-one-ide-setup
   - assets/agents/skills/only-one-eslint-setup
+  - assets/agents/skills/only-one-eslint-rule
   - assets/agents/skills/only-one-doctor
   - assets/agents/skills/only-one-publish
 ---
@@ -33,7 +34,7 @@ affected_modules:
 
 ## 1. Core Value & Active Invariants
 - **Unified Entry & Size Classifier (`WF-022`)**: `/only-one-do` ([classify-size.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-do/scripts/classify-size.ts)) routes across fast (`/only-one-flash`), debug (`/only-one-debug` for unknown-cause bugfixes), and full SDLC lanes (forced `>= standard` on security/public APIs).
-- **4 Agent-First Admin Skills (`CORE-013`)**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup`, and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`🔴 Sắp Xóa` / `🟡 Sắp Sửa / Cập nhật` / `🟢 Sắp Thêm mới` or `❌ Lỗi` / `⚠️ Cảnh báo`, 1 item/line + `<details>`, locked by `lint-skill-contracts.test.ts`).
+- **5 Agent-First Admin & Authoring Skills (`CORE-013`)**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup` (6 CLI groups + `custom/` migration), `/only-one-eslint-rule` (conflict/upgrade check + Before/After preview + `assets/rule-template.js`), and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`lint-skill-contracts.test.ts`, `eslint-rule-skill.test.ts`).
 - **Planning & Execution (`WF-009`..`WF-025`)**:
   - `only-one-idea`: Reads `INDEX.md`, runs Doubt Cycle (`<= 3` cycles), scaffolds `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` via [scaffold-concept.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts).
   - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; Smart Apply Mode Picker (`apply_mode`: `current-branch` default, `worktree-auto-merge`, `worktree-no-merge`, `new-branch`).
