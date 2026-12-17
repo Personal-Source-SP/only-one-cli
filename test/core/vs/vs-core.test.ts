@@ -1,7 +1,15 @@
 import { dirname, join } from 'node:path';
 
 import { resolveVsEditorCommand, syncVsExtensions } from '@src/core/vs/extensions-sync.js';
-import { mergeSettings, normalizeExtensionIds, parseVsEditorIds, VsEditorId, vsEditors, VsPlatform } from '@src/core/vs/index.js';
+import {
+    mergeSettings,
+    normalizeExtensionIds,
+    parseJsoncObject,
+    parseVsEditorIds,
+    VsEditorId,
+    vsEditors,
+    VsPlatform,
+} from '@src/core/vs/index.js';
 import { PercentProgressReporter } from '@src/core/vs/progress.js';
 import { syncVsSettings } from '@src/core/vs/settings-sync.js';
 import { resolveVsJournalPath, VsSyncTransaction } from '@src/core/vs/transaction.js';
@@ -339,5 +347,96 @@ describe('VS core sync helpers', () => {
                 write: () => undefined,
             }),
         ).rejects.toThrow(/Extension not found/);
+    });
+
+    it('parses JSONC with UTF-8 BOM and escaped quotes containing comment markers', () => {
+        const raw =
+            '\uFEFF{\n  // leading comment\n  "terminal.args": "echo \\"http://example.com\\" /* keep */",\n  "editor.fontSize": 14,\n}\n';
+
+        expect(parseJsoncObject(raw)).toEqual({
+            'editor.fontSize': 14,
+            'terminal.args': 'echo "http://example.com" /* keep */',
+        });
+    });
+
+    it('fails closed without wiping existing settings.json when JSONC is malformed', async () => {
+        const fs = new MemoryFs();
+        seedLibrary(fs);
+        const vscodePath =
+            vsEditors.find((editor) => editor.id === VsEditorId.VSCode)?.resolveSettingsPath('/Users/me', VsPlatform.Darwin) ?? '';
+        const malformedContent = '{ "keep": true, "broken": ';
+        fs.files.set(vscodePath, malformedContent);
+
+        await expect(
+            syncVsSettings({
+                cwd: '/repo',
+                editorIds: [VsEditorId.VSCode],
+                fs,
+                homeDir: '/Users/me',
+                libraryDir: join('/library', 'vs'),
+                platform: VsPlatform.Darwin,
+                runner: new MemoryRunner(),
+                write: () => undefined,
+            }),
+        ).rejects.toThrow(/Failed to parse existing VS Code settings\.json/);
+
+        expect(fs.files.get(vscodePath)).toBe(malformedContent);
+    });
+
+    it('skips rewriting settings.json when no setting keys are selected', async () => {
+        const fs = new MemoryFs();
+        seedLibrary(fs);
+        const vscodePath =
+            vsEditors.find((editor) => editor.id === VsEditorId.VSCode)?.resolveSettingsPath('/Users/me', VsPlatform.Darwin) ?? '';
+        const original = '// keep user comments\n{\n  "keep": true\n}\n';
+        fs.files.set(vscodePath, original);
+
+        const result = await syncVsSettings({
+            cwd: '/repo',
+            editorIds: [VsEditorId.VSCode],
+            fs,
+            homeDir: '/Users/me',
+            libraryDir: join('/library', 'vs'),
+            platform: VsPlatform.Darwin,
+            runner: new MemoryRunner(),
+            settingKeys: [],
+            write: () => undefined,
+        });
+
+        expect(fs.files.get(vscodePath)).toBe(original);
+        expect(result.results[0]).toEqual({ changedKeys: {}, editorName: 'VS Code', newKeys: {} });
+    });
+
+    it('removes a newly created settings.json on rollback instead of writing a 0-byte file', async () => {
+        const fs = new MemoryFs();
+        seedLibrary(fs);
+        const vscodePath =
+            vsEditors.find((editor) => editor.id === VsEditorId.VSCode)?.resolveSettingsPath('/Users/me', VsPlatform.Darwin) ?? '';
+        const rename = vi.spyOn(fs, 'rename').mockImplementation(async (source, target) => {
+            if (target.includes('Antigravity')) throw new Error('write failed');
+
+            const content = fs.files.get(source);
+
+            if (content === undefined) throw missingFile();
+
+            fs.files.set(target, content);
+            fs.files.delete(source);
+        });
+
+        await expect(
+            syncVsSettings({
+                cwd: '/repo',
+                editorIds: [VsEditorId.VSCode, VsEditorId.Antigravity],
+                fs,
+                homeDir: '/Users/me',
+                libraryDir: join('/library', 'vs'),
+                platform: VsPlatform.Darwin,
+                runner: new MemoryRunner(),
+                write: () => undefined,
+            }),
+        ).rejects.toThrow('write failed');
+
+        expect(fs.files.has(vscodePath)).toBe(false);
+        rename.mockRestore();
     });
 });

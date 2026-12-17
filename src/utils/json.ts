@@ -11,11 +11,12 @@ export const stripJsonComments = (input: string): string => {
 
         if (inString) {
             output += current;
+
+            if (current === '"' && !escaped) {
+                inString = false;
+            }
+
             escaped = current === '\\' && !escaped;
-
-            if (current === '"' && !escaped) inString = false;
-
-            if (current !== '\\') escaped = false;
 
             continue;
         }
@@ -49,7 +50,8 @@ export const stripJsonComments = (input: string): string => {
 };
 
 export const parseJsoncObject = (content: string): Record<string, unknown> => {
-    const stripped = stripJsonComments(content).replace(/,(\s*[}\]])/g, '$1');
+    const normalized = content.replace(/^\uFEFF/, '');
+    const stripped = stripJsonComments(normalized).replace(/,(\s*[}\]])/g, '$1');
     const parsed = JSON.parse(stripped) as unknown;
 
     if (!isRecord(parsed)) throw new Error('Expected JSON object');

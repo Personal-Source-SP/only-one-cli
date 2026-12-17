@@ -125,6 +125,32 @@ export const checkExistingVsSettings = async (options: {
     return checks;
 };
 
+const readExistingSettings = async (fs: VsFileSystem, targetPath: string, editorName: string): Promise<Record<string, unknown>> => {
+    let rawContent: string;
+
+    try {
+        rawContent = await fs.readFile(targetPath);
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+            return {};
+        }
+
+        throw error;
+    }
+
+    if (!rawContent.trim()) {
+        return {};
+    }
+
+    try {
+        return parseJsoncObject(rawContent);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        throw new Error(`Failed to parse existing ${editorName} settings.json (${targetPath}): ${message}`);
+    }
+};
+
 export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<VsSettingsSyncResponse> => {
     const fs = request.fs ?? nodeVsFileSystem;
     const runner = request.runner ?? new NodeVsProcessRunner();
@@ -154,19 +180,23 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
             if (!editor) continue;
 
             const targetPath = editor.resolveSettingsPath(request.homeDir, request.platform);
-            await fs.mkdir(dirname(targetPath));
-            let target: Record<string, unknown> = {};
-
-            try {
-                target = parseJsoncObject(await fs.readFile(targetPath));
-            } catch {
-                target = {};
-            }
-
-            await transaction.backupFile(targetPath);
-
             const allowedKeys = request.settingKeysPerEditor?.[editor.id] ?? request.settingKeys;
             const settingsToMerge = allowedKeys ? filterSettingsByKeyList(manifest.settings, allowedKeys) : manifest.settings;
+
+            if (Object.keys(settingsToMerge).length === 0) {
+                results.push({
+                    changedKeys: {},
+                    editorName: editor.name,
+                    newKeys: {},
+                });
+                progress.step(`${editor.name} settings unchanged`);
+                continue;
+            }
+
+            await fs.mkdir(dirname(targetPath));
+            const target = await readExistingSettings(fs, targetPath, editor.name);
+
+            await transaction.backupFile(targetPath);
 
             const nextSettings = mergeSettings(target, settingsToMerge);
 

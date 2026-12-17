@@ -6,6 +6,7 @@ import type { VsFileSystem, VsProcessRunner, VsProgressReporter } from './types.
 export interface VsTransactionFile {
     backupPath: string;
     targetPath: string;
+    existed?: boolean;
 }
 
 export interface VsTransactionExtension {
@@ -60,14 +61,19 @@ export class VsSyncTransaction {
     public async backupFile(targetPath: string): Promise<void> {
         const targetHash = createHash('sha256').update(targetPath).digest('hex');
         const backupPath = `${this.journalPath}.${targetHash}.bak`;
+        let existed = true;
 
         try {
             await this.fs.copyFile(targetPath, backupPath);
-        } catch {
-            await this.fs.writeFile(backupPath, '');
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+                existed = false;
+            } else {
+                throw error;
+            }
         }
 
-        this.journal.files.push({ backupPath, targetPath });
+        this.journal.files.push({ backupPath, existed, targetPath });
         await this.persist();
     }
 
@@ -88,7 +94,9 @@ export class VsSyncTransaction {
         await this.persist();
         await this.fs.rm(this.journalPath);
 
-        for (const file of this.journal.files) await this.fs.rm(file.backupPath);
+        for (const file of this.journal.files) {
+            if (file.existed !== false) await this.fs.rm(file.backupPath);
+        }
 
         try {
             await this.fs.removeEmptyDir(dirname(this.journalPath));
@@ -104,8 +112,12 @@ export class VsSyncTransaction {
             this.progress.rollback(file.targetPath);
 
             try {
-                await this.fs.mkdir(dirname(file.targetPath));
-                await this.fs.copyFile(file.backupPath, file.targetPath);
+                if (file.existed === false) {
+                    await this.fs.rm(file.targetPath);
+                } else {
+                    await this.fs.mkdir(dirname(file.targetPath));
+                    await this.fs.copyFile(file.backupPath, file.targetPath);
+                }
             } catch (error) {
                 rollbackError ??= error instanceof Error ? error : new Error(String(error));
             }
@@ -131,7 +143,9 @@ export class VsSyncTransaction {
 
         await this.fs.rm(this.journalPath);
 
-        for (const file of this.journal.files) await this.fs.rm(file.backupPath);
+        for (const file of this.journal.files) {
+            if (file.existed !== false) await this.fs.rm(file.backupPath);
+        }
     }
 
     private async persist(): Promise<void> {
