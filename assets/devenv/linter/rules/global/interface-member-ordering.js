@@ -1,3 +1,21 @@
+const HANDLER_NAME = /^on[A-Z]/;
+
+function isHandlerOrMethod(member) {
+    if (member.type === 'TSMethodSignature') return true;
+    const name = member.key?.name || '';
+    if (HANDLER_NAME.test(name)) return true;
+    const typeNode = member.typeAnnotation?.typeAnnotation;
+    return typeNode?.type === 'TSFunctionType';
+}
+
+function getMemberLength(member, sourceCode) {
+    return sourceCode
+        .getText(member)
+        .split('\n')
+        .map((line) => line.trim())
+        .join(' ').length;
+}
+
 export const interfaceMemberOrderingRule = {
     meta: {
         type: 'layout',
@@ -11,6 +29,8 @@ export const interfaceMemberOrderingRule = {
                 type: 'object',
                 properties: {
                     ignoreInterfaces: { type: 'array', items: { type: 'string' } },
+                    groupHandlers: { type: 'boolean' },
+                    sortByLength: { type: 'boolean' },
                 },
                 additionalProperties: false,
             },
@@ -22,22 +42,29 @@ export const interfaceMemberOrderingRule = {
     create(context) {
         const opts = context.options?.[0] ?? {};
         const ignoreSet = new Set(opts.ignoreInterfaces || []);
+        const groupHandlers = Boolean(opts.groupHandlers);
+        const sortByLength = opts.sortByLength !== false;
         const sourceCode = context.sourceCode;
+        const getRank = (member) => {
+            if (!groupHandlers) return member.optional ? 1 : 0;
+            const base = isHandlerOrMethod(member) ? 2 : 0;
+            return base + (member.optional ? 1 : 0);
+        };
 
         return {
             TSInterfaceDeclaration(node) {
                 if (node.id?.name && ignoreSet.has(node.id.name)) return;
                 const body = node.body.body;
-                const props = body.filter((m) => m.type === 'TSPropertySignature');
+                const props = body.filter((m) => m.type === 'TSPropertySignature' || (groupHandlers && m.type === 'TSMethodSignature'));
                 if (props.length < 2) return;
 
-                let seenOptional = false;
+                const metrics = props.map((p, idx) => ({ p, idx, rank: getRank(p), len: sortByLength ? getMemberLength(p, sourceCode) : 0 }));
                 let violation = null;
-                for (const member of props) {
-                    if (member.optional) {
-                        seenOptional = true;
-                    } else if (seenOptional) {
-                        violation = member;
+                for (let i = 1; i < metrics.length; i++) {
+                    const prev = metrics[i - 1];
+                    const curr = metrics[i];
+                    if (curr.rank < prev.rank || (curr.rank === prev.rank && curr.len < prev.len)) {
+                        violation = curr.p;
                         break;
                     }
                 }
@@ -50,9 +77,7 @@ export const interfaceMemberOrderingRule = {
                     data: { name },
                     fix(fixer) {
                         if (!sourceCode || !props.every((p) => Array.isArray(p.range))) return null;
-                        const required = props.filter((p) => !p.optional);
-                        const optional = props.filter((p) => p.optional);
-                        const sorted = [...required, ...optional];
+                        const sorted = [...metrics].sort((a, b) => a.rank - b.rank || a.len - b.len || a.idx - b.idx).map((x) => x.p);
                         const fixes = [];
                         for (let i = 0; i < props.length; i++) {
                             if (props[i] !== sorted[i]) {

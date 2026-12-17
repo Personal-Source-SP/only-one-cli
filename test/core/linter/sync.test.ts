@@ -82,4 +82,17 @@ describe('Linter Sync Engine', () => {
         const lockfile = await readInstalledLockfile(dir);
         expect(lockfile.installed.linter?.['nestjs/no-db-in-controller']).toBeUndefined();
     });
+
+    it('auto-detects and syncs tests stack when vitest or jest is present', async () => {
+        const dir = await createTempProject({
+            devDependencies: { vitest: '^3.0.0', typescript: '^5.0.0', 'typescript-eslint': '^8.0.0' },
+        });
+
+        const detected = await detectProjectStacks(dir);
+        expect(detected.stacks).toEqual(['global', 'tests']);
+
+        const result = await applyLinterSync(dir, { stacks: ['global', 'tests'] });
+        expect(result.copiedFiles.some((f) => f.includes('tests/no-trivial-assertions.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('tests/tests-folder-layout.js'))).toBe(true);
+    });
 });

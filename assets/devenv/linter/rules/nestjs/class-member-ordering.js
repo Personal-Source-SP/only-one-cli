@@ -2,8 +2,10 @@ const RELATION_DECORATORS = new Set(['OneToOne', 'OneToMany', 'ManyToOne', 'Many
 const METHOD_GROUPS = {
     1: 'public sync',
     2: 'public async',
-    3: 'private sync',
-    4: 'private async',
+    3: 'protected sync',
+    4: 'protected async',
+    5: 'private sync',
+    6: 'private async',
 };
 
 function getDecoratorName(decorator) {
@@ -56,12 +58,9 @@ function getEntityPropCategory(prop) {
 }
 
 function getMethodCategory(node) {
-    const isPrivate = node.accessibility === 'private' || node.accessibility === 'protected';
-    const isAsync = Boolean(node.value?.async);
-    if (!isPrivate && !isAsync) return 1;
-    if (!isPrivate && isAsync) return 2;
-    if (isPrivate && !isAsync) return 3;
-    return 4;
+    const visibility = node.key?.type === 'PrivateIdentifier' ? 'private' : (node.accessibility ?? 'public');
+    const visibilityOffset = { public: 0, protected: 2, private: 4 }[visibility];
+    return visibilityOffset + (node.value?.async ? 2 : 1);
 }
 
 export const classMemberOrderingRule = {
@@ -156,10 +155,9 @@ export const classMemberOrderingRule = {
                                 messageId: 'invalidMethodOrder',
                                 data: { methodName: violation.key?.name || 'method', currGroup: METHOD_GROUPS[getMethodCategory(violation)], prevGroup: METHOD_GROUPS[getMethodCategory(methods[idx - 1])] },
                                 fix(fixer) {
-                                    const firstBlock = getMemberBlock(methods[0], sourceCode);
-                                    const lastBlock = getMemberBlock(methods[methods.length - 1], sourceCode);
-                                    const sorted = methods.map((m, i) => ({ cat: getMethodCategory(m), idx: i, text: getMemberBlock(m, sourceCode).text })).sort((a, b) => a.cat - b.cat || a.idx - b.idx);
-                                    return fixer.replaceTextRange([firstBlock.start, lastBlock.end], sorted.map((s) => s.text).join('\n\n'));
+                                    const blocks = methods.map((m) => getMemberBlock(m, sourceCode));
+                                    const order = methods.map((m, i) => ({ cat: getMethodCategory(m), idx: i })).sort((a, b) => a.cat - b.cat || a.idx - b.idx);
+                                    return blocks.map((block, i) => fixer.replaceTextRange([block.start, block.end], blocks[order[i].idx].text));
                                 },
                             });
                         }

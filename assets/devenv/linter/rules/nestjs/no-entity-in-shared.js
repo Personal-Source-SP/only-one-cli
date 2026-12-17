@@ -1,4 +1,5 @@
 const FORBIDDEN_SHARED_IMPORTS = /([/\\]modules[/\\]|app\.module)/;
+const ALLOWED_SHARED_IMPORTS = /[/\\]modules[/\\](?:[^/\\]+[/\\])+constants(?:[/\\]|$)/;
 
 export const noEntityInSharedRule = {
     meta: {
@@ -14,7 +15,8 @@ export const noEntityInSharedRule = {
         if (!filename.includes('/shared/')) return {};
         return {
             ImportDeclaration(node) {
-                if (FORBIDDEN_SHARED_IMPORTS.test(node.source.value)) {
+                const source = node.source.value;
+                if (FORBIDDEN_SHARED_IMPORTS.test(source) && !ALLOWED_SHARED_IMPORTS.test(source)) {
                     context.report({ node, messageId: 'noEntityInShared' });
                 }
             },

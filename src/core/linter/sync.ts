@@ -4,7 +4,7 @@ import path from 'node:path';
 import { readInstalledLockfile, recordInstalledAssetsBatch, removeInstalledAsset } from '@/core/assets/lockfile.js';
 import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
-export type LinterGroup = 'global' | 'nextjs' | 'nestjs' | 'design-system' | 'i18n';
+export type LinterGroup = 'global' | 'nextjs' | 'nestjs' | 'tests' | 'design-system' | 'i18n';
 export type LinterSeverity = 'warn' | 'error';
 
 export interface LinterRuleManifest {
@@ -99,6 +99,10 @@ export async function detectProjectStacks(projectDir: string): Promise<DetectedS
     if ('next' in deps || 'react' in deps) stacks.push('nextjs');
 
     if ('@nestjs/core' in deps || '@nestjs/common' in deps) stacks.push('nestjs');
+
+    if ('vitest' in deps || 'jest' in deps || '@jest/globals' in deps || 'mocha' in deps || '@playwright/test' in deps) {
+        stacks.push('tests');
+    }
 
     const eslintVersion = deps.eslint;
     const hasEslint = Boolean(eslintVersion);

@@ -72,7 +72,10 @@ export function createSetupCommand(deps: ProgramDeps): Command {
         .option('--mcp <names>', 'Comma-separated MCP server IDs to configure')
         .option('--package <names>', 'Comma-separated dependency package IDs to install')
         .option('--configs <names>', 'Comma-separated configuration template names to copy')
-        .option('--linter [stacks]', 'Sync standalone ESLint v9 rules by stack group (auto or global,nextjs,nestjs,design-system,i18n)')
+        .option(
+            '--linter [stacks]',
+            'Sync standalone ESLint v9 rules by stack group (auto or global,nextjs,nestjs,tests,design-system,i18n)',
+        )
         .option('--severity <level>', 'Override ESLint rule severity (warn or error)')
         .option('--update', 'Refresh already-installed skills, rules, hooks, and combos', false)
         .option('--prune', 'Remove orphaned assets when used with --update', false)

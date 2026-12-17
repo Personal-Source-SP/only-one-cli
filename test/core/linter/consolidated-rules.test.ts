@@ -27,9 +27,10 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Consolidated ESLint Rules & Manifest', () => {
-    it('keeps 22 standalone rules with error defaultSeverity', () => {
-        expect(manifest.rules).toHaveLength(22);
-        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(22);
+    it('keeps 38 standalone rules across 6 groups with error defaultSeverity and README docs', () => {
+        expect(manifest.groups).toEqual(['global', 'nextjs', 'nestjs', 'tests', 'design-system', 'i18n']);
+        expect(manifest.rules).toHaveLength(38);
+        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(38);
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [
@@ -48,6 +49,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             'nestjs/service-method-ordering',
             'nestjs/bank-driver-layout',
             'nestjs/require-automap-decorator',
+            'nextjs/react-hooks-order',
         ];
 
         for (const removed of removedIds) {
@@ -65,6 +67,14 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             for (const level of Object.values(groupRules)) {
                 expect(level).toBe('error');
             }
+        }
+
+        const readmePath = path.resolve(process.cwd(), 'assets/devenv/linter/README.md');
+        expect(fs.existsSync(readmePath)).toBe(true);
+        const readme = fs.readFileSync(readmePath, 'utf-8');
+
+        for (const rule of manifest.rules) {
+            expect(readme).toContain(rule.ruleName);
         }
     });
 
@@ -219,7 +229,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                 },
                 {
                     code: 'class S {\nprivate priv() {}\npub() {}\n}',
-                    output: 'class S {\npub() {}\n\nprivate priv() {}\n}',
+                    output: 'class S {\npub() {}\nprivate priv() {}\n}',
                     filename: 'u.service.ts',
                     errors: [{ messageId: 'invalidMethodOrder' }],
                 },

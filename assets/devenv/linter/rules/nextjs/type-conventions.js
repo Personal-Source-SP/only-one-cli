@@ -1,12 +1,12 @@
-function hasTypeLiteral(node) {
-    if (!node) return false;
-    if (node.type === 'TSTypeLiteral') return true;
-    if (node.type === 'TSArrayType') return hasTypeLiteral(node.elementType);
-    if (node.type === 'TSUnionType' || node.type === 'TSIntersectionType') {
-        return node.types.some((t) => hasTypeLiteral(t));
-    }
-    return false;
+const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/;
+const WRAPPERS = new Set(['memo', 'forwardRef']);
+
+function unwrapComponent(node) {
+    if (node?.type !== 'CallExpression') return node;
+    const callee = node.callee.property ?? node.callee;
+    return WRAPPERS.has(callee.name) ? unwrapComponent(node.arguments[0]) : node;
 }
+const isFn = (node) => /^(ArrowFunctionExpression|FunctionExpression|FunctionDeclaration)$/.test(node?.type);
 
 export const typeConventionsRule = {
     meta: {
@@ -17,7 +17,7 @@ export const typeConventionsRule = {
                 type: 'object',
                 properties: {
                     propsMustBeTypeAlias: { type: 'boolean' },
-                    noNestedInlineObjectType: { type: 'boolean' },
+                    checkPropsConvention: { type: 'boolean' },
                     noDomainTypesInTsx: { type: 'boolean' },
                 },
                 additionalProperties: false,
@@ -25,7 +25,9 @@ export const typeConventionsRule = {
         ],
         messages: {
             useTypeAlias: 'Declare "{{name}}" as a type alias (type {{name}} = ...) instead of an interface.',
-            noNestedInlineObject: 'Extract nested inline object type into a named type or interface.',
+            typeName: 'Rename "{{name}}" to "I{{name}}": props type must start with I.',
+            destructure: 'Destructure props of {{component}} in its parameter list.',
+            propsType: 'Type props of {{component}} as {{expected}}.',
             noDomainTypesInTsx: 'Move domain type "{{name}}" out of .tsx file into a dedicated types/ module.',
         },
     },
@@ -33,25 +35,48 @@ export const typeConventionsRule = {
         const filename = (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
         const opts = context.options?.[0] ?? {};
         const checkPropsAlias = opts.propsMustBeTypeAlias !== false;
-        const checkNestedInline = opts.noNestedInlineObjectType !== false && filename.includes('/types/');
-        const checkDomainInTsx = opts.noDomainTypesInTsx !== false && filename.endsWith('.tsx');
+        const checkPropsConvention = opts.checkPropsConvention !== false;
+        const isTsx = filename.endsWith('.tsx');
+        const checkDomainInTsx = opts.noDomainTypesInTsx !== false && isTsx;
 
         const checkDomainType = (node) => {
             if (checkDomainInTsx && node.id && !node.id.name.endsWith('Props')) {
                 context.report({ node, messageId: 'noDomainTypesInTsx', data: { name: node.id.name } });
             }
         };
+        const checkPropsName = (node) => {
+            const name = node.id?.name;
+            if (checkPropsConvention && name && name.endsWith('Props') && !/^I[A-Z]/.test(name)) {
+                context.report({ node: node.id, messageId: 'typeName', data: { name } });
+            }
+        };
+        const checkComponent = (id, value) => {
+            const fn = unwrapComponent(value);
+            if (!checkPropsConvention || !isTsx || !id || !COMPONENT_NAME.test(id.name) || !isFn(fn)) return;
+            const props = fn.params[0];
+            if (!props) return;
+            const expected = `I${id.name}Props`;
+            if (props.type !== 'ObjectPattern') {
+                context.report({ node: props, messageId: 'destructure', data: { component: id.name } });
+            } else if (props.typeAnnotation?.typeAnnotation?.typeName?.name !== expected) {
+                context.report({ node: props, messageId: 'propsType', data: { component: id.name, expected } });
+            }
+        };
+        const isTopLevel = (node) => node.parent?.type === 'Program' || node.parent?.type?.startsWith('Export');
 
         return {
+            TSTypeAliasDeclaration: checkPropsName,
             TSInterfaceDeclaration(node) {
-                if (checkPropsAlias && filename.endsWith('.tsx') && node.id && node.id.name.endsWith('Props')) {
+                checkPropsName(node);
+                if (checkPropsAlias && isTsx && node.id && node.id.name.endsWith('Props')) {
                     context.report({ node, messageId: 'useTypeAlias', data: { name: node.id.name } });
                 }
             },
-            TSPropertySignature(node) {
-                if (checkNestedInline && node.typeAnnotation && hasTypeLiteral(node.typeAnnotation.typeAnnotation)) {
-                    context.report({ node, messageId: 'noNestedInlineObject' });
-                }
+            VariableDeclaration(node) {
+                if (isTopLevel(node)) node.declarations.forEach((item) => checkComponent(item.id, item.init));
+            },
+            FunctionDeclaration(node) {
+                if (isTopLevel(node)) checkComponent(node.id, node);
             },
             'Program > TSInterfaceDeclaration, Program > ExportNamedDeclaration > TSInterfaceDeclaration': checkDomainType,
             'Program > TSTypeAliasDeclaration, Program > ExportNamedDeclaration > TSTypeAliasDeclaration': checkDomainType,

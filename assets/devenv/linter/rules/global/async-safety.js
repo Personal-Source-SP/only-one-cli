@@ -1,3 +1,14 @@
+const FUNCTION_BOUNDARY = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+
+function isInsideTryBlock(node) {
+    let curr = node.parent;
+    while (curr && !FUNCTION_BOUNDARY.has(curr.type)) {
+        if (curr.type === 'BlockStatement' && curr.parent?.type === 'TryStatement' && curr.parent.block === curr) return true;
+        curr = curr.parent;
+    }
+    return false;
+}
+
 export const asyncSafetyRule = {
     meta: {
         type: 'problem',
@@ -41,7 +52,7 @@ export const asyncSafetyRule = {
             },
             ReturnStatement(node) {
                 if (!noDirectReturnAwait) return;
-                if (node.argument && node.argument.type === 'AwaitExpression') {
+                if (node.argument && node.argument.type === 'AwaitExpression' && !isInsideTryBlock(node)) {
                     context.report({ node, messageId: 'directReturnAwait' });
                 }
             },

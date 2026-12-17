@@ -3,7 +3,6 @@ import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
 import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/global/async-safety.js';
-import { noTrivialAssertionsRule } from '../../../assets/devenv/linter/rules/global/no-trivial-assertions.js';
 import { noDbCouplingInDtoRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-coupling-in-dto.js';
 import { noDbInControllerRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-in-controller.js';
 import { noEntityInSharedRule } from '../../../assets/devenv/linter/rules/nestjs/no-entity-in-shared.js';
@@ -13,6 +12,7 @@ import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs
 import { noRawFetchInUiRule } from '../../../assets/devenv/linter/rules/nextjs/no-raw-fetch-in-ui.js';
 import { noServerImportInClientRule } from '../../../assets/devenv/linter/rules/nextjs/no-server-import-in-client.js';
 import { typeConventionsRule } from '../../../assets/devenv/linter/rules/nextjs/type-conventions.js';
+import { noTrivialAssertionsRule } from '../../../assets/devenv/linter/rules/tests/no-trivial-assertions.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -24,7 +24,7 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Grouped ESLint v9 Custom Rules', () => {
-    it('validates global/no-trivial-assertions', () => {
+    it('validates tests/no-trivial-assertions', () => {
         tsRuleTester.run('no-trivial-assertions', noTrivialAssertionsRule, {
             valid: [{ code: 'expect(user.id).toBe("u-1");', filename: 'user.test.ts' }],
             invalid: [
@@ -118,25 +118,20 @@ describe('Grouped ESLint v9 Custom Rules', () => {
     it('validates nextjs rules', () => {
         tsRuleTester.run('type-conventions', typeConventionsRule, {
             valid: [
-                { code: 'type CardProps = { title: string };', filename: 'Card.tsx' },
+                { code: 'type ICardProps = { title: string };', filename: 'Card.tsx' },
                 { code: 'export type User = { profile: UserProfile };', filename: 'src/types/user.ts' },
-                { code: 'type ButtonProps = { label: string };', filename: 'Button.tsx' },
+                { code: 'type IButtonProps = { label: string };', filename: 'Button.tsx' },
                 {
-                    code: 'interface CardProps { title: string; }',
+                    code: 'interface ICardProps { title: string; }',
                     filename: 'Card.tsx',
                     options: [{ propsMustBeTypeAlias: false }],
                 },
             ],
             invalid: [
                 {
-                    code: 'interface CardProps { title: string; }',
+                    code: 'interface ICardProps { title: string; }',
                     filename: 'Card.tsx',
                     errors: [{ messageId: 'useTypeAlias' }],
-                },
-                {
-                    code: 'export interface User { profile: { name: string }; }',
-                    filename: 'src/types/user.ts',
-                    errors: [{ messageId: 'noNestedInlineObject' }],
                 },
                 {
                     code: 'interface OrderRecord { id: string; }',
