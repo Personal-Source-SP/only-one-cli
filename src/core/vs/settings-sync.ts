@@ -67,16 +67,6 @@ export const filterSettingsByKeyList = (settingsObj: Record<string, unknown>, al
         }
     }
 
-    if (Object.keys(result).length < allowedSet.size) {
-        const flat = flattenSettings(settingsObj);
-
-        for (const key of allowedKeys) {
-            if (!(key in result) && key in flat) {
-                result[key] = flat[key];
-            }
-        }
-    }
-
     return result;
 };
 
@@ -89,8 +79,7 @@ export const checkExistingVsSettings = async (options: {
 }): Promise<ExistingVsSettingCheck[]> => {
     const fs = options.fs ?? nodeVsFileSystem;
     const manifest = await loadVsLibraryManifest(fs, options.libraryDir);
-    const manifestFlat = flattenSettings(manifest.settings);
-    const manifestKeys = Object.keys(manifestFlat);
+    const manifestKeys = Object.keys(manifest.settings);
     const checks: ExistingVsSettingCheck[] = [];
 
     for (const editorId of options.editorIds) {
@@ -107,17 +96,15 @@ export const checkExistingVsSettings = async (options: {
             target = {};
         }
 
-        const targetFlat = flattenSettings(target);
-
         for (const key of manifestKeys) {
-            const exists = key in targetFlat;
+            const exists = key in target;
             checks.push({
-                currentValue: targetFlat[key],
+                currentValue: target[key],
                 editorId,
                 editorName: editor.name,
                 exists,
                 key,
-                newValue: manifestFlat[key],
+                newValue: manifest.settings[key],
             });
         }
     }

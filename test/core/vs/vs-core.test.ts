@@ -11,7 +11,7 @@ import {
     VsPlatform,
 } from '@src/core/vs/index.js';
 import { PercentProgressReporter } from '@src/core/vs/progress.js';
-import { syncVsSettings } from '@src/core/vs/settings-sync.js';
+import { checkExistingVsSettings, filterSettingsByKeyList, syncVsSettings } from '@src/core/vs/settings-sync.js';
 import { resolveVsJournalPath, VsSyncTransaction } from '@src/core/vs/transaction.js';
 import type { VsFileSystem, VsProcessResult, VsProcessRunner } from '@src/core/vs/types.js';
 import { describe, expect, it, vi } from 'vitest';
@@ -438,5 +438,51 @@ describe('VS core sync helpers', () => {
 
         expect(fs.files.has(vscodePath)).toBe(false);
         rename.mockRestore();
+    });
+
+    it('preserves flat dot-keys and object-valued VS Code settings when filtering', () => {
+        const manifestSettings = {
+            '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
+            'editor.codeActionsOnSave': { 'source.fixAll.eslint': 'explicit' },
+            'workbench.iconTheme': 'material-icon-theme',
+        };
+
+        expect(filterSettingsByKeyList(manifestSettings, ['workbench.iconTheme', '[typescript]', 'editor.codeActionsOnSave'])).toEqual(
+            manifestSettings,
+        );
+    });
+
+    it('does not treat broken nested objects as matching flat VS Code settings', async () => {
+        const fs = new MemoryFs();
+        const libraryDir = join('/library', 'vs');
+        fs.files.set(
+            join(libraryDir, 'settings.json'),
+            JSON.stringify({
+                '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
+                'workbench.iconTheme': 'material-icon-theme',
+            }),
+        );
+        fs.files.set(join(libraryDir, 'extensions.json'), JSON.stringify({ extensions: [] }));
+
+        const vscodePath =
+            vsEditors.find((editor) => editor.id === VsEditorId.VSCode)?.resolveSettingsPath('/Users/me', VsPlatform.Darwin) ?? '';
+        fs.files.set(
+            vscodePath,
+            JSON.stringify({
+                '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
+                workbench: { iconTheme: 'material-icon-theme' },
+            }),
+        );
+
+        const checks = await checkExistingVsSettings({
+            editorIds: [VsEditorId.VSCode],
+            fs,
+            homeDir: '/Users/me',
+            libraryDir,
+            platform: VsPlatform.Darwin,
+        });
+
+        expect(checks.find((c) => c.key === 'workbench.iconTheme')?.exists).toBe(false);
+        expect(checks.find((c) => c.key === '[typescript]')?.exists).toBe(true);
     });
 });
