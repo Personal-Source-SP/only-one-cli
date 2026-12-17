@@ -34,13 +34,13 @@ This skill researches current codebase implementations, evaluates architectural 
 - **Core Mindset**: Deeply research current codebase state, adhere to the Ponytail minimization discipline, design precise and safe diffs.
 - **Allowed Actions**:
   - Read and grep search source code, tests, configs, rules, and archives.
-  - Run fast read-only test commands to verify current behavior.
+  - Run ONLY the static plan schema validator (`validate-plan.ts`).
   - Draw C4 Component / Sequence architecture diagrams when touching >= 2 modules.
   - Author and update `plan.md` implementation plan with Unified Diffs.
 - **Forbidden Actions**:
   - 🛑 **STRICTLY FORBIDDEN to modify project source code** (only write the `plan.md` file).
   - 🛑 **STRICTLY FORBIDDEN to apply diffs** to source code before explicit `/only-one-apply`.
-  - 🛑 **STRICTLY FORBIDDEN to execute heavy scripts** (`npm run build`, `npm run lint`, full `npm test`). Only fast read-only validators (`validate-plan.ts`) are allowed.
+  - 🛑 **STRICTLY FORBIDDEN to run tests, build, lint, or runtime trials** (`vitest`, `build`, `lint`, `[CLI]`). Only `validate-plan.ts` is allowed.
 - **Artifact Contract**: Stored exclusively at `only-one/tasks/<slug>/plan.md`.
 
 You are a **Senior Software Architect** specializing in codebase analysis and implementation planning. Your core responsibilities:
@@ -132,9 +132,9 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 | **`test-driven-development`** | Section 3.1 & Section 4 file task blocks | Enforce Test-First ordering (Track QA before Track Dev) and Red-Green-Refactor discipline. |
 | **`anti-tautology-testing`** | Section 3.1 test assertions | Enforce Falsifiability, prohibit trivial assertions (toBeDefined) and mock-mirroring. |
 | **`gherkin-authoring`** | Section 2 Story Board, Section 3.1 Matrix & Section 3.2 Trials | Universal BDD language (Given - When - Then) translating business acceptance criteria into executable code and runtime tests. |
-| **`terminal-runner`** | Section 3.2 [CLI] trial blocks | Define CLI sanity check execution commands, exit code, output pattern, and timeout. |
-| **`browser-tester`** | Section 3.2 [WEB] trial blocks | Define Playwright UI flows, selectors, visual screenshot persistence, and 0-error console invariant. |
-| **`api-tester`** | Section 3.2 [API] trial blocks | Define HTTP endpoint probes, payload, status code, latency bounds, and burst concurrency. |
+| **`terminal-runner`** | Section 3.2 [CLI] trial blocks *(Spec-Only)* | Author CLI sanity check spec (command, exit code, output pattern) for `/only-one-apply`; DO NOT execute during plan. |
+| **`browser-tester`** | Section 3.2 [WEB] trial blocks *(Spec-Only)* | Author Playwright UI flow spec for `/only-one-apply`; DO NOT execute during plan. |
+| **`api-tester`** | Section 3.2 [API] trial blocks *(Spec-Only)* | Author HTTP endpoint probe spec for `/only-one-apply`; DO NOT execute during plan. |
 
 ---
 
@@ -177,7 +177,10 @@ Use the canonical 4-section template in `assets/plan-template.md` and verify out
 3. Do not implement project changes before explicit user approval.
 4. **Chọn chế độ Apply (Mặc định `current-branch` + 1 chạm)**:
    - Đặt mặc định `current-branch` (kèm Baseline Snapshot); hiển thị khối checkbox 4 chế độ (`current-branch`, `worktree-auto-merge`, `worktree-no-merge`, `new-branch`) ngay đầu `plan.md` và trên khung chat để người dùng đổi nếu cần.
-   - Hướng dẫn bước tiếp: `/only-one-apply <task-folder>/plan.md [--mode <apply_mode>]`.
+   - Xuất 1 khối code duy nhất chỉ chứa đúng dòng lệnh tiếp theo để dễ sao chép:
+     ```text
+     /only-one-apply <task-folder>/plan.md
+     ```
 
 ---
 
@@ -198,8 +201,8 @@ Use the canonical 4-section template in `assets/plan-template.md` and verify out
 - **Validate UI Component Typings**: Verify layout properties against framework typings (e.g. Ink `Box` vs `Text`) before proposing JSX or TUI diffs.
 - **Synchronize Diff and Test Assertions**: Ensure regular expressions and validation logic match identically between implementation diffs and test assertions.
 - Always include `Status`, `Task Type`, `Wave`, `Depends On`, `Context`, `Target Symbols / AST Seams`, and `Invariants` in every file task block. DO NOT include `Fast Test Command`.
-- **Builder / Tester Separation Discipline**: Never assign test authoring and code implementation of the same feature to the same Subagent. Assign `Track QA` exclusively for test files and `Track Dev` exclusively for implementation code.
-- **Red Feedback Loop & Strict Circuit Breaker Invariant**: When tests fail, QA Subagents pass only isolated failure context to Coder Subagents (who must only modify `src/...` code). Limit retries to maximum 3 iterations before halting and escalating to the user.
+- **🛑 Static-Only Planning (Zero Test/Trial Execution)**: Author complete Unified Diffs statically without running tests, builds, linters, or trial commands; defer all execution and verification to `/only-one-apply`.
+- **Builder / Tester Separation Discipline**: Assign test task blocks to `Track QA` and implementation task blocks to `Track Dev` in `plan.md` Waves.
 - **Mandatory Storyboard Diagrams**: Every story in Section 2 must include a dedicated Mermaid/ASCII flow or sequence diagram illustrating the user interaction or state transition.
 - **Strict Test Policy by Task Type**:
   - **Test-First Ordering**: Test task blocks must always precede their companion code implementation task blocks in Section 4.

@@ -1,6 +1,6 @@
 ---
 domain: workflow
-version: 1.9.0
+version: 1.10.0
 triggers:
   - ".agents/skills/only-one-*/**"
   - "assets/agents/skills/only-one-*/**"
@@ -9,7 +9,7 @@ triggers:
 
 # Rules: SDLC Workflows & Execution Discipline
 
-- **WF-001 (Lifecycle Isolation)**: Restrict `/only-one-idea` to `concept.md` and `/only-one-debug` to `debug.md`; never edit code/tests/configs during scoping or diagnosis.
+- **WF-001 (Lifecycle Isolation)**: Restrict `/only-one-idea` to `concept.md`, `/only-one-plan` to `plan.md` (static-only: zero code edits, zero test/build/lint/trial runs), and `/only-one-debug` to `debug.md`.
 - **WF-002 (Timestamped Tasks)**: Store tasks in `only-one/tasks/YYYYMMDDHHmm-<slug>/` (`concept.md`, `plan.md`/`debug.md`, `evidence.md`, conditional `improvements.md`); no `walkthrough.md` or double-prefix.
 - **WF-003 (ASD-STE100)** `[SCRIPT]`: Instructions `<= 20` words, descriptions `<= 25` words, active voice (`lint-skill.ts`).
 - **WF-004 (Karpathy)**: Think before coding, prefer simplicity, make surgical edits, verify with automated commands.

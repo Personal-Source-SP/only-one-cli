@@ -315,7 +315,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-plan',
-        version: '0.0.17',
+        version: '0.0.18',
         description:
             'Research current code and create a focused, diff-centric implementation plan with Directory Structure, machine-readable File Changes, Unified Diffs, and Verification.',
         sourceType: 'local',
@@ -331,7 +331,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-debug',
-        version: '0.0.14',
+        version: '0.0.15',
         description:
             'Perform systematic RCA in a three-section debug.md and formulate executable file-centric patch blocks with a red feedback loop.',
         sourceType: 'local',

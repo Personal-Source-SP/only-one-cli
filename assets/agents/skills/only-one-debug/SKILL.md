@@ -127,13 +127,12 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 
 ### Step 5 — Review Gate & Handoff
 
-1. Save `debug.md` inside the task folder.
-2. Stop without modifying product source code or executing the patch.
-3. Present concise Diagnosis and patch scope, then guide:
+1. Lưu `debug.md` vào đúng thư mục task (`only-one/tasks/<slug>/debug.md`).
+2. Dừng ngay lập tức; tuyệt đối không sửa mã nguồn sản phẩm hoặc chạy áp dụng bản vá.
+3. Trình bày ngắn gọn bằng **Tiếng Việt** (không lan man): đường dẫn `debug.md`, nguyên nhân gốc và phạm vi tệp sửa.
+4. Kết thúc bằng **duy nhất 1 khối code chỉ chứa đúng 1 dòng lệnh tiếp theo** để dễ sao chép (không kèm câu dẫn hay giải thích bên trong khối code):
 
 ```text
-Diagnosis & patch blueprint completed at: only-one/tasks/<slug>/debug.md
-To apply the patch and run regression verification, execute:
 /only-one-apply only-one/tasks/<slug>/debug.md
 ```
 
@@ -147,13 +146,13 @@ Use the canonical 4-section template in `assets/debug-template.md` and verify ou
 
 ## 4. Summary Report
 
-Xuất báo cáo khung chat bằng Tiếng Việt gồm đường dẫn `debug.md`, Triệu chứng, Nguyên nhân gốc, Đề xuất sửa, tệp thay đổi và lệnh Red Test.
+Xuất báo cáo khung chat ngắn gọn bằng **Tiếng Việt** (không lan man) gồm: đường dẫn `debug.md`, Triệu chứng, Nguyên nhân gốc, Phạm vi sửa, lệnh Red Test, và khối code copy 1 dòng `/only-one-apply only-one/tasks/<slug>/debug.md`.
 
 ---
 
 ## Guardrails
 
-- **Mandatory Vietnamese Output**: Write `debug.md` narrative and chat reports in Vietnamese; keep symbols, paths, and commands in English.
+- **🛑 Mandatory Vietnamese Output**: Mọi nội dung diễn giải trong `debug.md`, báo cáo khung chat và lời dẫn bàn giao BẮT BUỘC viết ngắn gọn bằng **Tiếng Việt** (không lan man); chỉ giữ tiếng Anh cho code symbols, đường dẫn tệp, khối diff và lệnh CLI.
 - **Strict Lifecycle Isolation**: Never modify product source code or execute the patch during `/only-one-debug`.
 - **Enforce 80% ASD-STE100 Writing Specification**: Sentence length <= 20 words for instructions, <= 25 words for context, eliminate passive voice, and structure fixes as Prerequisites -> Action -> Verification.
 - **Enforce Mandatory Failure Trace Diagram**: Always include a Mermaid sequence or divergence diagram in Section 1 Diagnosis to prove the broken mechanical boundary visually.
