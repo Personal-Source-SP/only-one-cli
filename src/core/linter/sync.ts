@@ -55,6 +55,12 @@ export interface LinterSyncOptions {
     prune?: boolean;
 }
 
+export interface UntrackedLocalRule {
+    relativePath: string;
+    inCustomDir: boolean;
+    basename: string;
+}
+
 export interface LinterSyncProposal {
     projectDir: string;
     targetDir: string;
@@ -67,6 +73,8 @@ export interface LinterSyncProposal {
     eslintConfigFile?: string;
     parserWarning?: string;
     items: LinterSyncItem[];
+    untrackedLocalRules: UntrackedLocalRule[];
+    hasCustomConfig: boolean;
 }
 
 export interface LinterSyncResult {
@@ -74,6 +82,87 @@ export interface LinterSyncResult {
     copiedFiles: string[];
     prunedIds: string[];
     configPath: string;
+    customConfigPath: string;
+    customConfigCreated: boolean;
+}
+
+const CUSTOM_DIR_NAME = 'custom';
+const CUSTOM_CONFIG_FILENAME = 'index.mjs';
+
+function isCustomRuleIdOrPath(value: string): boolean {
+    const normalized = value.replace(/\\/g, '/').replace(/^\.\//, '');
+
+    return normalized.startsWith(`${CUSTOM_DIR_NAME}/`) || normalized.includes(`/${CUSTOM_DIR_NAME}/`);
+}
+
+function generateEmptyCustomConfig(): string {
+    return [
+        '// Project-specific business ESLint rules (managed by this repository, never overwritten by only-one CLI).',
+        'export const customPlugin = {',
+        '    rules: {},',
+        '};',
+        '',
+        'export default [',
+        '    {',
+        "        plugins: { 'project-custom': customPlugin },",
+        '    },',
+        '];',
+        '',
+    ].join('\n');
+}
+
+async function scanUntrackedLocalRules(
+    projectDir: string,
+    targetDir: string,
+    managedRelPaths: Set<string>,
+): Promise<{ untrackedLocalRules: UntrackedLocalRule[]; hasCustomConfig: boolean }> {
+    const rootDir = path.join(projectDir, targetDir);
+    const untrackedLocalRules: UntrackedLocalRule[] = [];
+    let hasCustomConfig = false;
+
+    async function walk(currentDir: string): Promise<void> {
+        let entries;
+
+        try {
+            entries = await fs.readdir(currentDir, { withFileTypes: true });
+        } catch {
+            return;
+        }
+
+        for (const entry of entries) {
+            const fullPath = path.join(currentDir, entry.name);
+
+            if (entry.isDirectory()) {
+                await walk(fullPath);
+                continue;
+            }
+
+            if (!/\.(?:js|mjs|cjs)$/.test(entry.name)) continue;
+
+            const relFromProject = path.relative(projectDir, fullPath).replace(/\\/g, '/');
+            const relFromTarget = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+
+            if (relFromTarget === 'only-one.config.mjs') continue;
+
+            if (relFromTarget === `${CUSTOM_DIR_NAME}/${CUSTOM_CONFIG_FILENAME}`) {
+                hasCustomConfig = true;
+                continue;
+            }
+
+            if (managedRelPaths.has(relFromProject)) continue;
+
+            untrackedLocalRules.push({
+                relativePath: relFromProject,
+                inCustomDir: relFromTarget.startsWith(`${CUSTOM_DIR_NAME}/`),
+                basename: entry.name,
+            });
+        }
+    }
+
+    await walk(rootDir);
+    untrackedLocalRules.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+
+    return { untrackedLocalRules, hasCustomConfig };
 }
 
 async function loadLinterManifest(): Promise<{ assetsDir: string; manifest: LinterManifest }> {
@@ -147,11 +236,13 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
 
     const items: LinterSyncItem[] = [];
     const activeIds = new Set<string>();
+    const managedRelPaths = new Set<string>();
 
     for (const rule of manifest.rules) {
         if (!selectedSet.has(rule.group)) continue;
 
         activeIds.add(rule.id);
+        managedRelPaths.add(path.join(targetDir, rule.file).replace(/\\/g, '/'));
         const current = installed[rule.id];
         const severity = options.severity ?? rule.defaultSeverity;
 
@@ -188,6 +279,8 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     }
 
     for (const [installedId, rec] of Object.entries(installed)) {
+        if (isCustomRuleIdOrPath(installedId)) continue;
+
         if (!activeIds.has(installedId)) {
             const group = (installedId.split('/')[0] ?? 'global') as LinterGroup;
             items.push({
@@ -201,6 +294,8 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         }
     }
 
+    const { untrackedLocalRules, hasCustomConfig } = await scanUntrackedLocalRules(projectDir, targetDir, managedRelPaths);
+
     return {
         projectDir,
         targetDir,
@@ -213,6 +308,8 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         eslintConfigFile: detected.eslintConfigFile,
         parserWarning: detected.parserWarning,
         items,
+        untrackedLocalRules,
+        hasCustomConfig,
     };
 }
 
@@ -262,6 +359,18 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
+    const customDir = path.join(destRoot, CUSTOM_DIR_NAME);
+    const customConfigPath = path.join(customDir, CUSTOM_CONFIG_FILENAME);
+    let customConfigCreated = false;
+
+    try {
+        await fs.access(customConfigPath);
+    } catch {
+        await fs.mkdir(customDir, { recursive: true });
+        await fs.writeFile(customConfigPath, generateEmptyCustomConfig(), 'utf-8');
+        customConfigCreated = true;
+    }
+
     const prunedIds: string[] = [];
 
     if (options.prune) {
@@ -270,9 +379,13 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         for (const item of proposal.items) {
             if (item.action !== 'DELETE') continue;
 
+            if (isCustomRuleIdOrPath(item.id)) continue;
+
             const rec = lockfile.installed.linter?.[item.id];
 
             for (const f of rec?.files ?? []) {
+                if (isCustomRuleIdOrPath(f)) continue;
+
                 await fs.rm(path.join(projectDir, f), { force: true });
             }
 
@@ -281,5 +394,5 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         }
     }
 
-    return { proposal, copiedFiles, prunedIds, configPath };
+    return { proposal, copiedFiles, prunedIds, configPath, customConfigPath, customConfigCreated };
 }

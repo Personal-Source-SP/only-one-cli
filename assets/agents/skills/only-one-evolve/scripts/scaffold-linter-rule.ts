@@ -5,7 +5,7 @@ export interface ScaffoldOptions {
     ruleSlug: string;
     description: string;
     astNode: string; // e.g. 'ImportDeclaration', 'CallExpression'
-    stack?: 'global' | 'nextjs' | 'nestjs' | 'design-system' | 'i18n';
+    stack?: 'global' | 'nextjs' | 'nestjs' | 'tests' | 'design-system' | 'i18n';
     fromFile?: string; // Optional path to harvest an existing project-local rule back into source assets
     registerManifest?: boolean; // Automatically register entry in assets/devenv/linter/manifest.json
     targetDir?: string;
@@ -79,7 +79,7 @@ export async function scaffoldLinterRule(options: ScaffoldOptions): Promise<stri
 if (process.argv[1] && process.argv[1].endsWith('scaffold-linter-rule.ts')) {
     if (process.argv.includes('--help') || process.argv.includes('-h')) {
         console.log(
-            'Usage: npx tsx scaffold-linter-rule.ts <rule-slug> "<description>" <ASTNode> [--stack global|nextjs|nestjs|design-system|i18n] [--from <project-rule.js>] [--register]',
+            'Usage: npx tsx scaffold-linter-rule.ts <rule-slug> "<description>" <ASTNode> [--stack global|nextjs|nestjs|tests|design-system|i18n] [--from <project-rule.js>] [--register]',
         );
         process.exit(0);
     }

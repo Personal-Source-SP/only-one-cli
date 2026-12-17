@@ -31,7 +31,8 @@ export const SKILLS: SkillManifest[] = [
     {
         name: 'sparring-partner',
         version: '0.0.1',
-        description: 'Challenge user assumptions, enforce anti-sycophancy, evaluate solutions across 5 technical vectors, and propose robust alternatives before concurring.',
+        description:
+            'Challenge user assumptions, enforce anti-sycophancy, evaluate solutions across 5 technical vectors, and propose robust alternatives before concurring.',
         sourceType: 'local',
     },
     {
@@ -285,13 +286,13 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-nestjs-development',
-        version: '0.0.2',
+        version: '0.0.3',
         description: 'Use for NestJS development with selectively loaded architecture references.',
         sourceType: 'local',
     },
     {
         name: 'only-one-nextjs-development',
-        version: '0.0.2',
+        version: '0.0.3',
         description: 'Use for Next.js and React development with selectively loaded references.',
         sourceType: 'local',
     },
@@ -307,28 +308,32 @@ export const SKILLS: SkillManifest[] = [
     {
         name: 'only-one-idea',
         version: '0.0.15',
-        description: 'Clarify business problems, define strict scope boundaries, build domain models, update CONTEXT.md & ADRs, and produce a lean concept.md specification.',
+        description:
+            'Clarify business problems, define strict scope boundaries, build domain models, update CONTEXT.md & ADRs, and produce a lean concept.md specification.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'sparring-partner', 'c4-diagrams', 'ponytail', 'karpathy-ste100-discipline'],
     },
     {
         name: 'only-one-plan',
         version: '0.0.17',
-        description: 'Research current code and create a focused, diff-centric implementation plan with Directory Structure, machine-readable File Changes, Unified Diffs, and Verification.',
+        description:
+            'Research current code and create a focused, diff-centric implementation plan with Directory Structure, machine-readable File Changes, Unified Diffs, and Verification.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'sparring-partner', 'c4-diagrams', 'ponytail', 'karpathy-ste100-discipline'],
     },
     {
         name: 'only-one-apply',
         version: '0.0.15',
-        description: 'Implement tasks from an approved plan.md, debug.md, or selected findings in review.md with dependency-ordered verification.',
+        description:
+            'Implement tasks from an approved plan.md, debug.md, or selected findings in review.md with dependency-ordered verification.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'test-driven-development', 'ponytail'],
     },
     {
         name: 'only-one-debug',
         version: '0.0.14',
-        description: 'Perform systematic RCA in a three-section debug.md and formulate executable file-centric patch blocks with a red feedback loop.',
+        description:
+            'Perform systematic RCA in a three-section debug.md and formulate executable file-centric patch blocks with a red feedback loop.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'diagnosing-bugs', 'ponytail', 'karpathy-ste100-discipline'],
     },
@@ -355,14 +360,14 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-clean',
-        version: '0.1.0',
+        version: '0.1.1',
         description: 'Consolidate related archives, verify deep logic against codebase, and purge stale documents.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'ponytail', 'karpathy-ste100-discipline'],
     },
     {
         name: 'only-one-evolve',
-        version: '0.0.4',
+        version: '0.0.5',
         description: 'Consolidate pending task improvements and apply lean, verified upgrades to target only-one-* skills.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
@@ -377,35 +382,48 @@ export const SKILLS: SkillManifest[] = [
     {
         name: 'only-one-publish',
         version: '0.0.2',
-        description: 'Automate semantic version bumping, CHANGELOG generation, git tagging, and package publishing to GitHub Packages or npm registry.',
+        description:
+            'Automate semantic version bumping, CHANGELOG generation, git tagging, and package publishing to GitHub Packages or npm registry.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
     },
     {
         name: 'only-one-agent-setup',
         version: '0.0.2',
-        description: 'Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos) with a mandatory proposal approval gate.',
+        description:
+            'Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos) with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },
     {
         name: 'only-one-ide-setup',
         version: '0.0.2',
-        description: 'Agent-First DevEnv setup skill for syncing editor settings, extensions, and Git/shell profiles with a mandatory proposal approval gate.',
+        description:
+            'Agent-First DevEnv setup skill for syncing editor settings, extensions, and Git/shell profiles with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },
     {
         name: 'only-one-doctor',
         version: '0.0.1',
-        description: 'Agent-First health and security auditor checking skills drift, 15 hooks, subagents, archive lint, and redacted secret leaks.',
+        description:
+            'Agent-First health and security auditor checking skills drift, 15 hooks, subagents, archive lint, and redacted secret leaks.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },
     {
         name: 'only-one-eslint-setup',
+        version: '0.0.2',
+        description:
+            'Agent-First ESLint v9 setup skill syncing 6 stack-grouped CLI rules and normalizing project rules into custom/ with a proposal approval gate.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
+    {
+        name: 'only-one-eslint-rule',
         version: '0.0.1',
-        description: 'Agent-First ESLint v9 setup skill syncing standalone stack-grouped rules (global, nextjs, nestjs) with a mandatory proposal approval gate.',
+        description:
+            'Author or upgrade standalone ESM ESLint v9 rules with conflict analysis, folder classification, and Before/After approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },

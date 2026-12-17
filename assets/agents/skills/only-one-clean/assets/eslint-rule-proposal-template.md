@@ -1,7 +1,7 @@
 ## Đề xuất ESLint Rule mới (Chờ xác nhận)
 
 - **Rule ID**: `<stack>/<kebab-case-rule>` (VD: `nestjs/no-db-in-controller`)
-- **Target Stack Group**: `global` | `nextjs` | `nestjs` | `design-system` | `i18n`
+- **Target Stack Group**: `global` | `nextjs` | `nestjs` | `tests` | `design-system` | `i18n` | `custom`
 - **Default Severity**: `warn` | `error`
 - **Target Files Glob**: `["**/*.ts"]`
 - **Chức năng (Description)**: <Mô tả ngắn gọn 1 câu rule chặn lỗi gì>

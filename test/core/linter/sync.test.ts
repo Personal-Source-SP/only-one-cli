@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { readInstalledLockfile } from '@/core/assets/lockfile.js';
+import { readInstalledLockfile, recordInstalledAssetsBatch } from '@/core/assets/lockfile.js';
 import { applyLinterSync, detectProjectStacks, inspectLinterSync } from '@/core/linter/sync.js';
 
 const tempDirs: string[] = [];
@@ -94,5 +94,52 @@ describe('Linter Sync Engine', () => {
         const result = await applyLinterSync(dir, { stacks: ['global', 'tests'] });
         expect(result.copiedFiles.some((f) => f.includes('tests/no-trivial-assertions.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('tests/tests-folder-layout.js'))).toBe(true);
+    });
+
+    it('reports untracked local rules in eslint-rules/ and flags custom/ membership', async () => {
+        const dir = await createTempProject({ dependencies: { next: '^15.0.0' } });
+        await fs.mkdir(path.join(dir, 'eslint-rules', 'project'), { recursive: true });
+        await fs.mkdir(path.join(dir, 'eslint-rules', 'custom'), { recursive: true });
+        await fs.writeFile(path.join(dir, 'eslint-rules', 'project', 'legacy-rule.js'), 'export default {};', 'utf-8');
+        await fs.writeFile(path.join(dir, 'eslint-rules', 'custom', 'biz-rule.js'), 'export default {};', 'utf-8');
+
+        const proposal = await inspectLinterSync(dir);
+        expect(proposal.hasCustomConfig).toBe(false);
+        expect(proposal.untrackedLocalRules).toEqual([
+            { relativePath: 'eslint-rules/custom/biz-rule.js', inCustomDir: true, basename: 'biz-rule.js' },
+            { relativePath: 'eslint-rules/project/legacy-rule.js', inCustomDir: false, basename: 'legacy-rule.js' },
+        ]);
+    });
+
+    it('scaffolds empty custom/index.mjs once and never overwrites existing custom config', async () => {
+        const dir = await createTempProject({ devDependencies: { typescript: '^5.0.0' } });
+
+        const first = await applyLinterSync(dir, { stacks: ['global'] });
+        expect(first.customConfigCreated).toBe(true);
+        expect(first.customConfigPath).toContain(path.join('eslint-rules', 'custom', 'index.mjs'));
+
+        const customMarker = '// user-owned custom rules config\nexport default [];\n';
+        await fs.writeFile(first.customConfigPath, customMarker, 'utf-8');
+
+        const second = await applyLinterSync(dir, { stacks: ['global'] });
+        expect(second.customConfigCreated).toBe(false);
+        const preserved = await fs.readFile(first.customConfigPath, 'utf-8');
+        expect(preserved).toBe(customMarker);
+    });
+
+    it('never prunes files or lockfile entries inside eslint-rules/custom/ when prune is enabled', async () => {
+        const dir = await createTempProject({ devDependencies: { typescript: '^5.0.0' } });
+        const customRulePath = path.join(dir, 'eslint-rules', 'custom', 'biz-only.js');
+        await fs.mkdir(path.dirname(customRulePath), { recursive: true });
+        await fs.writeFile(customRulePath, 'export default {};', 'utf-8');
+        await recordInstalledAssetsBatch(
+            dir,
+            [{ type: 'linter', id: 'custom/biz-only', version: '1.0.0', files: ['eslint-rules/custom/biz-only.js'] }],
+            false,
+        );
+
+        const res = await applyLinterSync(dir, { stacks: ['global'], prune: true });
+        expect(res.prunedIds).not.toContain('custom/biz-only');
+        await expect(fs.access(customRulePath)).resolves.toBeUndefined();
     });
 });

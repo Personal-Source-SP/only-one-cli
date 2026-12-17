@@ -9,8 +9,8 @@ description: MUST use when creating, modifying, reviewing, or refactoring NestJS
 
 This skill enforces enterprise architectural standards, patterns, and reuse-first principles across NestJS backend services.
 
-## Deterministic ESLint Enforcement (`nestjs` & `global` groups)
-- `[ENFORCED BY ESLINT]`: `no-db-in-controller`, `no-http-in-service`, `no-types-in-service`, `no-db-coupling-in-dto`, `no-hardcoded-exception-string`, `no-entity-in-shared`, `no-direct-return-await`. Run `/only-one-eslint-setup` to enable them; keep Markdown focused on domain logic and architecture trade-offs.
+## Deterministic ESLint Enforcement (`nestjs`, `global`, `tests` groups)
+- `[ENFORCED BY ESLINT]`: `nestjs/*` (`no-db-in-controller`, `no-http-in-service`, `no-types-in-service`, `no-db-coupling-in-dto`, `no-hardcoded-exception-string`, `no-entity-in-shared`, `class-member-ordering`, `controller-response`, `controller-structure`, `dto-layout`), `global/async-safety`, `tests/*`. Run `/only-one-eslint-setup` to enable them and `/only-one-eslint-rule` for custom rules.
 
 ## 0. Mandatory Reuse-First Invariant (Anti-Reinvention Rules)
 

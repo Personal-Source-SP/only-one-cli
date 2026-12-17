@@ -32,7 +32,7 @@ This skill bundles deterministic helper scripts to avoid manual token-heavy file
   ```
 - **`scripts/scaffold-linter-rule.ts`**: Sinh hoặc thu thập (harvest) ESLint v9 AST rule từ dự án về kho nguồn `assets/devenv/linter/rules/<stack>/` và đăng ký vào `manifest.json`.
   ```bash
-  npx tsx assets/agents/skills/only-one-evolve/scripts/scaffold-linter-rule.ts <rule-slug> "<description>" <ASTNode> --stack <global|nextjs|nestjs> [--from <project-rule.js>] --register
+  npx tsx assets/agents/skills/only-one-evolve/scripts/scaffold-linter-rule.ts <rule-slug> "<description>" <ASTNode> --stack <global|nextjs|nestjs|tests|design-system|i18n> [--from <project-rule.js>] --register
   ```
 
 ## Role
@@ -90,7 +90,7 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 1. For each target skill group in the JSON output:
    - Deduplicate identical failure patterns reported across multiple tasks.
    - **3-Tier Inverse Pyramid Gate & Upstream Rule Harvesting**:
-     - **Tier 1 (AST/Syntax/Import/Type)**: Route to `scripts/scaffold-linter-rule.ts --stack <global|nextjs|nestjs> --register`. If a project already authored a local rule in `<project>/eslint-rules/<stack>/*.js`, propose harvesting it back into `assets/devenv/linter/rules/<stack>/` via `--from <path> --register` so the central rule library evolves across projects. Do NOT add prose to `SKILL.md`.
+     - **Tier 1 (AST/Syntax/Import/Type)**: Route reusable rules to `scripts/scaffold-linter-rule.ts --stack <global|nextjs|nestjs|tests|design-system|i18n> --register` (or harvest via `--from <path> --register`). Keep project-specific business rules in `<project>/eslint-rules/custom/`. Do NOT add prose to `SKILL.md`.
      - **Tier 2 (Deterministic Workflow Check)**: Patch the skill's `scripts/*.ts` validator instead of adding prose reminders.
      - **Tier 3 (Pure Business/Process Judgment)**: Draft <= 20-word STE-100 bullet in `SKILL.md`.
    - Classify failure modes (Refer to `references/failure-taxonomy.md`):

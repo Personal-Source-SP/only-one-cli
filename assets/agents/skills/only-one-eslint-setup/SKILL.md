@@ -1,13 +1,13 @@
 ---
 name: only-one-eslint-setup
-description: Agent-First ESLint v9 setup skill syncing standalone stack-grouped rules (global, nextjs, nestjs) with a mandatory proposal approval gate.
+description: Agent-First ESLint v9 setup skill syncing 6 stack-grouped CLI rules and normalizing project rules into custom/ with a proposal approval gate.
 ---
 
 # Only-One ESLint Setup (Deterministic Linter Governance Skill)
 
 ## Overview
 
-This skill detects the target repository's tech stack and syncs standalone ESLint v9 Flat Config rule groups (`global`, `nextjs`, `nestjs`, `design-system`, `i18n`) with a mandatory proposal approval gate.
+This skill detects the target repository's tech stack, syncs 6 CLI rule groups (`global`, `nextjs`, `nestjs`, `tests`, `design-system`, `i18n`), and classifies/normalizes existing project rules into `eslint-rules/custom/` with a mandatory proposal approval gate.
 
 ## Mandatory Output Skill
 Before the first user-visible response, read and activate `i-have-adhd`. Keep it active throughout this workflow.
@@ -22,7 +22,12 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
    ```bash
    only-one setup --linter --dry-run --json
    ```
-2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, and `items`.
+2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
+3. **Audit & Classify Existing Local Rules** (when `untrackedLocalRules` is non-empty):
+   - Inspect each file in `untrackedLocalRules` and classify into 1 of 3 actions:
+     - `🔄 Thay bằng rule CLI chuẩn`: Rule duplicates a standard CLI rule in `items`.
+     - `📦 Chuyển về custom/ & chuẩn hóa ESM`: Project-specific business rule; move to `eslint-rules/custom/`, convert to Standalone ESM (`export const <camel>Rule` + `export default`), and register in `eslint-rules/custom/index.mjs`.
+     - `🌱 Đề xuất gom về kho CLI`: Reusable rule not yet in CLI; keep in `custom/` now and suggest harvesting via `/only-one-evolve`.
 
 ### Step 2 — Present Proposal Report Table & Wait for Approval
 Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1 dòng riêng (never comma-join). Hide empty groups (`0` mục).
@@ -47,6 +52,11 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
 | :--- | :--- | :--- | :--- |
 | `<group>/<rule>` | `<group>` | `<warn\|error>` | `<Mô tả ngắn Tiếng Việt>` |
 
+#### 📦 Chuẩn hóa & Phân loại Rule địa phương hiện có (`M` mục — ẩn nếu `0`)
+| File hiện tại | Hướng xử lý | Đích đến | Lý do |
+| :--- | :--- | :--- | :--- |
+| `<relativePath>` | `<🔄 Thay bằng CLI \| 📦 Về custom/ & ESM \| 🌱 Đề xuất gom CLI>` | `<cli-rule \| eslint-rules/custom/...>` | `<Lý do ngắn Tiếng Việt>` |
+
 <details>
 <summary>⚪ Giữ nguyên (W rule — bấm để xem)</summary>
 
@@ -64,11 +74,14 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
    ```bash
    only-one setup --linter <stacks> --severity <warn|error> [--prune] --yes --json
    ```
-2. If the project's `eslint.config.*` does not yet spread `./eslint-rules/only-one.config.mjs`, show a 1-line import/spread diff and apply only after confirmation.
-3. Verify with `npx eslint` on a targeted sample và xuất báo cáo kết quả bằng Tiếng Việt (số rule đã xóa/sửa/thêm, mỗi mục 1 dòng riêng).
+2. Execute approved local rule migrations:
+   - Move approved business rules into `eslint-rules/custom/`, normalize to Standalone ESM (zero internal file imports), and register in `eslint-rules/custom/index.mjs`.
+   - Remove legacy duplicate local rule files only when explicitly approved as replaced by CLI rules.
+3. If `eslint.config.*` does not yet spread `./eslint-rules/only-one.config.mjs` and `./eslint-rules/custom/index.mjs`, show a minimal import/spread diff and apply after confirmation.
+4. Verify with `npx eslint` on a targeted sample và xuất báo cáo kết quả bằng Tiếng Việt (số rule CLI đã xóa/sửa/thêm và số rule địa phương đã chuẩn hóa, mỗi mục 1 dòng riêng).
 
 ## Guardrails
 - Support ESLint v9+ Flat Config only; never generate legacy `.eslintrc.*` files.
-- Never overwrite existing `eslint.config.*` destructively.
+- Never overwrite existing `eslint.config.*` or `eslint-rules/custom/index.mjs` destructively, and never prune `eslint-rules/custom/`.
 - Always track installed rules in `only-one/installed.json`.
 - **Mandatory Vietnamese Output**: Write ESLint rule proposals and chat reports in Vietnamese; keep symbols, paths, and commands in English.
