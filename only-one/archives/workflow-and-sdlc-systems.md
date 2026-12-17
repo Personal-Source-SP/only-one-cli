@@ -7,7 +7,7 @@ triggers:
   - "assets/agents/skills/**"
   - "only-one/tasks/**"
   - "only-one/INDEX.md"
-archived_at: 2026-12-17T19:58:57+07:00
+archived_at: 2026-12-18T00:53:06+07:00
 status: active
 references:
   - only-one/archives/refactor-dev-skills-standards.md
@@ -34,7 +34,7 @@ affected_modules:
 
 ## 1. Core Value & Active Invariants
 - **Unified Entry & Size Classifier (`WF-022`)**: `/only-one-do` ([classify-size.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-do/scripts/classify-size.ts)) routes across fast (`/only-one-flash`), debug (`/only-one-debug` for unknown-cause bugfixes), and full SDLC lanes (forced `>= standard` on security/public APIs).
-- **5 Agent-First Admin & Authoring Skills (`CORE-013`)**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup` (6 CLI groups + `custom/` migration), `/only-one-eslint-rule` (conflict/upgrade check + Before/After preview + `assets/rule-template.js`), and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`lint-skill-contracts.test.ts`, `eslint-rule-skill.test.ts`).
+- **5 Agent-First Admin & Authoring Skills (`CORE-013`)**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup` (deep `src/` filter, `presets/rules/custom`, `off`/`warn` audit, import-only `eslint.config.mjs`, 100% `error`), `/only-one-eslint-rule` (Config-First Gate, SSOT merge, 100% `error`, Before/After preview), and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`lint-skill-contracts.test.ts`, `eslint-rule-skill.test.ts`).
 - **Planning & Execution (`WF-009`..`WF-025`)**:
   - `only-one-idea`: Reads `INDEX.md`, runs Doubt Cycle (`<= 3` cycles), scaffolds `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` via [scaffold-concept.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts).
   - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; `/only-one-plan` enforces Static-Only planning (keeps Unified Diffs + `validate-plan.ts`, forbids test/build/lint/trial execution) with Smart Apply Mode Picker (`apply_mode`); `/only-one-debug` ends with concise Vietnamese summary + 1-line copyable `/only-one-apply` block (`plan-and-debug-contracts.test.ts`).
