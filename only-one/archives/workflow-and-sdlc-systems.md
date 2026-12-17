@@ -7,7 +7,7 @@ triggers:
   - "assets/agents/skills/**"
   - "only-one/tasks/**"
   - "only-one/INDEX.md"
-archived_at: 2026-12-17T18:45:57+07:00
+archived_at: 2026-12-17T19:58:57+07:00
 status: active
 references:
   - only-one/archives/refactor-dev-skills-standards.md
@@ -37,7 +37,7 @@ affected_modules:
 - **5 Agent-First Admin & Authoring Skills (`CORE-013`)**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup` (6 CLI groups + `custom/` migration), `/only-one-eslint-rule` (conflict/upgrade check + Before/After preview + `assets/rule-template.js`), and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`lint-skill-contracts.test.ts`, `eslint-rule-skill.test.ts`).
 - **Planning & Execution (`WF-009`..`WF-025`)**:
   - `only-one-idea`: Reads `INDEX.md`, runs Doubt Cycle (`<= 3` cycles), scaffolds `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` via [scaffold-concept.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts).
-  - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; Smart Apply Mode Picker (`apply_mode`: `current-branch` default, `worktree-auto-merge`, `worktree-no-merge`, `new-branch`).
+  - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; `/only-one-plan` enforces Static-Only planning (keeps Unified Diffs + `validate-plan.ts`, forbids test/build/lint/trial execution) with Smart Apply Mode Picker (`apply_mode`); `/only-one-debug` ends with concise Vietnamese summary + 1-line copyable `/only-one-apply` block (`plan-and-debug-contracts.test.ts`).
   - `only-one-apply`: Dual-engine waves, Builder/Tester separation (3-retry Red Loop), `worktree-runner.ts` (`recommendApplyMode`, `createLocalBranch`, safe `mergeWorktreeBack`), `stripFencedCodeBlocks` + out-of-repo Baseline Snapshot (file + SHA-256 delta scope check), and **Atomic Close-Out Gate** via [close-out.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-apply/scripts/close-out.ts):
     - Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`), enforces baseline-delta `check-scope-alignment.ts` (fail-closed), auto-discovers workspace + subagent transcripts for Hybrid Token Usage (`exact` top-level/usage fields or `~est`), writes `evidence.md`, creates `improvements.md` only on retries/friction, and leaves `plan.md` read-only by default — returning `planPatch` JSON for a single IDE `edit_file` update (`--write-plan` opt-in for CI/headless preserving CRLF/LF).
   - **Universal IDE File Conflict Shield & Vietnamese Chat Invariant (`WF-015`, `CLI-018`)**: `post-stop-dispatcher.mjs` runs `prettier --check` (read-only), terminal scripts never mutate `plan.md` by default, and all 18 `only-one-*` skills enforce Vietnamese chat/report output (`lint-skill-contracts.test.ts`).
