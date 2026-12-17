@@ -415,15 +415,15 @@ export const SKILLS: SkillManifest[] = [
         name: 'only-one-eslint-setup',
         version: '0.0.3',
         description:
-            'Agent-First ESLint v9 setup skill syncing 6 stack-grouped CLI rules and normalizing project rules into custom/ with a proposal approval gate.',
+            'Agent-First ESLint v9 setup skill profiling stack, package.json, and src/ structure to sync minimal presets/ + rules/ + protected custom/ with import-only eslint.config.mjs.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },
     {
         name: 'only-one-eslint-rule',
-        version: '0.0.1',
+        version: '0.0.2',
         description:
-            'Author or upgrade standalone ESM ESLint v9 rules with conflict analysis, folder classification, and Before/After approval gate.',
+            'Author or upgrade ESLint v9 rules with Config-First Decision Gate (config preset vs standalone ESM custom rule), SSOT conflict check, and Before/After approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },

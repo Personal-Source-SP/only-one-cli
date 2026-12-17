@@ -1,13 +1,13 @@
 ---
 name: only-one-eslint-setup
-description: Agent-First ESLint v9 setup skill syncing 6 stack-grouped CLI rules and normalizing project rules into custom/ with a proposal approval gate.
+description: Agent-First ESLint v9 setup skill profiling stack, package.json, and src/ structure to sync minimal presets/ + rules/ + protected custom/ with import-only eslint.config.mjs.
 ---
 
 # Only-One ESLint Setup (Deterministic Linter Governance Skill)
 
 ## Overview
 
-This skill detects the target repository's tech stack, syncs 6 CLI rule groups (`global`, `nextjs`, `nestjs`, `tests`, `design-system`, `i18n`), and classifies/normalizes existing project rules into `eslint-rules/custom/` with a mandatory proposal approval gate.
+This skill profiles the target repository (`package.json`, `src/` structure, existing `eslint.config.*`), selects only the necessary `presets/` and `rules/` for that codebase at strict `error` severity, protects `eslint-rules/custom/`, and wires an import-only `eslint.config.mjs` after explicit user approval.
 
 ## Mandatory Output Skill
 Before the first user-visible response, read and activate `i-have-adhd`. Keep it active throughout this workflow.
@@ -17,15 +17,22 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
 
 ## Step-by-Step Protocol
 
-### Step 1 — Inspect Environment, Stack & Preview Changes (Read-Only)
+### Step 1 — Deep Repository Profiling & Read-Only Preview
 1. Run:
    ```bash
    only-one setup --linter --dry-run --json
    ```
 2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `presetItems`, `missingPresetPlugins`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
-3. **Audit & Classify Existing Local Rules** (when `untrackedLocalRules` is non-empty):
+3. **Filter to Essential Rules for Target `src/`**:
+   - Inspect top-level `src/` structure (distinguish greenfield vs brownfield repos).
+   - Enable opt-in groups (`no-manual-memo`, `strict-design-tokens`, `strict-i18n`) ONLY when corresponding packages exist (`eslint-plugin-react-compiler`, `next-intl`/`i18next`, design tokens).
+   - Exclude rules tied to directory conventions the target brownfield repo does not adopt (e.g., `src/app/` App Router rules on Pages Router repos; `dtos/requests` or `_tests/` rules when unused), and list excluded rules with reasons in the proposal.
+4. **Audit Existing `eslint.config.*` for `'off'` / `'warn'`**:
+   - Every active rule in `presets/` and `rules/` MUST be `'error'`.
+   - For every existing `'off'` or `'warn'` entry in the project's `eslint.config.*`: prove a concrete technical reason (e.g., ambient `*.d.ts` scope exclusion or dead v4 rule) OR propose upgrading it to `'error'`.
+5. **Audit & Classify Existing Local Rules** (when `untrackedLocalRules` is non-empty):
    - Inspect each file in `untrackedLocalRules` and classify into 1 of 3 actions:
-     - `🔄 Thay bằng rule CLI chuẩn`: Rule duplicates a standard CLI rule in `items`.
+     - `🗑️ Xóa (trùng hoặc không dùng)`: Rule duplicates a CLI preset/rule or is unused.
      - `📦 Chuyển về custom/ & chuẩn hóa ESM`: Project-specific business rule; move to `eslint-rules/custom/`, convert to Standalone ESM (`export const <camel>Rule` + `export default`), and register in `eslint-rules/custom/index.mjs`.
      - `🌱 Đề xuất gom về kho CLI`: Reusable rule not yet in CLI; keep in `custom/` now and suggest harvesting via `/only-one-evolve`.
 
@@ -33,9 +40,14 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
 Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1 dòng riêng (never comma-join). Hide empty groups (`0` mục).
 
 ```markdown
-### 🛡️ Đề xuất đồng bộ ESLint v9 (`<detectedStacks>`)
-**Tổng quan**: `🔴 Xóa: Z` | `🟡 Sửa: Y` | `🟢 Thêm mới: X` | `⚪ Giữ nguyên: W`
+### 🛡️ Đề xuất đồng bộ ESLint v9 (`<detectedStacks>` — chuẩn 100% `error`)
+**Tổng quan**: `🔴 Xóa: Z` | `🟡 Sửa: Y` | `🟢 Thêm mới: X` | `⚪ Giữ nguyên: W` | `⏭️ Lược bỏ không phù hợp src/: K`
 *(Cảnh báo môi trường nếu có `eslintWarning` / `parserWarning`)*
+
+#### 🧩 Presets (`eslint-rules/presets/`) & Plugin phụ thuộc
+| Tệp preset | Nhóm | Trạng thái plugin trong `package.json` |
+| :--- | :--- | :--- |
+| `eslint-rules/presets/<file>` | `<group>` | `<✅ Đủ plugin \| ⚠️ Thiếu: pkg-a, pkg-b>` |
 
 #### 🔴 Sắp Xóa (`Z` mục — cần bật `--prune`)
 | Rule ID | Nhóm | Lý do xóa |
@@ -45,30 +57,35 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
 #### 🟡 Sắp Sửa / Cập nhật (`Y` mục)
 | Rule ID | Nhóm | Mức độ | Chức năng |
 | :--- | :--- | :--- | :--- |
-| `<group>/<rule>` | `<group>` | `<warn\|error>` | `<Mô tả ngắn Tiếng Việt>` |
+| `<group>/<rule>` | `<group>` | `error` | `<Mô tả ngắn Tiếng Việt>` |
 
-#### 🟢 Sắp Thêm mới (`X` mục)
+#### 🟢 Sắp Thêm mới (`X` mục — đồng bộ vào `eslint-rules/rules/`)
 | Rule ID | Nhóm | Mức độ | Chức năng |
 | :--- | :--- | :--- | :--- |
-| `<group>/<rule>` | `<group>` | `<warn\|error>` | `<Mô tả ngắn Tiếng Việt>` |
+| `<group>/<rule>` | `<group>` | `error` | `<Mô tả ngắn Tiếng Việt>` |
+
+#### ⏭️ Đã lược bỏ vì không phù hợp cấu trúc `src/` (`K` mục — ẩn nếu `0`)
+| Rule ID | Lý do lược bỏ |
+| :--- | :--- |
+| `<group>/<rule>` | `<Lý do ngắn gọn theo cấu trúc src/ thực tế>` |
+
+#### 🔎 Kiểm toán rule `'off'` / `'warn'` trong `eslint.config.*` cũ (ẩn nếu `0`)
+| Rule cũ | Mức cũ | Chứng minh kỹ thuật | Đề xuất xử lý |
+| :--- | :--- | :--- | :--- |
+| `<rule>` | `<off\|warn>` | `<Lý do kỹ thuật hoặc Không chứng minh được>` | `<Nâng error \| Xóa bỏ \| Tách scope>` |
 
 #### 📦 Chuẩn hóa & Phân loại Rule địa phương hiện có (`M` mục — ẩn nếu `0`)
 | File hiện tại | Hướng xử lý | Đích đến | Lý do |
 | :--- | :--- | :--- | :--- |
-| `<relativePath>` | `<🔄 Thay bằng CLI \| 📦 Về custom/ & ESM \| 🌱 Đề xuất gom CLI>` | `<cli-rule \| eslint-rules/custom/...>` | `<Lý do ngắn Tiếng Việt>` |
-
-#### 🧩 Presets & Plugin phụ thuộc (`presetItems` — ẩn cảnh báo nếu đủ plugin)
-| Preset | Nhóm | Plugin còn thiếu trong `package.json` |
-| :--- | :--- | :--- |
-| `eslint-rules/presets/<file>` | `<group>` | `<Đủ plugin \| danh sách gói cần cài thêm>` |
+| `<relativePath>` | `<🗑️ Xóa (trùng/thừa) \| 📦 Về custom/ & ESM \| 🌱 Đề xuất gom CLI>` | `<xóa \| eslint-rules/custom/...>` | `<Lý do ngắn Tiếng Việt>` |
 
 <details>
 <summary>⚪ Giữ nguyên (W rule — bấm để xem)</summary>
 
-- `<group>/<rule>` (`<warn|error>`)
+- `<group>/<rule>` (`error`)
 </details>
 
-**Xác nhận**: Xác nhận stack, mức độ (`warn` cho dự án cũ / `error` cho dự án mới) và bật `--prune` nếu có mục xóa?
+**Xác nhận**: Bạn xác nhận áp dụng bộ preset/rule (100% `error`), bật `--prune` (nếu có mục xóa), và chuyển `eslint.config.mjs` sang dạng import-only không?
 ```
 
 - Highlight `eslintWarning` (propose `npm i -D eslint@^9 typescript-eslint`) and `parserWarning` when present.
@@ -77,16 +94,21 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
 ### Step 3 — Apply Approved Sync & Wire Flat Config
 1. Run the approved command:
    ```bash
-   only-one setup --linter <stacks> --severity <warn|error> [--prune] --yes --json
+   only-one setup --linter <stacks> --severity error [--prune] --yes --json
    ```
-2. Execute approved local rule migrations:
+2. Verify the 3-folder target layout inside `eslint-rules/`:
+   - `eslint-rules/presets/` (synced CLI config presets)
+   - `eslint-rules/rules/` (synced CLI custom AST rules)
+   - `eslint-rules/custom/` (protected project business rules & overrides — NEVER overwritten or pruned)
+3. Execute approved local rule migrations:
    - Move approved business rules into `eslint-rules/custom/`, normalize to Standalone ESM (zero internal file imports), and register in `eslint-rules/custom/index.mjs`.
-   - Remove legacy duplicate local rule files only when explicitly approved as replaced by CLI rules.
-3. Propose an import-only `eslint.config.mjs` (importing only `./eslint-rules/presets/index.js`, `./eslint-rules/only-one.config.mjs`, and `./eslint-rules/custom/index.mjs`) and apply only after confirmation.
-4. Verify with `npx eslint` on a targeted sample và xuất báo cáo kết quả bằng Tiếng Việt (số rule CLI đã xóa/sửa/thêm và số rule địa phương đã chuẩn hóa, mỗi mục 1 dòng riêng).
+   - Delete legacy duplicate or unused local rule files when explicitly approved.
+4. Wire an **import-only** `eslint.config.mjs` (importing only from `./eslint-rules/presets/index.js`, `./eslint-rules/only-one.config.mjs`, and `./eslint-rules/custom/index.mjs` without inline rule definitions) after confirmation.
+5. Verify with `npx eslint` on a targeted sample và xuất báo cáo kết quả bằng Tiếng Việt (số rule CLI đã xóa/sửa/thêm và số rule địa phương đã chuẩn hóa, mỗi mục 1 dòng riêng).
 
 ## Guardrails
 - Support ESLint v9+ Flat Config only; never generate legacy `.eslintrc.*` files.
+- Enforce strict `error` severity (zero unproved `'off'` and zero `'warn'`).
 - Never overwrite existing `eslint.config.*` or `eslint-rules/custom/index.mjs` destructively, and never prune `eslint-rules/custom/`.
 - Always track installed rules in `only-one/installed.json`.
 - **Mandatory Vietnamese Output**: Write ESLint rule proposals and chat reports in Vietnamese; keep symbols, paths, and commands in English.

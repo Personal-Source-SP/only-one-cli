@@ -62,4 +62,32 @@ describe('ESLint Skills & Rule Authoring Contract', () => {
         expect(outPath.replace(/\\/g, '/')).toContain('/tests/sample-test-rule.js');
         await expect(fs.access(outPath)).resolves.toBeUndefined();
     });
+
+    it('enforces deep src filtering, 3-folder layout, import-only config, and 100% error audit in only-one-eslint-setup', async () => {
+        const setupDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-eslint-setup/SKILL.md'), 'utf-8');
+        expect(setupDoc).toContain('eslint-rules/presets/');
+        expect(setupDoc).toContain('eslint-rules/rules/');
+        expect(setupDoc).toContain('eslint-rules/custom/');
+        expect(setupDoc).toContain('missingPresetPlugins');
+        expect(setupDoc).toContain('import-only');
+        expect(setupDoc).toContain('src/');
+        expect(setupDoc).not.toContain('<warn|error>');
+        expect(setupDoc).not.toContain('--severity <warn|error>');
+
+        const setupSkill = SKILLS.find((s) => s.name === 'only-one-eslint-setup');
+        expect(setupSkill?.version).not.toBe('0.0.2');
+    });
+
+    it('enforces Config-First Gate, SSOT merge, zero warn, and separated presets vs rules in only-one-eslint-rule', async () => {
+        const ruleDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-eslint-rule/SKILL.md'), 'utf-8');
+        expect(ruleDoc).toContain('Config-First');
+        expect(ruleDoc).toContain('presets/<stack>.js');
+        expect(ruleDoc).toContain('eslint-rules/custom/index.mjs');
+        expect(ruleDoc).toContain('SSOT');
+        expect(ruleDoc).not.toContain('<error|warn>');
+        expect(ruleDoc).not.toContain('register in `manifest.json`, `index.js`, `presets/index.js`');
+
+        const ruleSkill = SKILLS.find((s) => s.name === 'only-one-eslint-rule');
+        expect(ruleSkill?.version).not.toBe('0.0.1');
+    });
 });
