@@ -4,7 +4,7 @@
 
 ## Responsibilities
 
-Chứa toàn bộ `interface` và `type` nội bộ của feature module (tham số phức tạp ≥ 3 thuộc tính, cấu trúc kết quả nội bộ giữa service/helper, contract mở rộng cho module).
+Stores all internal `interface` and `type` declarations for a feature module (complex parameters with ≥ 3 properties, internal result shapes shared across service/helper, and module contracts).
 
 ```text
 src/modules/<feature>/interfaces/
@@ -28,6 +28,6 @@ export * from './feature-sync.interface';
 
 ## Guidelines & Rules
 
-- ✅ Export mọi interface/type qua `interfaces/index.ts` và import từ `'../interfaces'`.
-- ✅ Nếu interface dùng chung cho **≥ 2 module**, đặt ở `src/shared/interfaces/` hoặc `src/interfaces/`.
-- ❌ Không khai báo `interface`/`type` trực tiếp bên trong file `.service.ts`.
+- ✅ Export every interface/type through `interfaces/index.ts` and import from `'../interfaces'`.
+- ✅ Place interfaces shared across **≥ 2 modules** inside `src/shared/interfaces/` or `src/interfaces/`.
+- ❌ Never declare `interface` or `type` definitions directly inside `.service.ts` files.

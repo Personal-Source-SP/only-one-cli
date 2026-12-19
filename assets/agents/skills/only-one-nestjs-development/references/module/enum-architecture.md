@@ -1,6 +1,6 @@
 # Enum Architecture
 
-> **Location**: `src/modules/<feature>/enums/*.enum.ts` (hoặc `src/common/enums/` cho enum dùng chung; lưu ý các enum phân quyền hệ thống như `UserRoleEnum` hiện nằm ở `src/constant/permission.ts`). **Enforced by ESLint**: `nestjs/enum-conventions`, `architecture/nestjs-structure`.
+> **Location**: `src/modules/<feature>/enums/*.enum.ts` (or `src/common/enums/` for shared enums; note that system-wide role enums such as `UserRoleEnum` reside in `src/constant/permission.ts`). **Enforced by ESLint**: `nestjs/enum-conventions`, `architecture/nestjs-structure`.
 
 ## Responsibilities & Location
 

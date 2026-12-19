@@ -1,6 +1,6 @@
 # Controller Architecture (`cii-tms-be` Blueprint)
 
-> **Enforced by ESLint**: `nestjs/controller-conventions`, `nestjs/blueprint-base-classes`, `nestjs/layer-boundaries`. Ưu tiên `@Access` và custom HTTP decorators (`@Get`, `@Post`, ...) từ `@/decorators`; chỉ dùng decorator mặc định `@nestjs/common` khi dự án chưa xây dựng.
+> **Enforced by ESLint**: `nestjs/controller-conventions`, `nestjs/blueprint-base-classes`, `nestjs/layer-boundaries`. Prefer `@Access` and custom HTTP decorators (`@Get`, `@Post`, `@Put`, `@Delete`) from `@/decorators`; fall back to default `@nestjs/common` decorators only when the project does not provide custom wrappers.
 
 ## Responsibilities & Location
 

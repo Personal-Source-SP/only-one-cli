@@ -1,6 +1,6 @@
 # Test Architecture (NestJS Jest)
 
-> **Enforced by ESLint**: `tests/tests-folder-layout`, `tests/no-trivial-assertions`, `tests/user-story-structure`. Thư mục `_tests/` **chỉ** được phép đặt trong `services/`, `helpers/` và các folder nghiệp vụ được cấu hình thêm.
+> **Enforced by ESLint**: `tests/tests-folder-layout`, `tests/no-trivial-assertions`, `tests/user-story-structure`. `_tests/` directories are **only** allowed inside `services/`, `helpers/`, and configured business folders.
 
 ## Responsibilities & Location
 

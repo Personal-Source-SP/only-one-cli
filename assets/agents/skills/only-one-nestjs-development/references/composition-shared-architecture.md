@@ -2,7 +2,7 @@
 
 > **Foundation Folders (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/`.
 > **Infrastructure Modules (`src/modules/`)**: `auth`, `audit-log`, `user`, `setting`, `notification`, `queue`, `schedule`, `seed`, `websocket`, `worker`, `bull-board`, `browserless`, `import-data`.
-> **Modification Rule**: Được sửa/mở rộng tại đúng chỗ khi yêu cầu hệ thống cần (giữ tương thích ngược, cấm copy-paste vào module nghiệp vụ). **Enforced by ESLint**: `nestjs/layer-boundaries`.
+> **Modification Rule**: Allowed to edit or extend in place when system requirements genuinely need it (keep backward compatibility; never copy-paste into feature modules). **Enforced by ESLint**: `nestjs/layer-boundaries`.
 
 ## Responsibilities & Locations
 
@@ -12,9 +12,9 @@ The Composition Root wires feature modules into the central application (`AppMod
   - Root composition: `AppModule` (`src/app.module.ts`)
   - Shared module container: `SharedModule` (`src/shared/shared.module.ts`)
   - Common base classes:
-    - `BaseController` (`src/common/base/base.controller.ts`, export từ `@/common/base`)
-    - `BaseService` (`src/common/base/base.service.ts`, export từ `@/common/base`)
-    - `AbstractEntity` (`src/common/entities/abstract.entity.ts`, export từ `@/common/entities`)
+    - `BaseController` (`src/common/base/base.controller.ts`, exported from `@/common/base`)
+    - `BaseService` (`src/common/base/base.service.ts`, exported from `@/common/base`)
+    - `AbstractEntity` (`src/common/entities/abstract.entity.ts`, exported from `@/common/entities`)
     - `AbstractDto` (`src/common/dto/abstract.dto.ts`)
 
 ---
@@ -25,11 +25,11 @@ The `src/shared/` layer should house cross-cutting services and utilities that a
 
 ```text
 src/shared/
-├── shared.module.ts         # @Global() module đăng ký và export shared services, helpers, Redis, HttpModule, AutomapperModule
-├── constants/               # Hằng số dùng chung cho tầng shared (shared-service.constant.ts)
-├── helpers/                 # Shared helpers không phụ thuộc domain (axios.helper.ts, file-helper.ts, string-helper.ts, typeorm.helper.ts, unique.helper.ts)
-├── interfaces/              # Type/interface cho config, JWT payload, file, TypeORM relation, unique check
-├── middleware/              # HTTP middleware dùng chung (app.logger.middleware.ts)
+├── shared.module.ts         # @Global() module registering and exporting shared services, helpers, Redis, HttpModule, AutomapperModule
+├── constants/               # Shared-layer constants (shared-service.constant.ts)
+├── helpers/                 # Domain-agnostic shared helpers (axios.helper.ts, file-helper.ts, string-helper.ts, typeorm.helper.ts, unique.helper.ts)
+├── interfaces/              # Types/interfaces for config, JWT payload, files, TypeORM relations, and unique checks
+├── middleware/              # Shared HTTP middleware (app.logger.middleware.ts)
 ├── services/                # Cross-cutting infrastructure services
 │   ├── _tests/                     # Unit tests (app-config, crypto, logger)
 │   ├── app-config.service.ts       # Typed environment config & Redis/DB settings
@@ -37,10 +37,10 @@ src/shared/
 │   ├── cache.service.ts            # Redis / cache abstraction
 │   ├── crypto.service.ts           # Encryption, hashing & signing helpers
 │   ├── local-file.service.ts       # Local file storage & lifecycle handling
-│   ├── logger.service.ts           # Structured logger (TRANSIENT scope theo INQUIRER khi inject qua DI)
-│   ├── redis-lock.service.ts       # Distributed lock dựa trên Redis
-│   └── utils.service.ts            # General utility service (hash, random, helper tĩnh)
-├── strategy/                # Auth strategy dùng chung (jwt.strategy.ts)
+│   ├── logger.service.ts           # Structured logger (TRANSIENT scope via INQUIRER when injected through DI)
+│   ├── redis-lock.service.ts       # Redis-based distributed lock
+│   └── utils.service.ts            # General utility service (hashing, random generation, static helpers)
+├── strategy/                # Shared auth strategy (jwt.strategy.ts)
 ├── swagger/                 # Swagger setup bootstrap (setup.ts)
 └── typeorm/strategies/      # TypeORM naming strategy (snake-naming.strategy.ts)
 ```

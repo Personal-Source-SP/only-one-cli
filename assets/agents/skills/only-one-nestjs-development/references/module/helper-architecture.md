@@ -1,6 +1,6 @@
 # Helper Architecture
 
-> **Location**: `src/modules/<feature>/helpers/*.helper.ts` hoặc `src/shared/helpers/` (được sửa/mở rộng khi hệ thống cần). Unit test đặt trong `helpers/_tests/`.
+> **Location**: `src/modules/<feature>/helpers/*.helper.ts` or `src/shared/helpers/` (allowed to edit/extend in place when system requirements need it). Place unit tests under `helpers/_tests/`.
 
 ## Responsibilities & Location
 

@@ -12,11 +12,11 @@ This skill enforces enterprise architectural standards, patterns, and reuse-firs
 ## Deterministic ESLint Enforcement (`assets/devenv/linter/combos.json` — `nestjs-api`)
 - `[ENFORCED BY ESLINT]`: `architecture/architectural-boundaries`, `typescript/member-ordering`, `clean-code/async-safety`, `architecture/nestjs-structure`, `nestjs/layer-boundaries`, `nestjs/controller-conventions`, `nestjs/class-member-ordering`, `nestjs/dto-layout`, `nestjs/enum-conventions`, `nestjs/profile-conventions`, `nestjs/blueprint-base-classes`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, `tests/tests-folder-layout`. Run `/only-one-eslint-setup` to enable them.
 - `[REPO STRUCTURE GATE]`: Run `npx tsx scripts/check-structure.ts` before reporting completion. Stop and ask the user before creating any directory outside the Strict Blueprint allowlist.
-- **Placement Map (Sửa đúng chỗ, cấm đặt chỗ khác)**:
-  - Foundation (`src/`): `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/` (trừ `migrations/` khỏi common catalog).
+- **Placement Map (Edit in place, never place elsewhere)**:
+  - Foundation (`src/`): `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/` (exclude `migrations/` from the common catalog).
   - Infrastructure modules (`src/modules/`): `auth`, `audit-log`, `user`, `setting`, `notification`, `queue`, `schedule`, `seed`, `websocket`, `worker`, `bull-board`, `browserless`, `import-data`.
-  - Feature module (`src/modules/<feature>/`): root files `<feature>.module.ts`, `<feature>.profile.ts` (**cấm** `profiles/`); 8 subfolder allowlist (`constants/{common,errors,pagination}/`, `controllers/`, `dtos/{requests,responses}/`, `entities/`, `enums/`, `helpers/`, `interfaces/`, `services/`); `_tests/` chỉ đặt trong `services/`, `helpers/` và folder nghiệp vụ cấu hình thêm.
-  - **Quyền sửa `common/` / `shared/`**: Được sửa/mở rộng tại đúng chỗ khi yêu cầu hệ thống cần (tương thích ngược, cấm copy-paste sang feature module).
+  - Feature module (`src/modules/<feature>/`): root files `<feature>.module.ts`, `<feature>.profile.ts` (**forbid** `profiles/`); 8 subfolder allowlist (`constants/{common,errors,pagination}/`, `controllers/`, `dtos/{requests,responses}/`, `entities/`, `enums/`, `helpers/`, `interfaces/`, `services/`); `_tests/` is allowed ONLY inside `services/`, `helpers/`, and configured business folders.
+  - **Modifying `common/` / `shared/`**: Allowed to edit or extend in place when system requirements genuinely need it (keep backward compatibility; never copy-paste into feature modules).
 - **AutoMapper Mandate**: Keep `*.profile.ts` extending `AutomapperProfile` (`@automapper/nestjs`, `@automapper/core`, `@automapper/classes`) — never put DB/ORM calls inside profiles.
 - **Enforcement Priority**: ESLint plugin rules (`'error'`) → ESLint custom rules → `check-structure.ts` → this skill (only rules ESLint cannot check).
 

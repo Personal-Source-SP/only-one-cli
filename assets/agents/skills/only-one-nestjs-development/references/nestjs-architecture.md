@@ -1,12 +1,12 @@
 # NestJS Feature Module Architecture (`cii-tms-be` Blueprint)
 
-## Placement Map (Sửa đúng chỗ, cấm đặt chỗ khác)
-- **Foundation (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/` (`migrations/` được phép nằm ở `src/` nhưng loại khỏi common catalog).
+## Placement Map (Edit in place, never place elsewhere)
+- **Foundation (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/` (`migrations/` is allowed under `src/` but excluded from the common catalog).
 - **Infrastructure Modules (`src/modules/`)**: `auth`, `audit-log`, `user`, `setting`, `notification`, `queue`, `schedule`, `seed`, `websocket`, `worker`, `bull-board`, `browserless`, `import-data`.
 - **Feature Module (`src/modules/<feature>/`)**:
-  - Root files: `<feature>.module.ts`, `<feature>.profile.ts` (**cấm** thư mục `profiles/`).
+  - Root files: `<feature>.module.ts`, `<feature>.profile.ts` (**forbid** `profiles/` directory).
   - 8 Subfolders: `constants/{common,errors,pagination}/`, `controllers/`, `dtos/{requests,responses}/`, `entities/`, `enums/`, `helpers/`, `interfaces/`, `services/`.
-  - `_tests/`: Chỉ đặt trong `services/`, `helpers/` và folder nghiệp vụ được cấu hình thêm.
+  - `_tests/`: Allowed ONLY inside `services/`, `helpers/`, and configured business folders.
 
 ## Objectives & Feature Module Directory Layout
 
@@ -72,7 +72,7 @@ flowchart LR
   8. Register module components and import into parent modules or `AppModule`.
   9. Author unit tests and verify linting, typechecking, and formatting.
 
-## Mẫu `<feature>.module.ts`
+## `<feature>.module.ts` Template
 
 ```ts
 import { Module } from '@nestjs/common';
@@ -92,7 +92,7 @@ import { FeatureService } from './services/feature.service';
 export class FeatureModule {}
 ```
 
-## Bảng tra cứu 1-1 theo thành phần
+## 1-to-1 Component Reference Table
 - `constants/` → `module/constants-architecture.md` · `controllers/` → `module/controller-architecture.md`
 - `dtos/` → `module/dto-architecture.md` · `entities/` → `module/entity-architecture.md`
 - `enums/` → `module/enum-architecture.md` · `helpers/` → `module/helper-architecture.md`

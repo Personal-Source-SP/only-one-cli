@@ -1,6 +1,6 @@
 # Module Constants Architecture (`constants/{common,errors,pagination}/`)
 
-> **Location**: `src/modules/<feature>/constants/`. Mỗi thư mục con có `index.ts` barrel export.
+> **Location**: `src/modules/<feature>/constants/`. Each subfolder must provide an `index.ts` barrel export.
 
 ## Structure
 
@@ -28,14 +28,14 @@ import type { IAppError } from '@/constant/error-code';
 export class FeatureError {
     static readonly FeatureNotFound: IAppError = {
         code: 'feature_not_found',
-        message: 'Không tìm thấy bản ghi trong hệ thống.',
+        message: 'Feature record was not found.',
         statusCode: HttpStatus.NOT_FOUND,
     };
 }
 ```
 
-- ✅ Dùng `throw new AppException(FeatureError.FeatureNotFound)` trong Service.
-- ❌ Không throw chuỗi cứng trực tiếp trong Service (`nestjs/no-hardcoded-exception-string`).
+- ✅ Throw `new AppException(FeatureError.FeatureNotFound)` inside services.
+- ❌ Never throw hardcoded message strings directly inside services (`nestjs/no-hardcoded-exception-string`).
 
 ## 2. Pagination (`constants/pagination/<feature>-pagination.config.ts`)
 
@@ -63,4 +63,4 @@ export const FEATURE_PAGINATION_CONFIG = createPaginationConfig<FeatureEntity>({
 
 ## 3. Common (`constants/common/*.constant.ts`)
 
-- Chứa hằng số nghiệp vụ dùng nội bộ trong module (ví dụ audit keys, giới hạn nghiệp vụ, regex chuyên biệt).
+- Store module-scoped business constants (e.g., audit keys, domain limits, specialized regex patterns).

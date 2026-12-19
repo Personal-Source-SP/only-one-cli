@@ -1,6 +1,6 @@
 # Service Architecture (TypeORM + `BaseService`)
 
-> **Enforced by ESLint**: `nestjs/layer-boundaries`, `nestjs/class-member-ordering`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, `nestjs/blueprint-base-classes`. Kế thừa `BaseService<T, D>` từ `@/common/base`; gọi `throw new AppException(FeatureError.*)` từ `constants/errors/`.
+> **Enforced by ESLint**: `nestjs/layer-boundaries`, `nestjs/class-member-ordering`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, `nestjs/blueprint-base-classes`. Extend `BaseService<T, D>` from `@/common/base`; throw `new AppException(FeatureError.*)` defined in `constants/errors/`.
 
 ## Responsibilities & Location
 

@@ -4,7 +4,7 @@
 
 AutoMapper Profiles register centralized mapping configurations between Request DTOs, Entities, and Response DTOs. The Profile defines **data shaping**, while the Service dictates **which relations to populate**.
 
-- **Location**: `src/modules/<feature>/<feature>.profile.ts` *(đặt ở root module, **cấm** thư mục `profiles/`; kiểm soát bởi `nestjs/profile-conventions` và `architecture/nestjs-structure`)*
+- **Location**: `src/modules/<feature>/<feature>.profile.ts` *(must sit at module root; **forbid** `profiles/` directory; enforced by `nestjs/profile-conventions` and `architecture/nestjs-structure`)*
 
 ## Code Example
 

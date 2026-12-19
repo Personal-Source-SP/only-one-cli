@@ -1,6 +1,6 @@
 # DTO Architecture (`dtos/{requests,responses}/`)
 
-> **Location**: `src/modules/<feature>/dtos/requests/*.request.dto.ts` và `src/modules/<feature>/dtos/responses/*.response.dto.ts`.
+> **Location**: `src/modules/<feature>/dtos/requests/*.request.dto.ts` and `src/modules/<feature>/dtos/responses/*.response.dto.ts`.
 > **Enforced by ESLint**: `nestjs/dto-layout`, `nestjs/layer-boundaries`, `typescript/member-ordering`.
 
 ## Structure
@@ -50,10 +50,10 @@ export class UpdateFeatureRequestDto {
 }
 ```
 
-- ✅ **Naming**: Dùng hậu tố `*RequestDto` (`CreateFeatureRequestDto`, `UpdateFeatureRequestDto`).
-- ✅ **Decorators**: Import wrapper từ `@/decorators` (`@StringField`, `@EmailField`, `@PasswordField`, `@PhoneFieldOptional`, `@EnumField`, `@BooleanField`, `@IsUndefinable`).
-- ✅ **No `!` assertion**: Không dùng definite assignment `!` trên thuộc tính DTO.
-- ❌ **No DB Coupling**: Không import Entity, Repository hoặc Service vào Request DTO.
+- ✅ **Naming**: Use the `*RequestDto` suffix (`CreateFeatureRequestDto`, `UpdateFeatureRequestDto`).
+- ✅ **Decorators**: Import wrappers from `@/decorators` (`@StringField`, `@EmailField`, `@PasswordField`, `@PhoneFieldOptional`, `@EnumField`, `@BooleanField`, `@IsUndefinable`).
+- ✅ **No `!` Assertion**: Do not use definite assignment assertions (`!`) on DTO properties.
+- ❌ **No DB Coupling**: Never import Entities, Repositories, or Services into Request DTOs.
 
 ---
 
@@ -83,7 +83,7 @@ export class FeatureDto extends AbstractDto {
 }
 ```
 
-- ✅ **Inheritance**: Kế thừa `AbstractDto` (`@/common/dto/abstract.dto`) dùng `@Exclude()` cấp class và `@Expose()` + `@AutoMap()` trên các trường audit (`id`, `createdAt`, `createdBy`, `updatedBy`, `updatedAt`, `deletedBy`, `deletedAt`).
-- ✅ **Swagger Decorator**: Dùng `@ApiResponseProperty()` từ `@nestjs/swagger` (không dùng request validator decorator cho Response DTO).
-- ✅ **Cohesive Grouping**: Có thể gom các response DTO phụ cùng sub-feature vào 1 file `*-management.response.dto.ts`.
-- ❌ **No Sensitive Leaks**: Không lộ password, hash, token hoặc raw ORM entity.
+- ✅ **Inheritance**: Extend `AbstractDto` (`@/common/dto/abstract.dto`), which uses class-level `@Exclude()` with `@Expose()` + `@AutoMap()` on audit fields (`id`, `createdAt`, `createdBy`, `updatedBy`, `updatedAt`, `deletedBy`, `deletedAt`).
+- ✅ **Swagger Decorator**: Use `@ApiResponseProperty()` from `@nestjs/swagger` (do not use request validation decorators on Response DTOs).
+- ✅ **Cohesive Grouping**: Related small response DTOs within the same sub-feature may share a single `*-management.response.dto.ts` file.
+- ❌ **No Sensitive Leaks**: Never expose passwords, hashes, tokens, or raw ORM entities.
