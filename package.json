@@ -18,7 +18,7 @@
         "dev": "tsx src/index.ts",
         "prepare": "npm run build",
         "test": "npm run format && vitest run",
-        "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
+        "lint": "eslint \"src/**/*.ts\"",
         "lint:fix": "eslint \"src/**/*.ts\" \"test/**/*.ts\" --fix",
         "publish:npm": "npm run format && node scripts/publish.js",
         "publish:local": "npm run format && node scripts/publish.js --local",

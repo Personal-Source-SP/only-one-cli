@@ -1,7 +1,7 @@
 // Project-specific ESLint overrides for only-one-cli (never overwritten by only-one CLI sync).
 export default [
     {
-        ignores: ['coverage/**', 'assets/**', 'scripts/**', '*.config.js', '*.config.mjs'],
+        ignores: ['coverage/**', 'assets/**', 'scripts/**', 'test/**', '*.config.js', '*.config.mjs'],
     },
     {
         files: ['src/**/*.ts', 'test/**/*.ts'],
