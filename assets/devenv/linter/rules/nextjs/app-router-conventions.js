@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const ALLOWED_ROUTE_SUBDIRS = new Set(['enums', 'types', 'hooks', 'components', 'constants', 'contexts', 'utils']);
 const NEXT_FILES = new Set(
     'page layout loading error global-error not-found forbidden unauthorized template default route icon apple-icon opengraph-image sitemap robots manifest'.split(' '),
 );
@@ -31,6 +32,8 @@ export const appRouterConventionsRule = {
             constantsOnly: 'constants/ must only contain values. Move functions into utils/.',
             wrapper: 'page.tsx only renders components imported from ./components. Move the main component directly into page.tsx.',
             forbiddenNamedExport: 'Next.js page file must only export the default page component. Move "{{name}}" to a component file.',
+            invalidRouteSubdir:
+                'Route subfolder "{{subDir}}" is forbidden. Use only: enums, types, hooks, components, constants, contexts, utils, or a nested route.',
         },
     },
     create(context) {
@@ -66,7 +69,23 @@ export const appRouterConventionsRule = {
 
         return {
             Program(program) {
-                if (/\/columns\//.test(file)) context.report({ node: program, messageId: 'columns' });
+                const isColumns = /\/columns\//.test(file);
+                if (isColumns) context.report({ node: program, messageId: 'columns' });
+                const parentDir = path.dirname(dir);
+                const subDir = path.basename(dir);
+                if (
+                    !isColumns &&
+                    /(?:^|\/)src\/app\/.+/.test(file) &&
+                    subDir !== 'app' &&
+                    !subDir.startsWith('(') &&
+                    !subDir.startsWith('[') &&
+                    !NEXT_FILES.has(name) &&
+                    !ALLOWED_ROUTE_SUBDIRS.has(subDir) &&
+                    !has(dir, ['page', 'layout', 'route']) &&
+                    (!fs.existsSync(parentDir) || has(parentDir, ['page', 'layout', 'route']))
+                ) {
+                    context.report({ node: program, messageId: 'invalidRouteSubdir', data: { subDir } });
+                }
                 if (isIndex) {
                     for (const statement of program.body) {
                         const reexport = statement.type === 'ExportAllDeclaration' || (statement.type === 'ExportNamedDeclaration' && !statement.declaration);

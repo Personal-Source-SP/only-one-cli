@@ -1,4 +1,12 @@
-# NestJS Overall Architecture
+# NestJS Feature Module Architecture (`cii-tms-be` Blueprint)
+
+## Placement Map (Sửa đúng chỗ, cấm đặt chỗ khác)
+- **Foundation (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/`.
+- **Infrastructure Modules (`src/modules/`)**: `auth`, `audit-log`, `user`, `setting`, `notification`, `queue`, `schedule`, `seed`, `websocket`, `worker`, `bull-board`, `browserless`, `import-data`.
+- **Feature Module (`src/modules/<feature>/`)**:
+  - Root files: `<feature>.module.ts`, `<feature>.profile.ts` (**cấm** thư mục `profiles/`).
+  - 8 Subfolders: `constants/{common,errors,pagination}/`, `controllers/`, `dtos/{requests,responses}/`, `entities/`, `enums/`, `helpers/`, `interfaces/`, `services/`.
+  - `_tests/`: Chỉ đặt trong `services/`, `helpers/` và folder nghiệp vụ được cấu hình thêm.
 
 ## Objectives & Feature Module Directory Layout
 
@@ -7,6 +15,12 @@ Each feature module encapsulates HTTP APIs, data contracts, business rules, pers
 ```text
 src/modules/<feature>/
 ├── <feature>.module.ts
+├── <feature>.profile.ts
+├── constants/
+│   ├── common/
+│   ├── errors/
+│   ├── pagination/
+│   └── index.ts
 ├── controllers/
 ├── services/
 │   └── _tests/
@@ -17,11 +31,9 @@ src/modules/<feature>/
 │   │   └── index.ts
 │   └── responses/
 │       └── index.ts
-├── profiles/
-│   └── index.ts
 ├── enums/
 │   └── index.ts
-├── types/
+├── interfaces/
 │   └── index.ts
 └── helpers/
     ├── _tests/
@@ -60,7 +72,7 @@ flowchart LR
   8. Register module components and import into parent modules or `AppModule`.
   9. Author unit tests and verify linting, typechecking, and formatting.
 - ❌ **Anti-Patterns to Avoid**:
-  - Never access Repositories or `EntityManager` directly from Controllers.
+  - Never access Repositories or `DataSource` directly from Controllers.
   - Never return raw database Entities over HTTP responses (always map to Response DTOs).
   - Never create circular mapping references between DTOs.
   - Avoid hard deletion by default unless explicitly designed (prefer soft delete filters).

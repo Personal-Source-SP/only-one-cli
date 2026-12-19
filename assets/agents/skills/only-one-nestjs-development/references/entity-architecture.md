@@ -27,8 +27,7 @@ export class FeatureEntity extends AbstractEntity {
   @AutoMap()
   enabled = true;
 
-  // ManyToOne (Owning Side): Stores FK category_id in the features table
-  @ManyToOne(() => CategoryEntity, { nullable: true, deleteRule: 'set null' })
+  @ManyToOne(() => CategoryEntity, { nullable: true, onDelete: 'SET NULL' })
   category?: CategoryEntity;
 
   @AutoMap()
@@ -36,11 +35,8 @@ export class FeatureEntity extends AbstractEntity {
     return this.category?.id;
   }
 
-  // OneToMany (Inverse Side): Collection of items belonging to this feature
-  @OneToMany(() => FeatureItemEntity, (item) => item.feature, {
-    orphanRemoval: true,
-  })
-  items = new Collection<FeatureItemEntity>(this);
+  @OneToMany(() => FeatureItemEntity, (item) => item.feature)
+  items?: FeatureItemEntity[];
 }
 ```
 
@@ -60,12 +56,12 @@ export class FeatureEntity extends AbstractEntity {
   - For `ManyToOne` relations: Provide a getter for the foreign key ID decorated with `@AutoMap()` (e.g., `@AutoMap() get categoryId(): string | undefined { return this.category?.id; }`).
   - For `OneToMany` collections: Annotate `@AutoMap(() => [ChildDto])` only when the API contract explicitly mandates serialized nested items.
 - ✅ **Relation Invariants**:
-  - **`ManyToOne` (Owning Side)**: Current table stores the foreign key column. Specify appropriate `deleteRule` (`cascade`, `set null`, or `restrict`).
+  - **`ManyToOne` (Owning Side)**: Current table stores the foreign key column. Specify appropriate `onDelete` (`CASCADE`, `SET NULL`, or `RESTRICT`).
   - **`OneToMany` (Inverse Side)**:
-    - Always initialize collections with `new Collection<ChildEntity>(this)`.
+    - Type as optional array `items?: ChildEntity[]`.
     - Explicitly map to the reciprocal `ManyToOne` property: `@OneToMany(() => ChildEntity, (child) => child.parent)`.
-    - Set `orphanRemoval: true` when child entities have no independent lifecycle and must be deleted when removed from the collection.
-    - In Services / Mapping Profiles: Always verify `collection.isInitialized()` prior to calling `.getItems()` to avoid uninitialized lazy-loading pitfalls or N+1 query loops.
+    - Set `cascade: true` only when child entities share the parent lifecycle.
+    - In Services / Mapping Profiles: Load relations explicitly via `relations` option or QueryBuilder `leftJoinAndSelect` to avoid undefined access or N+1 query loops.
   - **`ManyToMany`**: Use only when the junction table contains no business attributes. If the join table requires attributes (e.g., `createdAt`, `status`, `sortOrder`), model it as a dedicated join entity with two `ManyToOne` relations.
   - **`OneToOne`**: Use only when the domain strictly enforces a single associated record. The owning side must declare `owner: true` to maintain a unique foreign key constraint.
 - ❌ **No Responsibility Bleed**: Never expose entities as request/response DTOs, and never place controller/service HTTP logic inside entities.

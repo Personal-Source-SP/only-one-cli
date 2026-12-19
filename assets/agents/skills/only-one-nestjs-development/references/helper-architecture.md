@@ -1,5 +1,7 @@
 # Helper Architecture
 
+> **Location**: `src/modules/<feature>/helpers/*.helper.ts` hoặc `src/shared/helpers/` (được sửa/mở rộng khi hệ thống cần). Unit test đặt trong `helpers/_tests/`.
+
 ## Responsibilities & Location
 
 Helpers contain stateless, pure utility functions decoupled from Dependency Injection, handling deterministic data transformations (formatting, parsing, sanitizing, and normalizing).
@@ -27,6 +29,6 @@ export const normalizeCode = (value?: string): string | undefined => {
   - **Return-by-Variable Convention**: ALWAYS assign computation results to descriptive variables before returning (`const result = ...; return result;`); avoid complex nested inline return expressions to facilitate breakpoint debugging.
   - Every helper must be accompanied by comprehensive unit tests in `helpers/_tests/`.
 - ❌ **No Business Logic or Dependency Injection**:
-  - Never inject Repositories, `EntityManager`, Controllers, or Request Context into helper functions.
+  - Never inject Repositories, `DataSource`, Controllers, or Request Context into helper functions.
   - Do not place domain business logic (pricing calculation, permissions, workflow transitions) in helpers — domain logic strictly belongs in Services.
   - Avoid creating separate helper files for trivial private functions used in only a single place within a service.

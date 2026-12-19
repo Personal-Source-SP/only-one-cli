@@ -1,4 +1,6 @@
-# Service Architecture
+# Service Architecture (TypeORM + `BaseService`)
+
+> **Enforced by ESLint**: `nestjs/layer-boundaries`, `nestjs/class-member-ordering`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, `nestjs/blueprint-base-classes`. Inject TypeORM `Repository<T>` + `Mapper` + `LoggerService`; gọi `throw new AppException(FeatureError.*)` từ `constants/errors/`.
 
 ## Responsibilities & Location
 
@@ -23,13 +25,13 @@ import { FeatureDto } from '../dtos';
 @Injectable()
 export class FeatureService extends BaseService<FeatureEntity> {
   constructor(
-    private readonly _em: EntityManager,
+    private readonly _dataSource: DataSource,
     private readonly _logger: LoggerService,
     @InjectMapper() private readonly _mapper: Mapper,
     @InjectRepository(FeatureEntity)
-    private readonly _featureRepository: EntityRepository<FeatureEntity>,
+    private readonly _featureRepository: Repository<FeatureEntity>,
   ) {
-    super(_featureRepository, _em, _logger, 'FeatureService');
+    super(_featureRepository, _dataSource, _logger, 'FeatureService');
   }
 
   async getOne(id: string): Promise<FeatureDto> {

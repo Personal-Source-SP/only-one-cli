@@ -1,4 +1,6 @@
-# Controller Architecture
+# Controller Architecture (`cii-tms-be` Blueprint)
+
+> **Enforced by ESLint**: `nestjs/controller-conventions`, `nestjs/blueprint-base-classes`, `nestjs/layer-boundaries`. Ưu tiên `@Access` và custom HTTP decorators (`@Get`, `@Post`, ...) từ `@/decorators`; chỉ dùng decorator mặc định `@nestjs/common` khi dự án chưa xây dựng.
 
 ## Responsibilities & Location
 
@@ -72,6 +74,6 @@ export class FeatureController extends BaseController {
   - Declare OpenAPI operations and response schemas (`@ApiResponseDto`).
   - Document expected error status codes (`400` validation, `401` unauthorized, `403` forbidden, `404` not found, `409` conflict).
 - ✅ **Result Processing**: Invoke services and capture async results into descriptive variables before formatting the response (`const result = await this.featureService...; return this.getResponse(true, result);`).
-- ❌ **No Direct Database/Business Logic**: Never inject `EntityManager` / Repositories, execute raw queries, map entities, or manage transactions directly within controllers.
+- ❌ **No Direct Database/Business Logic**: Never inject `DataSource` / Repositories, execute raw queries, map entities, or manage transactions directly within controllers.
 - ❌ **No Inline Await Calls**: Avoid inlining `await` directly inside `this.getResponse(true, await ...)` or returning raw promises; always capture the async service result into a local variable (`const result = await ...`) first to streamline breakpoint debugging.
 - ❌ **No Raw Entity Leaks**: Never return raw ORM entities directly across HTTP boundaries. Always return standardized `ResponseDto<TDto>`.

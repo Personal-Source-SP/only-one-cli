@@ -1,5 +1,7 @@
 # Request DTO Architecture
 
+> **Location**: `src/modules/<feature>/dtos/requests/*.request.dto.ts`. **Enforced by ESLint**: `nestjs/dto-layout`, `nestjs/layer-boundaries`, `typescript/member-ordering`. Ưu tiên custom decorators từ `@/decorators/{field,transform,validation}/`.
+
 ## Responsibilities & Location
 
 Request DTOs define input data contracts and validation rules at the HTTP boundary.

@@ -1,4 +1,6 @@
-# i18n & Constants Reference
+# Constants, Config & i18n Architecture
+
+> **Placement Map**: Cấu hình app đặt tại `src/config/`; hằng số dùng chung đặt tại `src/constants/`; enum dùng chung đặt tại `src/enums/`; hằng số riêng route đặt tại `src/app/.../constants/` (chỉ chứa giá trị, cấm hàm). Nếu dự án bật i18n, dùng `next-intl`.
 
 ## Internationalization (i18n) & Constants Standards
 

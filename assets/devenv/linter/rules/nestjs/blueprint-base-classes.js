@@ -8,7 +8,10 @@ function getDecoratorName(decorator) {
 export const blueprintBaseClassesRule = {
     meta: {
         type: 'problem',
-        docs: { description: 'Opt-in Strict Blueprint: require BaseController/BaseService/AbstractEntity inheritance and controller access decorators' },
+        docs: {
+            description:
+                'Strict Blueprint: require BaseController/BaseService/AbstractEntity inheritance and project custom access decorators',
+        },
         schema: [
             {
                 type: 'object',

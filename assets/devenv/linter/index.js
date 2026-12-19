@@ -1,5 +1,6 @@
 import { architecturalBoundariesRule } from './rules/architecture/architectural-boundaries.js';
-import { directoryConventionsRule } from './rules/architecture/directory-conventions.js';
+import { nestjsStructureRule } from './rules/architecture/nestjs-structure.js';
+import { nextjsStructureRule } from './rules/architecture/nextjs-structure.js';
 import { asyncSafetyRule } from './rules/clean-code/async-safety.js';
 import { noAwaitInConditionRule } from './rules/clean-code/no-await-in-condition.js';
 import { noPlainCommentsRule } from './rules/clean-code/no-plain-comments.js';
@@ -41,7 +42,8 @@ export const customRulesPlugin = {
     rules: {
         'architectural-boundaries': architecturalBoundariesRule,
         'async-safety': asyncSafetyRule,
-        'directory-conventions': directoryConventionsRule,
+        'nestjs-structure': nestjsStructureRule,
+        'nextjs-structure': nextjsStructureRule,
         'member-ordering': memberOrderingRule,
         'no-await-in-condition': noAwaitInConditionRule,
         'no-inline-object-type': noInlineObjectTypeRule,

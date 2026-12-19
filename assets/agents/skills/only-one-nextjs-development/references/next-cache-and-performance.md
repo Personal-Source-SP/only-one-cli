@@ -1,4 +1,6 @@
-# Next.js Caching & Performance Reference
+# Next.js Cache & Performance
+
+> **Enforced by ESLint**: `nextjs/client-boundary` (giữ module là Server Component trừ khi thực sự cần client signals).
 
 ## Caching & Performance Optimization Standards (Next.js 16+)
 

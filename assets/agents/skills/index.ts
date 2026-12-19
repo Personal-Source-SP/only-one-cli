@@ -286,13 +286,13 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-nestjs-development',
-        version: '0.0.5',
+        version: '0.0.6',
         description: 'Use for NestJS development with selectively loaded architecture references.',
         sourceType: 'local',
     },
     {
         name: 'only-one-nextjs-development',
-        version: '0.0.5',
+        version: '0.0.6',
         description: 'Use for Next.js and React development with selectively loaded references.',
         sourceType: 'local',
     },

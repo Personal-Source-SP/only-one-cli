@@ -1,5 +1,7 @@
 # Response DTO Architecture
 
+> **Location**: `src/modules/<feature>/dtos/responses/*.response.dto.ts`. Kế thừa `AbstractDto` từ `@/common/dto`. **Enforced by ESLint**: `nestjs/dto-layout`, `nestjs/layer-boundaries`.
+
 ## Responsibilities & Location
 
 Response DTOs define the public output contract for API responses, handling serialization formatting and OpenAPI/Swagger documentation schemas.

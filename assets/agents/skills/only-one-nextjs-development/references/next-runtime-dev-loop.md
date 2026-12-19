@@ -1,4 +1,6 @@
-# Next.js Runtime Dev Loop & Debugging
+# Next.js Runtime Dev Loop & Verification
+
+> **Structure Gate**: Chạy `npx tsx scripts/check-structure.ts` + ESLint sau mỗi lần thay đổi route hoặc tạo file mới. File test FE phải nằm trong thư mục con phân loại dưới `tests/` (`components`, `hooks`, `utils`, `services`, `stores`, `pages`, `e2e`).
 
 ## Frontend Runtime Verification & Debugging Workflow
 

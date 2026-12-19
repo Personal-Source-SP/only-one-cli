@@ -182,6 +182,11 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
             invalid: [
                 { code: 'export const COLS = [];', filename: '/repo/src/app/users/columns/user.ts', errors: [{ messageId: 'columns' }] },
                 {
+                    code: 'export const x = 1;',
+                    filename: '/repo/src/app/(root)/users/helpers/foo.ts',
+                    errors: [{ messageId: 'invalidRouteSubdir' }],
+                },
+                {
                     code: 'export const helper = () => 1;',
                     filename: '/repo/src/app/users/page.tsx',
                     errors: [{ messageId: 'forbiddenNamedExport' }],

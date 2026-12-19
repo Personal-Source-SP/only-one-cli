@@ -1,4 +1,6 @@
-# React State & Hooks Reference
+# React State, Stores & Hooks Architecture
+
+> **Placement Map**: Zustand stores tại `src/stores/`; global context tại `src/contexts/main/`; providers tại `src/providers/{app,refine}/`. Khi dự án bật React Compiler, ưu tiên để compiler tự tối ưu (opt-in `reactjs/no-manual-memo`).
 
 Comprehensive reference guide covering component lifecycle standards, traditional hooks (`useState`, `useMemo`, `useCallback`, `useEffect`), and modern React (React 18 & 19) hooks for asynchronous transitions, optimistic UI, and form actions.
 

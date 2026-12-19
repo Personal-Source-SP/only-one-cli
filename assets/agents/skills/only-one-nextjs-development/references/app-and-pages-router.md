@@ -1,10 +1,12 @@
-# App Router vs Pages Router Reference
+# Next.js App Router Architecture
+
+> **Strict Blueprint**: Chỉ dùng App Router (`src/app/`). **Enforced by ESLint**: `nextjs/app-router-conventions`, `nextjs/client-boundary`.
 
 ## Next.js Routing & Data-Fetching Conventions
 
 ### 1. App Router vs Pages Router Architecture
 - **App Router (`src/app/`)**: Components default to React Server Components (RSC). Apply the `'use client'` directive only when components require local state (`useState`), lifecycle hooks (`useEffect`, custom hooks), browser APIs, or interactive event handlers (`onClick`, `onChange`).
-- **Pages Router (`src/pages/`)**: Use `getServerSideProps`, `getStaticProps`, or client-side data fetching frameworks (such as Refine Hooks / TanStack Query).
+- **Legacy Pages Router (Forbidden)**: Do not create new routes under Pages Router; always use App Router (`src/app/`).
 
 ### 2. Client and Server Boundary Isolation
 - **NEVER** import server-only logic, database connections, or secret API credentials into client components or client bundles.

@@ -1,4 +1,6 @@
-# Refine & Custom Hooks Reference
+# Refine v5 & Custom Hooks Architecture
+
+> **Placement Map**: Hook API đặt tại `src/hooks/api/`; hook dùng chung đặt tại `src/hooks/common/`; hook riêng route đặt tại `src/app/.../hooks/` (có `index.ts`). **Enforced by ESLint**: `reactjs/no-raw-fetch-in-ui`.
 
 Comprehensive reference guide detailing all API, Refine, permission, responsive, and utility hooks provided at `@/hooks` (and `@/hooks/api`) across Portal applications.
 
@@ -266,7 +268,7 @@ Dedicated to custom API endpoints outside standard REST CRUD patterns.
 ## 10. Guidelines for Hook Usage
 
 - ✅ **Encapsulate API & Data Logic in Page Hooks (`hooks/`)**:
-  - Encapsulate Refine hooks (`useCustomTable`, `useCustomDrawerForm`, `useCustomSelect`), data mappings, and mutation triggers inside dedicated hooks in `src/pages/<feature>/hooks/` (e.g., `useFeaturePage.ts`).
+  - Encapsulate Refine hooks (`useCustomTable`, `useCustomDrawerForm`, `useCustomSelect`), data mappings, and mutation triggers inside dedicated hooks in `src/app/(root)/<group>/<resource>/hooks/` (e.g., `useFeaturePage.ts`).
   - Keep the Main Page component (`index.tsx`) focused exclusively on layout, column configuration, and presentation orchestration.
 - ✅ **Enforce Custom Hooks**: Do not author raw `axios` or `fetch` calls directly inside UI components.
 - ✅ **Hook Declaration Grouping**: Place hook declarations within the **State & Hooks** block sorted by line length.

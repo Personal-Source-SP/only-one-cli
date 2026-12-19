@@ -1,20 +1,21 @@
 # Only-One Custom AST Rules Reference
 
-Bộ **37 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
+Bộ **38 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
 
 ## Rule hợp nhất & Strict Blueprint mới (BE/FE)
 - `nestjs/layer-boundaries`: Hợp nhất kiểm soát boundary cho controller, service, dto và `shared/` (`noDbInController`, `noHttpInService`, `noDbCouplingInDto`, `noEntityInShared`).
 - `nestjs/controller-conventions`: Hợp nhất ordering endpoint, custom REST decorator và cấm response envelope thủ công.
 - `nestjs/profile-conventions`: Bắt buộc `*.profile.ts` kế thừa `AutomapperProfile` và cấm import ORM/repository.
-- `nestjs/blueprint-base-classes` *(opt-in)*: Kiểm tra `BaseController`/`BaseService`/`AbstractEntity` và `@Access`/`@Auth`.
+- `nestjs/blueprint-base-classes`: Kiểm tra `BaseController`/`BaseService`/`AbstractEntity` và `@Access`/`@Auth` (mặc định `'error'`).
 - `nextjs/client-boundary`: Hợp nhất cấm server-only import và cấm `'use client'` thừa.
 - `nextjs/app-router-conventions`: Hợp nhất colocation, subfolder parts, no wrapper page và page export isolation (hỗ trợ `allowedRouteFiles`).
 
-## 1. `architecture/` (2 rules)
+## 1. `architecture/` (3 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `only-one/architectural-boundaries` | Chặn import chéo sai tầng kiến trúc (domain không phụ thuộc infra). |
-| `only-one/directory-conventions` | Thư mục `constants/` phải chia subfolder; thư mục model có `index.ts`. |
+| `only-one/nestjs-structure` | Khóa layout `src/` BE, 8 subfolder module, cấm `profiles/`, `constants/` và barrel `index.ts`. |
+| `only-one/nextjs-structure` | Khóa 14 folder `src/` FE (`cii-tms-fe`), cấm `src/pages/`, validate subfolder `utils/hooks/providers/contexts` và barrel `index.ts`. |
 
 ### `only-one/architectural-boundaries`
 Chặn import chéo sai tầng kiến trúc (domain không phụ thuộc infra).
@@ -26,14 +27,14 @@ import { UserPrismaRepo } from '@/infra/prisma/user.repo';
 import type { IUserRepository } from './user.repository.interface';
 ```
 
-### `only-one/directory-conventions`
-Thư mục `constants/` phải chia subfolder; thư mục model có `index.ts`.
+### `only-one/nestjs-structure` & `only-one/nextjs-structure`
+Tách riêng kiểm tra cấu trúc thư mục BE (`src/modules/<feature>/`, cấm `profiles/`, `constants/`) và FE (14 folder `cii-tms-fe`, cấm `src/pages/`).
 ```ts
-// ❌
-import { USER_ERRORS } from './constants.ts';
+// ❌ BE: src/modules/user/profiles/user.profile.ts
+// ✅ BE: src/modules/user/user.profile.ts
 
-// ✅
-import { USER_ERRORS } from './constants'; // constants/user/index.ts
+// ❌ FE: src/pages/index.tsx
+// ✅ FE: src/app/page.tsx
 ```
 
 ## 2. `typescript/` (4 rules)

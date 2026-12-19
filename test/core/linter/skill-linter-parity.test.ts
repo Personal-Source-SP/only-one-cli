@@ -34,12 +34,16 @@ describe('Skill <-> Linter Parity & Structure Validators', () => {
         try {
             fs.mkdirSync(path.join(tmp, 'src', 'common'), { recursive: true });
             fs.mkdirSync(path.join(tmp, 'src', 'modules', 'user', 'controllers'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'src', 'modules', 'user', 'services', '_tests'), { recursive: true });
             fs.writeFileSync(path.join(tmp, 'src', 'modules', 'user', 'user.module.ts'), '');
+            fs.writeFileSync(path.join(tmp, 'src', 'modules', 'user', 'user.profile.ts'), '');
             expect(validateNestStructure(tmp)).toEqual([]);
 
             fs.mkdirSync(path.join(tmp, 'src', 'rogue-dir'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'src', 'modules', 'user', 'profiles'), { recursive: true });
             const issues = validateNestStructure(tmp);
             expect(issues.some((i) => i.includes('src/rogue-dir'))).toBe(true);
+            expect(issues.some((i) => i.includes('profiles'))).toBe(true);
         } finally {
             fs.rmSync(tmp, { recursive: true, force: true });
         }
@@ -48,15 +52,21 @@ describe('Skill <-> Linter Parity & Structure Validators', () => {
     it('detects rogue Pages Router and unexpected src directories in Next.js projects', () => {
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oo-next-check-'));
         try {
-            fs.mkdirSync(path.join(tmp, 'src', 'app', '(root)', 'users'), { recursive: true });
-            fs.mkdirSync(path.join(tmp, 'src', 'components', 'custom-antd'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'src', 'app', '(root)', 'users', 'hooks'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'src', 'utils', 'api'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'tests', 'components'), { recursive: true });
             fs.writeFileSync(path.join(tmp, 'src', 'app', '(root)', 'users', 'page.tsx'), '');
-            fs.writeFileSync(path.join(tmp, 'src', 'app', '(root)', 'users', 'hooks.ts'), '');
+            fs.writeFileSync(path.join(tmp, 'src', 'app', '(root)', 'users', 'hooks', 'index.ts'), '');
+            fs.writeFileSync(path.join(tmp, 'tests', 'components', 'Card.test.tsx'), '');
             expect(validateNextStructure(tmp)).toEqual([]);
 
             fs.mkdirSync(path.join(tmp, 'src', 'pages'), { recursive: true });
+            fs.writeFileSync(path.join(tmp, 'src', 'app', '(root)', 'users', 'hooks.ts'), '');
+            fs.writeFileSync(path.join(tmp, 'tests', 'flat.test.ts'), '');
             const issues = validateNextStructure(tmp);
             expect(issues.some((i) => i.includes('src/pages'))).toBe(true);
+            expect(issues.some((i) => i.includes('hooks.ts'))).toBe(true);
+            expect(issues.some((i) => i.includes('tests/flat.test.ts'))).toBe(true);
         } finally {
             fs.rmSync(tmp, { recursive: true, force: true });
         }

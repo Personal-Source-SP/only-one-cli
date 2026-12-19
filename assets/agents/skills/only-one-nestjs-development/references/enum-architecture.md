@@ -1,5 +1,7 @@
 # Enum Architecture
 
+> **Location**: `src/modules/<feature>/enums/*.enum.ts` (hoặc `src/common/enums/` cho enum dùng chung). **Enforced by ESLint**: `nestjs/enum-conventions`, `architecture/nestjs-structure`.
+
 ## Responsibilities & Location
 
 Enums represent finite, immutable domain states and sets of values reused across Entities, DTOs, and Services.

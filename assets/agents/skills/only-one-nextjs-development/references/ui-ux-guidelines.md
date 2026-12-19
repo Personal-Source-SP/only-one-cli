@@ -1,4 +1,6 @@
-# UI/UX & Styling Guidelines
+# UI/UX & Design System Guidelines
+
+> **Enforced by ESLint**: `design-system/no-raw-html-elements`, `design-system/no-raw-ui-primitives`, `design-system/strict-design-tokens`, `reactjs/icon-button-a11y`. Style global đặt tại `src/styles/`.
 
 ## User Interface & User Experience Design Standards
 
@@ -22,7 +24,7 @@ Strictly adhere to the 3-tier component hierarchy during UI implementation:
 $$\text{1. Common Components (@/components)} \longrightarrow \text{2. Ant Design (antd)} \longrightarrow \text{3. TailwindCSS (Layout Spacing Only)}$$
 
 1. **Tier 1 (Highest Priority — `@/components`)**:
-   - Audit and reuse prebuilt shared components encapsulated in `src/components/` (`ListWrapper`, `ListTable`, `FilterPanel`, `CardAction`, `CustomDrawerForm`, `CustomInputForm`, `CustomSelectInput`, `CustomModal`, `UploadImage`).
+   - Audit and reuse prebuilt shared components encapsulated in `src/components/`.
 2. **Tier 2 (Secondary Priority — Ant Design `antd`)**:
    - If `@/components` does not provide an exact wrapper, use standard primitives and compound components from Ant Design (`Button`, `Table`, `Tag`, `Typography`, `Card`, `Space`, `Flex`, `Row`, `Col`, `Drawer`, `Modal`, `Form`, `Input`, `Select`, `Badge`, `Divider`, `Tooltip`).
 3. **Tier 3 (Tertiary Priority — TailwindCSS for Layout Spacing Only)**:

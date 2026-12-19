@@ -1,4 +1,6 @@
-# Test Architecture
+# Test Architecture (NestJS Jest)
+
+> **Enforced by ESLint**: `tests/tests-folder-layout`, `tests/no-trivial-assertions`, `tests/user-story-structure`. Thư mục `_tests/` **chỉ** được phép đặt trong `services/`, `helpers/` và các folder nghiệp vụ được cấu hình thêm.
 
 ## Responsibilities & Location
 
@@ -29,7 +31,7 @@ describe('FeatureService', () => {
   - Assert observable outputs and intended state mutations rather than internal variable naming or implementation mechanics.
 - ✅ **Location & Naming Conventions**: Place test files inside a `_tests/` folder adjacent to the target component (e.g., `services/_tests/feature.service.spec.ts`, `helpers/_tests/format.helper.spec.ts`).
 - ✅ **Mocking & Isolation**:
-  - Mock dependencies (Repositories, External Services, Logger, EntityManager transactions) via Dependency Injection test modules.
+  - Mock dependencies (Repositories, External Services, Logger, `DataSource` transactions) via Dependency Injection test modules.
   - Never establish real database connections or perform external network calls inside unit tests.
 - ❌ **Avoid Boilerplate & Trivial Tests**:
   - Do not write tests that merely verify language syntax or boilerplate (e.g., testing pure getters/setters, DTO constructors, or method invocation without asserting business outcomes).

@@ -1,4 +1,8 @@
-# Composition & Shared Architecture
+# Composition & Shared Architecture (`cii-tms-be`)
+
+> **Foundation Folders (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/`.
+> **Infrastructure Modules (`src/modules/`)**: `auth`, `audit-log`, `user`, `setting`, `notification`, `queue`, `schedule`, `seed`, `websocket`, `worker`, `bull-board`, `browserless`, `import-data`.
+> **Modification Rule**: Được sửa/mở rộng tại đúng chỗ khi yêu cầu hệ thống cần (giữ tương thích ngược, cấm copy-paste vào module nghiệp vụ). **Enforced by ESLint**: `nestjs/layer-boundaries`.
 
 ## Responsibilities & Locations
 

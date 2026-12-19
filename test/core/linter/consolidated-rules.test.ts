@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { customRulesPlugin, presets } from '../../../assets/devenv/linter/index.js';
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
 import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/architecture/architectural-boundaries.js';
-import { directoryConventionsRule } from '../../../assets/devenv/linter/rules/architecture/directory-conventions.js';
+import { nestjsStructureRule } from '../../../assets/devenv/linter/rules/architecture/nestjs-structure.js';
+import { nextjsStructureRule } from '../../../assets/devenv/linter/rules/architecture/nextjs-structure.js';
 import { classMemberOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/class-member-ordering.js';
 import { controllerConventionsRule } from '../../../assets/devenv/linter/rules/nestjs/controller-conventions.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
@@ -25,7 +26,7 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Consolidated ESLint Rules & Manifest', () => {
-    it('keeps 37 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
+    it('keeps 38 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
         expect(manifest.groups).toEqual([
             'architecture',
             'typescript',
@@ -39,8 +40,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             'design-system',
             'i18n',
         ]);
-        expect(manifest.rules).toHaveLength(37);
-        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(37);
+        expect(manifest.rules).toHaveLength(38);
+        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(38);
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [
@@ -75,6 +76,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             'nextjs/app-colocation',
             'nextjs/app-parts',
             'nextjs/no-wrapper-page',
+            'architecture/directory-conventions',
             'nextjs/page-file-isolation',
         ];
 
@@ -84,6 +86,9 @@ describe('Consolidated ESLint Rules & Manifest', () => {
 
         const manualMemo = manifest.rules.find((r) => r.id === 'reactjs/no-manual-memo') as { optIn?: boolean } | undefined;
         expect(manualMemo?.optIn).toBe(true);
+
+        const baseClasses = manifest.rules.find((r) => r.id === 'nestjs/blueprint-base-classes') as { optIn?: boolean } | undefined;
+        expect(baseClasses?.optIn).toBeUndefined();
 
         for (const rule of manifest.rules) {
             expect(rule.defaultSeverity).toBe('error');
@@ -144,7 +149,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         });
     });
 
-    it('validates merged global/directory-conventions', () => {
+    it('validates split architecture/nestjs-structure and architecture/nextjs-structure', () => {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oo-barrel-'));
         const enumsWithIndex = path.join(tmpDir, 'ok', 'enums');
         const enumsWithoutIndex = path.join(tmpDir, 'bad', 'enums');
@@ -153,7 +158,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         fs.writeFileSync(path.join(enumsWithIndex, 'index.ts'), 'export {};\n');
 
         try {
-            tsRuleTester.run('directory-conventions', directoryConventionsRule, {
+            tsRuleTester.run('nestjs-structure', nestjsStructureRule, {
                 valid: [
                     {
                         code: 'export const X = 1;',
@@ -161,6 +166,16 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                         options: [{ requireBarrelIndex: false }],
                     },
                     { code: 'export const X = 1;', filename: '/repo/src/modules/auth/constants/index.ts' },
+                    {
+                        code: 'export class UserProfile {}',
+                        filename: '/repo/src/modules/user/user.profile.ts',
+                        options: [{ requireBarrelIndex: false }],
+                    },
+                    {
+                        code: 'export class UserDriver {}',
+                        filename: '/repo/src/modules/bank/drivers/user.driver.ts',
+                        options: [{ requireBarrelIndex: false, extraModuleDirs: ['drivers'] }],
+                    },
                     { code: 'export enum Role { ADMIN }', filename: path.join(enumsWithIndex, 'role.enum.ts') },
                     {
                         code: 'export enum Role { ADMIN }',
@@ -176,9 +191,55 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                         errors: [{ messageId: 'requireConstantsSubfolder' }],
                     },
                     {
+                        code: 'export class UserProfile {}',
+                        filename: '/repo/src/modules/user/profiles/user.profile.ts',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'invalidModuleSubdir' }],
+                    },
+                    {
+                        code: 'export const util = () => 1;',
+                        filename: '/repo/src/modules/user/utils/a.ts',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'invalidModuleSubdir' }],
+                    },
+                    {
                         code: 'export enum Role { ADMIN }',
                         filename: path.join(enumsWithoutIndex, 'role.enum.ts'),
                         errors: [{ messageId: 'missingBarrelIndex' }],
+                    },
+                ],
+            });
+
+            tsRuleTester.run('nextjs-structure', nextjsStructureRule, {
+                valid: [
+                    {
+                        code: 'export const x = 1;',
+                        filename: '/repo/src/utils/api/client.ts',
+                        options: [{ requireBarrelIndex: false }],
+                    },
+                    {
+                        code: 'export const useA = () => 1;',
+                        filename: '/repo/src/hooks/api/useA.ts',
+                        options: [{ requireBarrelIndex: false }],
+                    },
+                ],
+                invalid: [
+                    {
+                        code: 'export default function P() { return null; }',
+                        filename: '/repo/src/pages/index.tsx',
+                        errors: [{ messageId: 'forbidPagesRouter' }],
+                    },
+                    {
+                        code: 'export const x = 1;',
+                        filename: '/repo/src/rogue/a.ts',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'invalidSrcDir' }],
+                    },
+                    {
+                        code: 'export const x = 1;',
+                        filename: '/repo/src/utils/misc/a.ts',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'invalidCategorySubdir' }],
                     },
                 ],
             });

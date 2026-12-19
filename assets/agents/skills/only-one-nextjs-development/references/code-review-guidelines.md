@@ -1,4 +1,6 @@
-# Code Review & Business Acceptance Guidelines
+# Frontend Code Review Guidelines
+
+> **Gate bắt buộc**: Kiểm tra `check-structure.ts` PASS, ESLint PASS (`nextjs/app-router-conventions`, `nextjs/client-boundary`, `tests/tests-folder-layout`), đúng Placement Map 14 folder `cii-tms-fe`, và không đặt file phẳng cạnh `page.tsx` hoặc dưới `tests/`.
 
 Comprehensive guidelines and verification criteria for reviewing code from a Product / Business Analyst (BA) perspective, ensuring code changes satisfy both technical standards and real-world domain requirements.
 

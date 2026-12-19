@@ -1,4 +1,6 @@
-# Types & Contracts Reference
+# Types, Interfaces & Contracts Architecture
+
+> **Placement Map**: Dùng chung đặt tại `src/types/`, `src/interfaces/`, `src/enums/`. Riêng route đặt tại `src/app/.../types/` và `src/app/.../enums/` (có `index.ts`). Dùng `BaseRecord` từ `@refinedev/core`. **Enforced by ESLint**: `reactjs/type-conventions`, `nextjs/types-per-entity`, `typescript/no-inline-object-type`, `typescript/member-ordering`.
 
 ## Type and Interface Design Standards
 
@@ -14,8 +16,8 @@
 
   ```typescript
   // ❌ ANTI-PATTERN (DON'T): Anonymous inline object shape
-  // File: src/pages/product/types/product.type.ts
-  export type ProductDetail = AbstractRecord & {
+  // File: src/app/(root)/products/types/product.type.ts
+  export type ProductDetail = BaseRecord & {
     name: string;
     pricing: {
       basePrice: number;
@@ -27,22 +29,22 @@
   ```typescript
   // ✅ STANDARD MULTI-FILE PATTERN (DO):
 
-  // File: src/pages/product/types/product-pricing.type.ts
+  // File: src/app/(root)/products/types/product-pricing.type.ts
   export type ProductPricingConfig = {
     basePrice: number;
     discountPercent?: number;
   };
 
-  // File: src/pages/product/types/product-detail.type.ts
-  import type { AbstractRecord } from "@/common";
+  // File: src/app/(root)/products/types/product-detail.type.ts
+  import type { BaseRecord } from "@refinedev/core";
   import type { ProductPricingConfig } from "./product-pricing.type";
 
-  export type ProductDetail = AbstractRecord & {
+  export type ProductDetail = BaseRecord & {
     name: string;
     pricing: ProductPricingConfig;
   };
 
-  // File: src/pages/product/types/index.ts
+  // File: src/app/(root)/products/types/index.ts
   export * from "./product-pricing.type";
   export * from "./product-detail.type";
   ```

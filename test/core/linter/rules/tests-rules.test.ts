@@ -27,12 +27,19 @@ describe('Tests Group ESLint Rules', () => {
                 { code: 'export {};', filename: 'src/modules/user/services/_tests/user.spec.ts' },
                 { code: 'export {};', filename: 'src/utils/_tests/format.spec.ts', options: [{ allowedFolders: ['utils'] }] },
                 { code: 'export {};', filename: 'src/modules/user/dtos/user.dto.ts' },
+                { code: 'export {};', filename: 'tests/components/Card.test.tsx' },
+                { code: 'export {};', filename: 'tests/e2e/login.spec.ts' },
             ],
             invalid: [
                 {
                     code: 'export {};',
                     filename: 'src/modules/user/dtos/_tests/user.spec.ts',
                     errors: [{ messageId: 'testsOutsideLogicFolder' }],
+                },
+                {
+                    code: 'export {};',
+                    filename: 'tests/Card.test.tsx',
+                    errors: [{ messageId: 'flatFrontendTestFile' }],
                 },
             ],
         });

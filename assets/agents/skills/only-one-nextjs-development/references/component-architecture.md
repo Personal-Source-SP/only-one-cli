@@ -1,35 +1,37 @@
 # Component Architecture
 
+> **Enforced by ESLint**: `reactjs/type-conventions` (`type I<Name>Props = { ... }`), `reactjs/declaration-order`, `nextjs/no-default-export-in-components`, `typescript/member-ordering`.
+
 ## UI Component & Sub-Component Design Standards
 
 - ✅ **Component Props Type Standard**:
-  - ALWAYS define Component Props using a dedicated `type` alias with the `Props` suffix (e.g., `type OrderDetailDrawerProps = { ... }`).
+  - ALWAYS define Component Props using a dedicated `type` alias with the `I<Name>Props` convention (e.g., `type IFeatureDrawerProps = { ... }`).
   - ❌ **NEVER** use `interface` for Component Props.
   - ❌ **NEVER** use inline destructured type definitions in parameters (e.g., `({ isOpen }: { isOpen: boolean })`).
   - Place the `type <ComponentName>Props` declaration immediately above the component function definition.
   - Property ordering: Declare all required props first, followed by optional props (`?`) separated by a single blank line, sorted from shortest to longest line length.
 
   ```typescript
-  type OrderDetailDrawerProps = {
+  type IFeatureDrawerProps = {
     isOpen: boolean;
     isLoading: boolean;
     onClose: () => void;
 
-    order?: Order | null;
+    item?: FeatureItem | null;
   };
 
-  export const OrderDetailDrawer = ({
+  export const FeatureDrawer = ({
     isOpen,
     isLoading,
     onClose,
-    order,
-  }: OrderDetailDrawerProps) => {
+    item,
+  }: IFeatureDrawerProps) => {
     // ...
   };
   ```
 
 - ✅ **Leverage Common Components (`src/components`)**:
-  - MUST audit and reuse available common components in `@/components` (`ListWrapper`, `ListTable`, `FilterPanel`, `CardAction`, `CustomDrawerForm`, `CustomInputForm`, `CustomSelectInput`, `CustomModal`, `UploadImage`) rather than creating bespoke duplicates.
+  - MUST audit and reuse available shared components in `@/components` rather than creating bespoke duplicates.
 - ✅ **Form Drawer Pattern (`<CustomDrawerForm>`)**:
   - Receive the `drawerForm` prop (derived from `useCustomDrawerForm`).
   - Use `<CustomDrawerForm>` as the root form container paired with `createInitialValues`.
