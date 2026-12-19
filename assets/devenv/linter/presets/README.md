@@ -105,6 +105,27 @@ namespace AuthUtils {
 export const AUTH_ROLE = 'admin';
 ```
 
+### `@typescript-eslint/switch-exhaustiveness-check`
+Bắt buộc `switch` trên enum/union xử lý đủ mọi nhánh.
+```ts
+type Status = 'open' | 'closed';
+
+// ❌
+export function labelStatus(status: Status): string {
+    switch (status) {
+        case 'open': return 'Open';
+    }
+}
+
+// ✅
+export function labelStatus(status: Status): string {
+    switch (status) {
+        case 'open': return 'Open';
+        case 'closed': return 'Closed';
+    }
+}
+```
+
 ## 2. `clean-code.js`
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
@@ -462,23 +483,23 @@ function GoodList({ items }: IListProps) {
 }
 ```
 
-### `perfectionist/sort-jsx-props`
-Sắp xếp JSX props ngắn → dài, nhóm `on*` handler xuống cuối.
+### `react/jsx-key` & `react/no-array-index-key`
+Bắt buộc prop `key` ổn định cho phần tử render trong danh sách; cấm dùng index mảng làm `key`.
 ```tsx
 // ❌
-<button onClick={onClick} type="button" id={id}>{label}</button>
+{items.map((item, idx) => <Row key={idx} item={item} />)}
 
 // ✅
-<button id={id} type="button" onClick={onClick}>{label}</button>
+{items.map((item) => <Row key={item.id} item={item} />)}
 ```
 
-## 5. `nextjs.js` *(kế thừa `reactjs.js`)*
+## 5. `nextjs.js` *(kế thừa `reactjs.js`, v1.3.0)*
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `no-relative-import-paths/no-relative-import-paths` | Dùng alias `@/` thay cho relative sâu (route `src/app/` cho phép độ sâu 2). |
 | `simple-import-sort/imports` (FE) | Xếp `react`/`next`/package → alias → relative → `.css/.scss`. |
-| `no-restricted-syntax` (`src/components/`) | Bắt buộc named export (`export const X`) trong `src/components/`. |
 | `max-lines` (`src/app/**/page.tsx`) | Giới hạn tối đa `300` dòng mỗi file `page.tsx`. |
+| `no-restricted-imports` (`src/**/*.{ts,tsx}`) | Chặn legacy `next-i18next` (khuyến nghị `next-intl` nếu dự án cần i18n). |
 
 ### `no-relative-import-paths/no-relative-import-paths`
 Dùng alias `@/` thay cho relative sâu (route `src/app/` cho phép độ sâu 2).
@@ -506,14 +527,14 @@ import { Button } from '@components';
 import './styles.scss';
 ```
 
-### `no-restricted-syntax` (`src/components/`)
-Bắt buộc named export (`export const X`) trong `src/components/`.
-```tsx
+### `no-restricted-imports` (`src/**/*.{ts,tsx}`)
+Chặn import gói legacy `next-i18next`.
+```ts
 // ❌
-export default function UserToolbar() { return <div />; }
+import { useTranslation } from 'next-i18next';
 
 // ✅
-export const UserToolbar = () => { return <div />; };
+import { useTranslations } from 'next-intl';
 ```
 
 ### `max-lines` (`src/app/**/page.tsx`)
@@ -617,7 +638,7 @@ Cấm import `Logger` mặc định của `@nestjs/common`; dùng `LoggerService
 import { Logger } from '@nestjs/common';
 
 // ✅
-import { LoggerService } from '@/common/logger';
+import { LoggerService } from '@/shared/services/logger.service';
 ```
 
 ## 7. `jest.js` *(chỉ bật cho repo dùng Jest)*
