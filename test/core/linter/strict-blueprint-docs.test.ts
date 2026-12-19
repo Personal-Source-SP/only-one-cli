@@ -60,13 +60,16 @@ const listMarkdownFiles = (dir: string, prefix = ''): string[] => {
     return results;
 };
 
+const VIETNAMESE_CHAR_PATTERN =
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
+
 describe('Strict Blueprint Skill Docs (Zero Legacy Drift)', () => {
-    it('verifies all 13 BE and 12 FE reference files exist with zero legacy drift terms', () => {
+    it('verifies all 13 BE and 11 FE reference files exist in pure English with zero legacy drift terms', () => {
         const beRefs = listMarkdownFiles(path.join(BE_DIR, 'references'));
-        const feRefs = fs.readdirSync(path.join(FE_DIR, 'references')).filter((f) => f.endsWith('.md'));
+        const feRefs = listMarkdownFiles(path.join(FE_DIR, 'references'));
 
         expect(beRefs).toHaveLength(13);
-        expect(feRefs).toHaveLength(12);
+        expect(feRefs).toHaveLength(11);
 
         const allFiles = [
             path.join(BE_DIR, 'SKILL.md'),
@@ -77,6 +80,8 @@ describe('Strict Blueprint Skill Docs (Zero Legacy Drift)', () => {
 
         for (const file of allFiles) {
             const content = fs.readFileSync(file, 'utf-8');
+
+            expect(content, `${path.basename(file)} must be written in English only`).not.toMatch(VIETNAMESE_CHAR_PATTERN);
 
             for (const pattern of FORBIDDEN_PATTERNS) {
                 expect(content, `${path.basename(file)} matched forbidden ${pattern}`).not.toMatch(pattern);
@@ -129,6 +134,29 @@ describe('Strict Blueprint Skill Docs (Zero Legacy Drift)', () => {
 
         expect(readRef('module/constants-architecture.md')).toContain('createPaginationConfig');
         expect(readRef('module/interfaces-architecture.md')).toContain('interfaces/index.ts');
+    });
+
+    it('enforces real cii-tms-fe contracts across all 11 FE reference files', () => {
+        const readFeRef = (name: string): string => fs.readFileSync(path.join(FE_DIR, 'references', name), 'utf-8');
+
+        const foundationDoc = readFeRef('common-foundation-architecture.md');
+        expect(foundationDoc).toContain('useCustomTable');
+        expect(foundationDoc).toContain('buildFormRules');
+        expect(foundationDoc).toContain('src/providers/');
+        expect(foundationDoc).toContain('src/stores/');
+
+        const pageDoc = readFeRef('route/page-architecture.md');
+        expect(pageDoc).toContain('ListContainer');
+        expect(pageDoc).toContain('ListTable');
+        expect(pageDoc).toContain('PageHeader');
+
+        const hooksDoc = readFeRef('route/hooks-architecture.md');
+        expect(hooksDoc).toContain('useCustomModalForm');
+        expect(hooksDoc).toContain('API_ENDPOINT');
+
+        const typesDoc = readFeRef('route/types-architecture.md');
+        expect(typesDoc).toContain('IAbstract');
+        expect(typesDoc).toContain("from '@interfaces'");
     });
 
     it('enforces placement map keywords in BE and FE SKILL.md', () => {

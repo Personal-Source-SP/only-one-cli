@@ -3,81 +3,68 @@ name: only-one-nextjs-development
 description: MUST use when creating, modifying, reviewing, or refactoring Frontend Pages, Components, Refine Hooks, React State, Forms, Types, Utils, Router, UI/UX, or Runtime Dev Loops in Next.js / React applications. The agent MUST read this skill and selectively load ONLY relevant reference docs based on task type.
 ---
 
-# Master Next.js / Frontend Development Skill (Central Coordinator)
+# Next.js Development Skill
 
 ## Overview
 
-This skill provides comprehensive frontend engineering guidelines, React patterns, and reuse-first principles for Next.js applications.
+This skill enforces strict frontend engineering standards, App Router colocation, and reuse-first principles grounded in `cii-tms-fe`.
 
 ## Deterministic ESLint Enforcement (`assets/devenv/linter/combos.json` — `nextjs-app` / `reactjs-spa`)
-- `[ENFORCED BY ESLINT]`: `architecture/architectural-boundaries`, `typescript/member-ordering`, `typescript/no-inline-object-type`, `typescript/no-type-alias`, `clean-code/async-safety`, `reactjs/declaration-order`, `reactjs/type-conventions`, `reactjs/no-raw-fetch-in-ui`, `reactjs/jsx-spacing`, opt-in `reactjs/no-manual-memo`, `architecture/nextjs-structure`, `nextjs/app-router-conventions`, `nextjs/client-boundary`, `nextjs/no-default-export-in-components`, `nextjs/barrel-imports`, `nextjs/types-per-entity`, `design-system/no-raw-ui-primitives`, `design-system/no-raw-html-elements`, `design-system/strict-design-tokens`, `i18n/strict-i18n`, `tests/tests-folder-layout`. Run `/only-one-eslint-setup` to enable them.
+- `[ENFORCED BY ESLINT]`: `architecture/architectural-boundaries`, `typescript/member-ordering`, `typescript/no-inline-object-type`, `typescript/no-type-alias`, `clean-code/async-safety`, `architecture/nextjs-structure`, `nextjs/app-router-conventions`, `nextjs/client-boundary`, `nextjs/no-default-export-in-components`, `nextjs/barrel-imports`, `nextjs/types-per-entity`, `design-system/strict-design-tokens`, `tests/tests-folder-layout`. Run `/only-one-eslint-setup` to enable them.
 - `[REPO STRUCTURE GATE]`: Run `npx tsx scripts/check-structure.ts` before reporting completion. Stop and ask the user before creating any directory outside the Strict Blueprint allowlist.
-- **Placement Map (Sửa đúng chỗ, cấm đặt chỗ khác)**:
-  - `src/` (14 folder chuẩn `cii-tms-fe`): `app/`, `config/`, `constants/`, `contexts/main/`, `enums/`, `hooks/{api,common}/`, `interfaces/`, `providers/{app,refine}/`, `services/`, `stores/`, `styles/`, `types/`, `utils/{api,auth,data,form,format,logger,navigation,notification,server,theme}/`, và `components/` (không mô tả chi tiết vào common catalog).
-  - **Route App Router (`src/app/**`)**: **Cấm tuyệt đối file phẳng cạnh `page.tsx`**; chỉ dùng 7 subfolder (`enums`, `types`, `hooks`, `components`, `constants`, `contexts`, `utils`) hoặc route con; mỗi subfolder bắt buộc có `index.ts` re-export.
-  - **FE `tests/`**: Cấm đặt phẳng file test trực tiếp dưới `tests/`; bắt buộc phân loại (`components`, `hooks`, `utils`, `services`, `stores`, `pages`, `e2e`).
-  - **Quyền sửa tầng dùng chung**: Được sửa/mở rộng tại đúng chỗ khi yêu cầu hệ thống cần (tương thích ngược, cấm copy-paste vào route folder).
-- **Strict Stack**: Next.js App Router, React 19, Refine v5, Ant Design v5, Tailwind CSS, Zustand v5, Axios, dayjs, lodash.
+- **Placement Map (Edit in place, never place elsewhere)**:
+  - `src/` (14 canonical folders): `app/`, `components/` (excluded from common catalog details), `config/`, `constants/`, `contexts/main/`, `enums/`, `hooks/{api,common}/`, `interfaces/`, `providers/{app,refine}/`, `services/`, `stores/`, `styles/`, `types/`, `utils/{api,auth,data,form,format,logger,navigation,notification,server,theme}/`.
+  - **App Router Route (`src/app/**/<route>/`)**: **Never** place loose/flat files beside `page.tsx`; use only the 7 allowed subfolders (`components`, `constants`, `contexts`, `enums`, `hooks`, `types`, `utils`) plus nested child routes. Every subfolder **must** have an `index.ts` barrel export.
+  - **Tests**: Follow the repository's configured test runner (`test/*.test.mjs` with `node --test` in `cii-tms-fe`).
+  - **Modifying Shared Layers**: Allowed to edit or extend in place when system requirements genuinely need it (keep backward compatibility; never copy-paste into route folders).
+- **Strict Stack**: Next.js 16 (App Router), React 19 (React Compiler enabled), Refine v5, Ant Design v5, Tailwind CSS, Zustand v5, Axios, `dayjs`, `lodash`. No i18n package is installed in `cii-tms-fe`.
 - **Enforcement Priority**: ESLint plugin rules (`'error'`) → ESLint custom rules → `check-structure.ts` → this skill (only rules ESLint cannot check).
 
 ## 0. Mandatory Reuse-First Invariant (Anti-Reinvention Rules)
 
 > [!IMPORTANT]
 > **MANDATORY SKILL READING & COMPLIANCE GATE**:
-> Before writing, generating, or modifying any Next.js / React frontend code, the Agent MUST inspect this skill file and selectively read (`view_file`) the dedicated reference doc (`references/*.md`) corresponding to the active task. Writing frontend code without checking the matching architectural reference is STRICTLY PROHIBITED.
+> Before writing, generating, or modifying any Next.js / React frontend code, the Agent MUST inspect this skill file and selectively read (`view_file`) the dedicated reference doc (`references/**/*.md`) corresponding to the active task.
 
 > [!IMPORTANT]
 > **MANDATORY AUDIT BEFORE WRITING NEW FRONTEND CODE**:
 > 1. **Pre-Implementation Codebase Audit**:
->    - Before creating any Custom Hook, UI Component, Utility Function, Form Drawer, Modal, Date/Time Formatter, or Type/Interface, the Agent MUST audit (`grep_search` or `list_dir`):
->      - `src/components/`, `src/hooks/`, `src/utils/`, `src/helpers/`, `src/common/`, `src/types/`
->      - Sibling feature folders (e.g., existing administrative feature pages).
+>    - Before creating any hook, UI component, utility, constant, enum, interface, service, or store, check `@components`, `@hooks`, `@utils`, `@constants`, `@enums`, `@interfaces`, `@services`, `@stores`, and sibling routes under `src/app/(root)/`.
 > 2. **Strict Anti-Reinvention**:
->    - NEVER duplicate date/time handling (dayjs timezone, timestamp format), currency/number formatting, URL query parsing, or lodash helpers if present in `src/utils/`.
->    - NEVER write bespoke CRUD table/form hooks if the project provides shared hooks (`useCustomTable`, `useCustomDrawerForm`, custom refine hooks).
->    - NEVER create duplicate UI components (e.g., `StatusBadge`, `ConfirmModal`, `FilterDropdown`) when available in `src/components/`.
+>    - Never duplicate date/number formatting, form validation rules (`buildFormRules`), URL helpers, or notifications already in `@utils`.
+>    - Never write bespoke CRUD table/form hooks when `@hooks` already provides `useCustomTable`, `useCustomList`, `useCustomData`, `useCustomModalForm`, `useCustomDrawerForm`, `useCustomDelete`, and `useCustomMutationData`.
+>    - Never create duplicate UI wrappers when `@components` already provides `ListContainer`, `ListTable`, `PageHeader`, `StatusTag`, `FormModalContainer`, `FormDrawerContainer`, and `Custom*` Ant Design wrappers.
 > 3. **Open/Closed Extension**:
->    - If an existing component or hook lacks a property, extend its props with safe defaults instead of creating a copy-pasted duplicate.
+>    - Extend existing shared hooks, utilities, or component props with safe defaults instead of copy-pasting duplicates.
 
 ---
 
 ## Directives for Context Efficiency (Lazy Loading Rules)
 
 > [!WARNING]
-> **TOKEN EFFICIENCY DIRECTIVE**: The Agent MUST NOT read all reference files simultaneously.
-> Use `view_file` to read **ONLY the single relevant reference file** corresponding to the active task based on the routing matrix below.
+> **TOKEN EFFICIENCY DIRECTIVE**: Do NOT read all reference files simultaneously.
+> Read **only** the 1–2 reference files matching the active task from the routing matrix below.
 
-### Master Reference Routing Matrix
+### Selective Reference Routing Matrix
 
-| Task / Component in Progress | Dedicated Reference File to Read (`view_file`) |
+| Task / Component in Progress | Dedicated Reference File to Read |
 | :--- | :--- |
-| **Main Page (Feature Page `index.tsx`) / Layout / Feature Flow** | [references/page-architecture.md](references/page-architecture.md) |
-| **UI Components / Sub-components / Form Drawers / Modals** | [references/component-architecture.md](references/component-architecture.md) |
-| **Data Fetching / Refine Hooks (`useCustomTable`, `useCustomDrawerForm`)** | [references/refine-hooks.md](references/refine-hooks.md) |
-| **Types / Interfaces / FormValues / Barrel Exports (`index.ts`)** | [references/types-and-contracts.md](references/types-and-contracts.md) |
-| **Utils / Converters / Lodash & Dayjs Timezone** | [references/utils-and-helpers.md](references/utils-and-helpers.md) |
-| **i18n Translations (`useTranslation`) & Constants** | [references/i18n-and-constants.md](references/i18n-and-constants.md) |
-| **Next.js Router (App Router vs Pages Router, RSC/Client Boundary)** | [references/app-and-pages-router.md](references/app-and-pages-router.md) |
-| **React State, Hooks (`useMemo`, `useCallback`, `useEffect`), Async UI** | [references/react-state-and-hooks.md](references/react-state-and-hooks.md) |
-| **UI/UX Design, Accessibility, Styling & Ant Design** | [references/ui-ux-guidelines.md](references/ui-ux-guidelines.md) |
-| **Runtime Browser Verification & Debugging Dev Loop** | [references/next-runtime-dev-loop.md](references/next-runtime-dev-loop.md) |
-| **Next.js Caching, Performance & Partial Prefetching** | [references/next-cache-and-performance.md](references/next-cache-and-performance.md) |
-| **Code Review by Business Domain / Quality Audit** | [references/code-review-guidelines.md](references/code-review-guidelines.md) |
+| **App Router, RSC/Client Boundary, Caching, Overall Layout** | [references/nextjs-architecture.md](references/nextjs-architecture.md) |
+| **Common Foundation (`src/` config, constants, contexts, enums, hooks, interfaces, providers, services, stores, styles, types, utils)** | [references/common-foundation-architecture.md](references/common-foundation-architecture.md) |
+| **UI/UX Tokens, React State/Compiler, Runtime Dev Loop, Code Review** | [references/engineering-standards.md](references/engineering-standards.md) |
+| **Route Page (`src/app/**/<route>/page.tsx`)** | [references/route/page-architecture.md](references/route/page-architecture.md) |
+| **Route Components (`route/components/`)** | [references/route/components-architecture.md](references/route/components-architecture.md) |
+| **Route Constants (`route/constants/`)** | [references/route/constants-architecture.md](references/route/constants-architecture.md) |
+| **Route Contexts (`route/contexts/`)** | [references/route/contexts-architecture.md](references/route/contexts-architecture.md) |
+| **Route Enums (`route/enums/`)** | [references/route/enums-architecture.md](references/route/enums-architecture.md) |
+| **Route Hooks & Shared Refine Hooks (`route/hooks/`, `@hooks`)** | [references/route/hooks-architecture.md](references/route/hooks-architecture.md) |
+| **Route Types & Shared Contracts (`route/types/`, `@interfaces`)** | [references/route/types-architecture.md](references/route/types-architecture.md) |
+| **Route Utils & Shared Helpers (`route/utils/`, `@utils`)** | [references/route/utils-architecture.md](references/route/utils-architecture.md) |
 
 ---
 
-## Quick Workflow, Innovation & Conflict Resolution
+## Quick Workflow & Debug-Friendly Convention
 
-> [!NOTE]
-> **Skill Philosophy**: This skill suite serves as a **baseline reference**, not a rigid constraint. The Agent is **encouraged to propose innovative and optimized UI/UX solutions** tailored to real-world domain requirements.
-
-1. **Inspect Baseline Conventions**:
-   - Look up the routing matrix above and open ONLY the 1-2 reference files corresponding to the active frontend component.
-
-2. **Debug-Friendly Return-by-Variable Convention**:
-   - ALWAYS bind computed JSX elements, hook configurations, or complex data structures to descriptive variables before returning (e.g., `const columns = useMemo(...); return columns;`).
-   - ❌ **NEVER** return deeply nested JSX / function / hook expressions directly on a single return line.
-
-3. **Proactive Reflection & Constructive Challenge**:
-   - After inspecting the reference file, if the Agent discovers a superior solution or detects a conflict between skill guidelines and the active codebase, the Agent is **ENCOURAGED TO CHALLENGE ASSUMPTIONS** and align with the user via [grill-me](../grill-me/SKILL.md).
-   - **Mandatory Vietnamese Output**: Write UI analysis and chat reports in Vietnamese; keep symbols, paths, and commands in English.
+1. Look up the routing matrix above and open only the 1–2 relevant reference files.
+2. Bind computed JSX, column arrays, or hook configs to descriptive variables before returning (`const columns = [...]; return columns;`).
+3. Keep explanations and chat reports in the user's preferred language while keeping symbols, paths, and commands in English.
