@@ -1,11 +1,11 @@
-# Entity Architecture (MikroORM)
+# Entity Architecture (TypeORM)
 
 ## Responsibilities & Location
 
 Entities map domain persistence models to database tables, columns, indexes, and relations.
 
 > [!NOTE]
-> Entity guidelines in this document focus specifically on **MikroORM** (using decorators and types from `@mikro-orm/core` such as `@Entity`, `@Property`, `@ManyToOne`, `@OneToMany`, `Collection`, etc.).
+> Entity guidelines in this document focus specifically on **TypeORM** (using decorators from `typeorm` such as `@Entity`, `@Column`, `@ManyToOne`, `@OneToMany`, `@Index`, etc.).
 
 - **Location**: `src/modules/<feature>/entities/<noun>.entity.ts`
 
@@ -13,7 +13,7 @@ Entities map domain persistence models to database tables, columns, indexes, and
 
 ```ts
 import { AutoMap } from '@automapper/classes';
-import { Collection, Entity, ManyToOne, OneToMany, Property, Unique } from '@mikro-orm/core';
+import { Column, Entity, Index, ManyToOne, OneToMany } from 'typeorm';
 import { AbstractEntity } from '@/common/abstract.entity';
 
 @Entity({ tableName: 'features' })

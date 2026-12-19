@@ -5,9 +5,7 @@ import { describe, it } from 'vitest';
 import { asyncSafetyRule } from '../../../../assets/devenv/linter/rules/clean-code/async-safety.js';
 import { noAwaitInConditionRule } from '../../../../assets/devenv/linter/rules/clean-code/no-await-in-condition.js';
 import { noPlainCommentsRule } from '../../../../assets/devenv/linter/rules/clean-code/no-plain-comments.js';
-import { objectKeyOrderRule } from '../../../../assets/devenv/linter/rules/clean-code/object-key-order.js';
 import { statementSpacingRule } from '../../../../assets/devenv/linter/rules/clean-code/statement-spacing.js';
-import { interfaceMemberOrderingRule } from '../../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
 import { noInlineObjectTypeRule } from '../../../../assets/devenv/linter/rules/typescript/no-inline-object-type.js';
 import { noTypeAliasRule } from '../../../../assets/devenv/linter/rules/typescript/no-type-alias.js';
 import { noTypeAssertionRule } from '../../../../assets/devenv/linter/rules/typescript/no-type-assertion.js';
@@ -29,30 +27,6 @@ describe('Global New & Upgraded ESLint Rules', () => {
                 { code: 'async function f() { const x = await loadAsync(); return x; }' },
             ],
             invalid: [{ code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] }],
-        });
-    });
-
-    it('orders by declaration length (including | null / | undefined) and groupHandlers in global/interface-member-ordering', () => {
-        tsRuleTester.run('interface-member-ordering', interfaceMemberOrderingRule, {
-            valid: [
-                {
-                    code: 'interface ICard { id: string; name: string | null; note?: string | undefined; onClick: () => void; }',
-                    options: [{ groupHandlers: true }],
-                },
-            ],
-            invalid: [
-                {
-                    code: 'interface ICard { name: string | null; id: string; }',
-                    output: 'interface ICard { id: string; name: string | null; }',
-                    errors: [{ messageId: 'invalidMemberOrder' }],
-                },
-                {
-                    code: 'interface ICard { onClick: () => void; note?: string | undefined; id: string; }',
-                    output: 'interface ICard { id: string; note?: string | undefined; onClick: () => void; }',
-                    options: [{ groupHandlers: true }],
-                    errors: [{ messageId: 'invalidMemberOrder' }],
-                },
-            ],
         });
     });
 
@@ -138,23 +112,6 @@ describe('Global New & Upgraded ESLint Rules', () => {
                     output: 'const x: IUser = {};',
                     filename: 'src/a.ts',
                     errors: [{ messageId: 'typeAssertion' }],
-                },
-            ],
-        });
-    });
-
-    it('validates global/object-key-order', () => {
-        tsRuleTester.run('object-key-order', objectKeyOrderRule, {
-            valid: [
-                { code: 'const o = { id, age: 1, meta: { ok: true } };', filename: 'src/a.ts' },
-                { code: 'const o = { b: 1, a: 2 };', filename: 'src/a.ts' },
-            ],
-            invalid: [
-                {
-                    code: 'const o = {\n    meta: { ok: true },\n    age: 1,\n    id,\n};',
-                    output: 'const o = {\n    id,\n    age: 1,\n    meta: { ok: true },\n};',
-                    filename: 'src/a.ts',
-                    errors: [{ messageId: 'unorderedKeys' }],
                 },
             ],
         });

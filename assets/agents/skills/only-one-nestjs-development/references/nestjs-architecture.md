@@ -46,7 +46,7 @@ flowchart LR
 
 ## Guidelines & Rules
 
-- ✅ **Project Evidence & ORM Adaptation**: Identify existing ORM and persistence patterns before applying conventions. Only inspect `mikro-orm.md` and `mikro-orm-migration.md` when the project utilizes MikroORM; for TypeORM or alternative stacks, adhere to established project patterns.
+- ✅ **TypeORM Persistence Standard**: Use TypeORM (`@nestjs/typeorm` and `typeorm`) consistently across entities, repositories, and transactions.
 - ✅ **Barrel Exports (`index.ts`)**: Every supporting subdirectory (`entities`, `enums`, `helpers`, `types`, `dtos/requests`, `dtos/responses`) MUST provide an `index.ts` re-exporting internal symbols. Cross-module imports must target directory barrels rather than deep individual files (e.g., `import { FeatureEntity } from '../entities'`).
 - ✅ **Clean Separation of Concerns**: Controllers manage HTTP transport, routing, auth guards, and OpenAPI docs; Services encapsulate all business workflows; Entities enforce persistence schemas and database constraints.
 - ✅ **Feature Implementation Order**:

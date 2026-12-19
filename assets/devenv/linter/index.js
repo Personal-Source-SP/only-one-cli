@@ -3,9 +3,8 @@ import { directoryConventionsRule } from './rules/architecture/directory-convent
 import { asyncSafetyRule } from './rules/clean-code/async-safety.js';
 import { noAwaitInConditionRule } from './rules/clean-code/no-await-in-condition.js';
 import { noPlainCommentsRule } from './rules/clean-code/no-plain-comments.js';
-import { objectKeyOrderRule } from './rules/clean-code/object-key-order.js';
 import { statementSpacingRule } from './rules/clean-code/statement-spacing.js';
-import { interfaceMemberOrderingRule } from './rules/typescript/interface-member-ordering.js';
+import { memberOrderingRule } from './rules/typescript/member-ordering.js';
 import { noInlineObjectTypeRule } from './rules/typescript/no-inline-object-type.js';
 import { noTypeAliasRule } from './rules/typescript/no-type-alias.js';
 import { noTypeAssertionRule } from './rules/typescript/no-type-assertion.js';
@@ -13,6 +12,7 @@ import { classMemberOrderingRule } from './rules/nestjs/class-member-ordering.js
 import { controllerResponseRule } from './rules/nestjs/controller-response.js';
 import { controllerStructureRule } from './rules/nestjs/controller-structure.js';
 import { dtoLayoutRule } from './rules/nestjs/dto-layout.js';
+import { enumConventionsRule } from './rules/nestjs/enum-conventions.js';
 import { noDbCouplingInDtoRule } from './rules/nestjs/no-db-coupling-in-dto.js';
 import { noDbInControllerRule } from './rules/nestjs/no-db-in-controller.js';
 import { noEntityInSharedRule } from './rules/nestjs/no-entity-in-shared.js';
@@ -45,18 +45,18 @@ export const customRulesPlugin = {
         'architectural-boundaries': architecturalBoundariesRule,
         'async-safety': asyncSafetyRule,
         'directory-conventions': directoryConventionsRule,
-        'interface-member-ordering': interfaceMemberOrderingRule,
+        'member-ordering': memberOrderingRule,
         'no-await-in-condition': noAwaitInConditionRule,
         'no-inline-object-type': noInlineObjectTypeRule,
         'no-plain-comments': noPlainCommentsRule,
         'no-type-alias': noTypeAliasRule,
         'no-type-assertion': noTypeAssertionRule,
-        'object-key-order': objectKeyOrderRule,
         'statement-spacing': statementSpacingRule,
         'class-member-ordering': classMemberOrderingRule,
         'controller-response': controllerResponseRule,
         'controller-structure': controllerStructureRule,
         'dto-layout': dtoLayoutRule,
+        'enum-conventions': enumConventionsRule,
         'no-db-coupling-in-dto': noDbCouplingInDtoRule,
         'no-db-in-controller': noDbInControllerRule,
         'no-entity-in-shared': noEntityInSharedRule,

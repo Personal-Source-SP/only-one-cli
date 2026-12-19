@@ -9,8 +9,8 @@ description: MUST use when creating, modifying, reviewing, or refactoring Fronte
 
 This skill provides comprehensive frontend engineering guidelines, React patterns, and reuse-first principles for Next.js applications.
 
-## Deterministic ESLint Enforcement (`nextjs`, `global`, `tests` groups)
-- `[ENFORCED BY ESLINT]`: `nextjs/*` (`page-file-isolation`, `declaration-order`, `type-conventions`, `no-raw-fetch-in-ui`, `no-server-import-in-client`, `app-colocation`, `app-parts`, `barrel-imports`, `jsx-spacing`, `no-manual-memo`, `no-wrapper-page`, `types-per-entity`), `global/*` (`async-safety`, `no-inline-object-type`, `no-type-alias`), `tests/*`. Run `/only-one-eslint-setup` to enable them and `/only-one-eslint-rule` for custom rules.
+## Deterministic ESLint Enforcement (`assets/devenv/linter/combos.json` — `nextjs-app` / `reactjs-spa`)
+- `[ENFORCED BY ESLINT]`: `architecture/*`, `typescript/*` (`member-ordering`, `no-inline-object-type`, `no-type-alias`), `clean-code/*` (`async-safety`), `imports/*`, `reactjs/*` (`declaration-order`, `type-conventions`, `no-raw-fetch-in-ui`, `jsx-spacing`, opt-in `no-manual-memo`), `nextjs/*` (`page-file-isolation`, `no-default-export-in-components`, `no-server-import-in-client`, `app-colocation`, `app-parts`, `barrel-imports`, `no-wrapper-page`, `types-per-entity`), `design-system/*`, `i18n/*`, `tests/*`. Run `/only-one-eslint-setup` to enable them.
 
 ## 0. Mandatory Reuse-First Invariant (Anti-Reinvention Rules)
 

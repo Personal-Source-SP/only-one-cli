@@ -11,7 +11,6 @@ AutoMapper Profiles register centralized mapping configurations between Request 
 ```ts
 import { AutomapperProfile, InjectMapper } from '@automapper/nestjs';
 import { createMap, forMember, mapFrom, mapWith, Mapper, MappingProfile } from '@automapper/core';
-import { wrap } from '@mikro-orm/core';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -50,10 +49,8 @@ export class FeatureProfile extends AutomapperProfile {
 ## Guidelines & Rules
 
 - ✅ **Module Registration**: Profiles must be decorated with `@Injectable()`, extend `AutomapperProfile`, and be registered in the `providers` array of the feature module.
-- ✅ **Safe Relation Mapping (Uninitialized Guards for MikroORM)**:
-  - Relations not explicitly loaded via `populate` remain uninitialized in MikroORM. Guard all relation mappings to prevent serialization crashes or accidental N+1 queries:
-    - **Single Relation**: Use `mapWith()`, verifying `wrap(relation).isInitialized()`. Return `null` if uninitialized.
-    - **Collection Relation**: Verify `collection.isInitialized()`. Return `[]` if uninitialized.
+- ✅ **Safe Relation Mapping (TypeORM Relations)**:
+  - Load required relations explicitly via `relations` option or QueryBuilder `leftJoinAndSelect` before mapping to avoid undefined access or N+1 queries.
 - ✅ **Computed Fields**: Use `forMember` paired with `mapFrom`. Compute values strictly from in-memory properties already present on the source object.
 - ✅ **Registration Order**: Register nested model mappings before parent mappings if the parent mapping references child DTOs.
 - ❌ **No Business Logic or Database Queries**: Never perform database queries, external HTTP requests, or validation inside a mapping profile.

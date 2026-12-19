@@ -15,7 +15,7 @@ import { controllerResponseRule } from '../../../assets/devenv/linter/rules/nest
 import { controllerStructureRule } from '../../../assets/devenv/linter/rules/nestjs/controller-structure.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
-import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
+import { memberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/member-ordering.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -45,6 +45,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [
+            'typescript/interface-member-ordering',
+            'clean-code/object-key-order',
             'clean-code/max-params-interface',
             'global/no-direct-return-await',
             'global/no-blank-line-after-declaration',
@@ -115,8 +117,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         });
     });
 
-    it('validates upgraded global/interface-member-ordering', () => {
-        tsRuleTester.run('interface-member-ordering', interfaceMemberOrderingRule, {
+    it('validates unified typescript/member-ordering', () => {
+        tsRuleTester.run('member-ordering', memberOrderingRule, {
             valid: [
                 { code: 'interface User { id: string; bio?: string; }' },
                 { code: 'interface Skip { bio?: string; id: string; }', options: [{ ignoreInterfaces: ['Skip'] }] },

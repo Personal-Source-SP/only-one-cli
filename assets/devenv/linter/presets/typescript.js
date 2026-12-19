@@ -1,7 +1,7 @@
 export const typescriptPresetMeta = {
     id: 'presets/typescript',
     group: 'typescript',
-    version: '1.0.0',
+    version: '1.1.0',
     requiredPlugins: ['typescript-eslint'],
     description: 'TypeScript strictness, naming conventions, and unused code guards (100% error)',
 };
@@ -41,6 +41,7 @@ export const typescriptStyleRules = {
     ],
     '@typescript-eslint/no-non-null-assertion': 'error',
     '@typescript-eslint/no-namespace': 'error',
+    '@typescript-eslint/switch-exhaustiveness-check': 'error',
 };
 
 export const typescriptPreset = {

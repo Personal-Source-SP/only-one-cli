@@ -12,6 +12,7 @@ Bộ **8 preset cấu hình chuẩn cộng đồng (100% `'error'`)** nằm tron
 | `@typescript-eslint/naming-convention` | Interface phải ở dạng `PascalCase` và bắt đầu bằng `I`. |
 | `@typescript-eslint/no-non-null-assertion` | Cấm toán tử `!` khẳng định non-null mù. |
 | `@typescript-eslint/no-namespace` | Cấm khai báo `namespace`. |
+| `@typescript-eslint/switch-exhaustiveness-check` | Bắt buộc `switch` trên enum/union xử lý đủ mọi nhánh. |
 
 ### `@typescript-eslint/no-unused-vars`
 Cấm biến, tham số, lỗi `catch` khai báo nhưng không dùng (bỏ qua prefix `_`).
@@ -400,10 +401,11 @@ export { formatName, loadConfig, z };
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `react/no-multi-comp` | Mỗi file chỉ khai báo 1 React component. |
+| `react/jsx-key` | Bắt buộc prop `key` cho mỗi phần tử render trong danh sách. |
+| `react/no-array-index-key` | Cấm dùng index mảng làm `key` trong JSX. |
 | `react-hooks/rules-of-hooks` | Chỉ gọi Hooks ở top-level component/custom hook. |
 | `react-hooks/exhaustive-deps` | Khai báo đầy đủ dependency array của Hooks. |
 | `react-compiler/react-compiler` | Tuân thủ quy tắc tối ưu của React Compiler. |
-| `perfectionist/sort-jsx-props` | Sắp xếp JSX props ngắn → dài, nhóm `on*` handler xuống cuối. |
 
 ### `react/no-multi-comp`
 Mỗi file chỉ khai báo 1 React component.

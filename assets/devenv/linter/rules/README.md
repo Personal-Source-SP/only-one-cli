@@ -31,13 +31,13 @@ import { USER_ERRORS } from './constants'; // constants/user/index.ts
 ## 2. `typescript/` (4 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
-| `only-one/interface-member-ordering` | Xếp member trong `interface`/`TSTypeLiteral`: required → optional → handler, ngắn → dài (tính cả `\| null`). |
+| `only-one/member-ordering` | 1 rule SSOT xếp `interface`, `type`, `class`/DTO, object `{}`, và JSX props: biến → function, required → optional → handler, ngắn → dài (autofix). |
 | `only-one/no-inline-object-type` | Cấm viết object type inline ẩn danh; tách thành `interface`/`type`. |
 | `only-one/no-type-alias` | Cấm alias trực tiếp vô nghĩa (`type A = B`), trừ `*Props`. |
 | `only-one/no-type-assertion` | Cấm ép kiểu `as T` (chỉ cho `as const`, `as unknown`, `as unknown as T`). |
 
-### `only-one/interface-member-ordering`
-Xếp member trong `interface`/`TSTypeLiteral`: required → optional → handler, ngắn → dài (tính cả `| null`).
+### `only-one/member-ordering`
+1 rule SSOT xếp `interface`, `type`, `class`/DTO, object `{}`, và JSX props: biến → function, required → optional → handler, ngắn → dài (tính cả `| null`, `| undefined`, không chèn dòng trống, autofix).
 ```ts
 // ❌
 export interface IBadCardConfig {
@@ -85,13 +85,12 @@ const card = raw as ICardConfig;
 const ROLES = ['admin', 'user'] as const;
 ```
 
-## 3. `clean-code/` (5 rules)
+## 3. `clean-code/` (4 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `only-one/async-safety` | Bắt buộc `await` các lời gọi `*Async(...)` (`return await` giao cho `@typescript-eslint/return-await`). |
 | `only-one/no-await-in-condition` | Cấm đặt `await` trực tiếp trong `if`/`while`/`for`/ternary. |
 | `only-one/no-plain-comments` | Cấm comment `//` thường; chỉ cho JSDoc, `TODO`, và directive. |
-| `only-one/object-key-order` | Xếp key object (`>= 3` keys): shorthand → thường → nested/function. |
 | `only-one/statement-spacing` | Cách dòng trước control/`return`; liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`. |
 
 ### `only-one/async-safety`
@@ -129,16 +128,6 @@ export function createProfile() {}
 // ✅
 /** Kiểm tra và tạo hồ sơ người dùng. */
 export function createProfile() {}
-```
-
-### `only-one/object-key-order`
-Xếp key object (`>= 3` keys): shorthand → thường → nested/function.
-```ts
-// ❌
-const payload = { onSave: () => save(), active: true, id };
-
-// ✅
-const payload = { id, active: true, onSave: () => save() };
 ```
 
 ### `only-one/statement-spacing`
@@ -357,6 +346,7 @@ export interface IUser {}
 | `only-one/controller-response` | Cấm trả object literal thô hoặc tự bọc envelope trong controller. |
 | `only-one/controller-structure` | Xếp thứ tự endpoint (`Get` → `Delete`) và dùng custom REST decorators. |
 | `only-one/dto-layout` | DTO đặt trong `requests/` hoặc `responses/`; response DTO có optional constructor. |
+| `only-one/enum-conventions` | Chỉ cho phép string enum tường minh trong `*.enum.ts`. |
 
 ### `only-one/no-db-in-controller`
 Cấm controller import ORM/Entity/Repository trực tiếp.

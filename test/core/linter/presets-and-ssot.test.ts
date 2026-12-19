@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
 import { presetMeta, presets } from '../../../assets/devenv/linter/presets/index.js';
-import { objectKeyOrderRule } from '../../../assets/devenv/linter/rules/clean-code/object-key-order.js';
 import { statementSpacingRule } from '../../../assets/devenv/linter/rules/clean-code/statement-spacing.js';
-import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
+import { memberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/member-ordering.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -65,6 +64,12 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         expect(presets['design-system'].rules).not.toHaveProperty('no-restricted-imports');
         expect(presets.nestjs.scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
         expect(presets['design-system'].scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
+
+        expect(presets.typescript.rules).toHaveProperty('@typescript-eslint/switch-exhaustiveness-check', 'error');
+        expect(presets.reactjs.rules).toHaveProperty('react/jsx-key', 'error');
+        expect(presets.reactjs.rules).toHaveProperty('react/no-array-index-key', 'error');
+        expect(presets.reactjs.rules).not.toHaveProperty('perfectionist/sort-jsx-props');
+        expect(presets.reactjs.meta.requiredPlugins).not.toContain('eslint-plugin-perfectionist');
     });
 
     it('validates unified global/statement-spacing without oscillation', () => {
@@ -119,8 +124,8 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         });
     });
 
-    it('orders both TSInterfaceDeclaration and TSTypeLiteral in interface-member-ordering', () => {
-        tsRuleTester.run('interface-member-ordering', interfaceMemberOrderingRule, {
+    it('orders both TSInterfaceDeclaration and TSTypeLiteral in member-ordering', () => {
+        tsRuleTester.run('member-ordering', memberOrderingRule, {
             valid: [
                 {
                     code: 'type ICardProps = { id: string; name: string | null; note?: string; onClick: () => void; };',
@@ -143,8 +148,8 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         });
     });
 
-    it('skips top-level return object in page hooks in object-key-order', () => {
-        tsRuleTester.run('object-key-order', objectKeyOrderRule, {
+    it('skips top-level return object in page hooks in member-ordering', () => {
+        tsRuleTester.run('member-ordering', memberOrderingRule, {
             valid: [
                 {
                     code: 'export function useUsers() {\n    return { veryLongKey: 1, id, fn: () => {} };\n}',
@@ -156,7 +161,7 @@ describe('Linter Stack Presets & SSOT Rules', () => {
                     code: 'const cfg = { fn: () => {}, age: 1, id };',
                     output: 'const cfg = { id, age: 1, fn: () => {} };',
                     filename: 'src/app/users/hooks/useUsers.ts',
-                    errors: [{ messageId: 'unorderedKeys' }],
+                    errors: [{ messageId: 'invalidMemberOrder' }],
                 },
             ],
         });

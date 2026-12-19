@@ -9,8 +9,8 @@ description: MUST use when creating, modifying, reviewing, or refactoring NestJS
 
 This skill enforces enterprise architectural standards, patterns, and reuse-first principles across NestJS backend services.
 
-## Deterministic ESLint Enforcement (`nestjs`, `global`, `tests` groups)
-- `[ENFORCED BY ESLINT]`: `nestjs/*` (`no-db-in-controller`, `no-http-in-service`, `no-types-in-service`, `no-db-coupling-in-dto`, `no-hardcoded-exception-string`, `no-entity-in-shared`, `class-member-ordering`, `controller-response`, `controller-structure`, `dto-layout`), `global/async-safety`, `tests/*`. Run `/only-one-eslint-setup` to enable them and `/only-one-eslint-rule` for custom rules.
+## Deterministic ESLint Enforcement (`assets/devenv/linter/combos.json` — `nestjs-api`)
+- `[ENFORCED BY ESLINT]`: `architecture/*`, `typescript/*` (`member-ordering`), `clean-code/*` (`async-safety`), `imports/*`, `nestjs/*` (`enum-conventions`, `class-member-ordering`, `controller-response`, `controller-structure`, `dto-layout`), `tests/*`, `jest/*` (Jest only). Run `/only-one-eslint-setup` to enable them.
 
 ## 0. Mandatory Reuse-First Invariant (Anti-Reinvention Rules)
 
@@ -44,14 +44,13 @@ This skill enforces enterprise architectural standards, patterns, and reuse-firs
 | :--- | :--- |
 | **Controller / HTTP API / Route / Swagger / Auth** | [references/controller-architecture.md](references/controller-architecture.md) |
 | **Service / Business Rules / Use Case / Exception** | [references/service-architecture.md](references/service-architecture.md) |
-| **Entity / ORM Mapping / DB Constraint** | [references/entity-architecture.md](references/entity-architecture.md) & [references/mikro-orm.md](references/mikro-orm.md) |
+| **Entity / TypeORM Mapping / DB Constraint** | [references/entity-architecture.md](references/entity-architecture.md) |
 | **Request Input DTO / Validation** | [references/request-dto-architecture.md](references/request-dto-architecture.md) |
 | **Response DTO / API Serialization** | [references/response-dto-architecture.md](references/response-dto-architecture.md) |
 | **AutoMapper Profile / Relation Mapping** | [references/mapping-profile-architecture.md](references/mapping-profile-architecture.md) |
 | **Enum Definition** | [references/enum-architecture.md](references/enum-architecture.md) |
 | **Helper Function / Utility** | [references/helper-architecture.md](references/helper-architecture.md) |
 | **Unit Test (`_tests/`)** | [references/test-architecture.md](references/test-architecture.md) |
-| **DB Migration / Schema Change (MikroORM)** | [references/mikro-orm-migration.md](references/mikro-orm-migration.md) |
 | **Entire Feature Module Creation** | [references/nestjs-architecture.md](references/nestjs-architecture.md) |
 | **Shared Composition / Cross-Module Reuse** | [references/composition-shared-architecture.md](references/composition-shared-architecture.md) |
 
