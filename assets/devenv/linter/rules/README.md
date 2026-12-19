@@ -1,6 +1,6 @@
 # Only-One Custom AST Rules Reference
 
-Bộ **40 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
+Bộ **43 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
 
 ## 1. `architecture/` (2 rules)
 | Tên rule | Mô tả làm gì |
@@ -143,10 +143,11 @@ this.logger.warn('Duplicate email');
 throw new DuplicateEmailError();
 ```
 
-## 4. `reactjs/` (5 rules)
+## 4. `reactjs/` (6 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `only-one/declaration-order` | Xếp thứ tự khai báo trong React component/page hook kèm dòng trống chuẩn. |
+| `only-one/icon-button-a11y` | Bắt buộc `aria-label`, `aria-labelledby`, hoặc `title` trên nút chỉ có icon. |
 | `only-one/jsx-spacing` | Chừa 1 dòng trống giữa 2 khối JSX nhiều dòng liền kề. |
 | `only-one/no-manual-memo` | Cấm `useMemo`/`useCallback` thủ công (opt-in khi bật React Compiler). |
 | `only-one/no-raw-fetch-in-ui` | Cấm gọi `fetch`/`axios` trực tiếp trong UI `.tsx`. |
@@ -229,12 +230,13 @@ type IUserPanelProps = { userId: string };
 export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</div>; }
 ```
 
-## 5. `nextjs/` (8 rules)
+## 5. `nextjs/` (9 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `only-one/page-file-isolation` | `page.tsx` chỉ `export default`, cấm named export thừa. |
 | `only-one/no-default-export-in-components` | Cấm `export default` trong `src/components/`; bắt buộc named export. |
 | `only-one/no-server-import-in-client` | Cấm `'use client'` import module server (`node:fs`, `next/headers`). |
+| `only-one/no-unnecessary-use-client` | Cấm `'use client'` thừa khi file không có tín hiệu client (bỏ qua `page.tsx`). |
 | `only-one/app-colocation` | Route `src/app/` chỉ chứa file Next; subfolder có `index.ts`; cấm deep import. |
 | `only-one/app-parts` | Cấm thư mục `columns/`; `index.ts` chỉ re-export; `constants/` cấm hàm. |
 | `only-one/barrel-imports` | Import shared qua alias barrel (`@components`, `@hooks`...); `@utils/server` chỉ ở server. |
@@ -525,9 +527,10 @@ describe('US-01: User authentication', () => {
 });
 ```
 
-## 8. `design-system/` (2 rules)
+## 8. `design-system/` (3 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
+| `only-one/no-raw-html-elements` | Chặn thẻ HTML thuần (`button`, `input`, `select`, `textarea`, `table`) khi có wrapper design system. |
 | `only-one/no-raw-ui-primitives` | Chặn import trực tiếp component thô đã cấu hình (vd `Form`, `Table` từ `antd`) để dùng wrapper dự án. |
 | `only-one/strict-design-tokens` | Cấm mã màu hex cứng; dùng CSS var hoặc design token. |
 

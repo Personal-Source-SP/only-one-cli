@@ -26,7 +26,7 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Consolidated ESLint Rules & Manifest', () => {
-    it('keeps 40 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
+    it('keeps 43 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
         expect(manifest.groups).toEqual([
             'architecture',
             'typescript',
@@ -40,8 +40,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             'design-system',
             'i18n',
         ]);
-        expect(manifest.rules).toHaveLength(40);
-        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(40);
+        expect(manifest.rules).toHaveLength(43);
+        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(43);
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [

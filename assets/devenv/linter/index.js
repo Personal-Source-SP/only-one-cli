@@ -23,11 +23,13 @@ import { appColocationRule } from './rules/nextjs/app-colocation.js';
 import { appPartsRule } from './rules/nextjs/app-parts.js';
 import { barrelImportsRule } from './rules/nextjs/barrel-imports.js';
 import { declarationOrderRule } from './rules/reactjs/declaration-order.js';
+import { iconButtonA11yRule } from './rules/reactjs/icon-button-a11y.js';
 import { jsxSpacingRule } from './rules/reactjs/jsx-spacing.js';
 import { noManualMemoRule } from './rules/reactjs/no-manual-memo.js';
 import { noRawFetchInUiRule } from './rules/reactjs/no-raw-fetch-in-ui.js';
 import { noDefaultExportInComponentsRule } from './rules/nextjs/no-default-export-in-components.js';
 import { noServerImportInClientRule } from './rules/nextjs/no-server-import-in-client.js';
+import { noUnnecessaryUseClientRule } from './rules/nextjs/no-unnecessary-use-client.js';
 import { noWrapperPageRule } from './rules/nextjs/no-wrapper-page.js';
 import { pageFileIsolationRule } from './rules/nextjs/page-file-isolation.js';
 import { typeConventionsRule } from './rules/reactjs/type-conventions.js';
@@ -35,6 +37,7 @@ import { typesPerEntityRule } from './rules/nextjs/types-per-entity.js';
 import { noTrivialAssertionsRule } from './rules/tests/no-trivial-assertions.js';
 import { testsFolderLayoutRule } from './rules/tests/tests-folder-layout.js';
 import { userStoryStructureRule } from './rules/tests/user-story-structure.js';
+import { noRawHtmlElementsRule } from './rules/design-system/no-raw-html-elements.js';
 import { noRawUiPrimitivesRule } from './rules/design-system/no-raw-ui-primitives.js';
 import { strictDesignTokensRule } from './rules/design-system/strict-design-tokens.js';
 import { strictI18nRule } from './rules/i18n/strict-i18n.js';
@@ -67,11 +70,13 @@ export const customRulesPlugin = {
         'app-parts': appPartsRule,
         'barrel-imports': barrelImportsRule,
         'declaration-order': declarationOrderRule,
+        'icon-button-a11y': iconButtonA11yRule,
         'jsx-spacing': jsxSpacingRule,
         'no-manual-memo': noManualMemoRule,
         'no-raw-fetch-in-ui': noRawFetchInUiRule,
         'no-default-export-in-components': noDefaultExportInComponentsRule,
         'no-server-import-in-client': noServerImportInClientRule,
+        'no-unnecessary-use-client': noUnnecessaryUseClientRule,
         'no-wrapper-page': noWrapperPageRule,
         'page-file-isolation': pageFileIsolationRule,
         'type-conventions': typeConventionsRule,
@@ -79,6 +84,7 @@ export const customRulesPlugin = {
         'no-trivial-assertions': noTrivialAssertionsRule,
         'tests-folder-layout': testsFolderLayoutRule,
         'user-story-structure': userStoryStructureRule,
+        'no-raw-html-elements': noRawHtmlElementsRule,
         'no-raw-ui-primitives': noRawUiPrimitivesRule,
         'strict-design-tokens': strictDesignTokensRule,
         'strict-i18n': strictI18nRule,
