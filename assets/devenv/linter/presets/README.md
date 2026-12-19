@@ -14,6 +14,7 @@ Bộ **8 preset cấu hình chuẩn cộng đồng (100% `'error'`)** nằm tron
 | `@typescript-eslint/no-namespace` | Cấm khai báo `namespace`. |
 
 ### `@typescript-eslint/no-unused-vars`
+Cấm biến, tham số, lỗi `catch` khai báo nhưng không dùng (bỏ qua prefix `_`).
 ```ts
 // ❌
 export function greet(name: string, locale: string) {
@@ -28,6 +29,7 @@ export function greet(name: string, _locale: string) {
 ```
 
 ### `@typescript-eslint/no-unused-expressions`
+Cấm biểu thức vô nghĩa (cho phép short-circuit và ternary).
 ```ts
 // ❌
 isReady && run();
@@ -39,6 +41,7 @@ const next = value + 1;
 ```
 
 ### `@typescript-eslint/no-explicit-any`
+Cấm dùng `any` trực tiếp.
 ```ts
 // ❌
 export function parseBody(payload: any): string {
@@ -52,6 +55,7 @@ export function parseBody(payload: unknown): string {
 ```
 
 ### `@typescript-eslint/consistent-type-imports`
+Ép dùng `import type` riêng cho kiểu dữ liệu.
 ```ts
 // ❌
 import { UserStatus } from './user.types';
@@ -61,6 +65,7 @@ import type { UserStatus } from './user.types';
 ```
 
 ### `@typescript-eslint/naming-convention`
+Interface phải ở dạng `PascalCase` và bắt đầu bằng `I`.
 ```ts
 // ❌
 export interface UserProfile {
@@ -74,6 +79,7 @@ export interface IUserProfile {
 ```
 
 ### `@typescript-eslint/no-non-null-assertion`
+Cấm toán tử `!` khẳng định non-null mù.
 ```ts
 // ❌
 export function getId(user: IUserProfile | null): string {
@@ -87,6 +93,7 @@ export function getId(user: IUserProfile | null): string {
 ```
 
 ### `@typescript-eslint/no-namespace`
+Cấm khai báo `namespace`.
 ```ts
 // ❌
 namespace AuthUtils {
@@ -117,6 +124,7 @@ export const AUTH_ROLE = 'admin';
 | `max-lines` / `max-lines-per-function` | Tối đa `500` dòng/file và `120` dòng/hàm trong `src/`. |
 
 ### `eqeqeq`
+Bắt buộc so sánh chặt `===` và `!==`.
 ```ts
 // ❌
 if (status == 200) { /* ... */ }
@@ -126,6 +134,7 @@ if (status === 200) { /* ... */ }
 ```
 
 ### `no-empty`
+Cấm block rỗng (cho phép `catch {}` rỗng).
 ```ts
 // ❌
 if (isValid) {}
@@ -137,6 +146,7 @@ if (isValid) {
 ```
 
 ### `no-nested-ternary`
+Cấm toán tử 3 ngôi lồng nhau.
 ```ts
 // ❌
 const label = score > 80 ? 'A' : score > 50 ? 'B' : 'C';
@@ -148,6 +158,7 @@ else if (score > 50) label = 'B';
 ```
 
 ### `max-depth`
+Giới hạn lồng control flow tối đa `3` tầng.
 ```ts
 // ❌
 if (a) { if (b) { if (c) { if (d) { run(); } } } }
@@ -158,6 +169,7 @@ run();
 ```
 
 ### `max-params`
+Giới hạn tối đa `3` tham số mỗi hàm.
 ```ts
 // ❌
 export function createUser(name: string, email: string, role: string, dept: string) {}
@@ -167,6 +179,7 @@ export function createUser(input: ICreateUserInput) {}
 ```
 
 ### `class-methods-use-this`
+Method trong class phải dùng `this` (hoặc chuyển sang static/helper).
 ```ts
 // ❌
 class Formatter {
@@ -180,6 +193,7 @@ const formatValue = (value: string) => value.trim();
 ```
 
 ### `no-restricted-syntax` *(lodash guard)*
+Cấm tự viết lại helper có sẵn trong `lodash` (`debounce`, `cloneDeep`, `pick`...).
 ```ts
 // ❌
 const clone = (obj: object) => JSON.parse(JSON.stringify(obj));
@@ -190,6 +204,7 @@ const clone = cloneDeep(obj);
 ```
 
 ### `sonarjs/no-identical-functions`
+Cấm 2 hàm trùng logic giống hệt nhau.
 ```ts
 // ❌
 const getUserId = (u: { id: string }) => u.id.trim();
@@ -200,6 +215,7 @@ const getTrimmedId = (item: { id: string }) => item.id.trim();
 ```
 
 ### `sonarjs/no-collapsible-if`
+Gộp `if` lồng nhau đơn giản thành 1 điều kiện.
 ```ts
 // ❌
 if (user) {
@@ -215,6 +231,7 @@ if (user && user.isActive) {
 ```
 
 ### `sonarjs/no-duplicated-branches`
+Cấm nhánh `if/else` có nội dung trùng hệt nhau.
 ```ts
 // ❌
 if (isAdmin) {
@@ -228,6 +245,7 @@ return '/dashboard';
 ```
 
 ### `sonarjs/no-small-switch`
+Switch quá ít nhánh nên đổi sang `if`.
 ```ts
 // ❌
 switch (role) {
@@ -240,6 +258,7 @@ return role === 'admin';
 ```
 
 ### `sonarjs/prefer-single-boolean-return`
+Trả về trực tiếp biểu thức boolean.
 ```ts
 // ❌
 if (age >= 18) {
@@ -252,6 +271,7 @@ return age >= 18;
 ```
 
 ### `complexity` / `sonarjs/cognitive-complexity`
+Giới hạn độ phức tạp `≤ 15` trong `src/`.
 ```ts
 // ❌
 function resolveTier(a: boolean, b: boolean, c: boolean, d: boolean, e: boolean) {
@@ -266,6 +286,7 @@ function resolveTier(code: string) {
 ```
 
 ### `sonarjs/no-duplicate-string`
+Cấm lặp chuỗi literal `>= 5` lần trong `src/`.
 ```ts
 // ❌
 const a = 'application/json'; // lặp lại >= 5 lần ở nhiều chỗ
@@ -275,6 +296,7 @@ const JSON_MIME = 'application/json';
 ```
 
 ### `max-lines` / `max-lines-per-function`
+Tối đa `500` dòng/file và `120` dòng/hàm trong `src/`.
 ```ts
 // ❌
 export function processEverything() {
@@ -299,6 +321,7 @@ export function processEverything() {
 | `simple-import-sort/exports` | Tự động sắp xếp export. |
 
 ### `import/first`
+Đặt toàn bộ `import` ở đầu file.
 ```ts
 // ❌
 const version = 1;
@@ -311,6 +334,7 @@ const version = 1;
 ```
 
 ### `import/newline-after-import`
+Chừa 1 dòng trống sau khối `import`.
 ```ts
 // ❌
 import path from 'node:path';
@@ -323,6 +347,7 @@ export const sep = path.sep;
 ```
 
 ### `import/no-duplicates`
+Cấm import trùng lặp từ cùng module.
 ```ts
 // ❌
 import { join } from 'node:path';
@@ -333,6 +358,7 @@ import { join, resolve } from 'node:path';
 ```
 
 ### `import/no-cycle`
+Chặn phụ thuộc vòng (circular dependency).
 ```ts
 // ❌
 // a.ts import b.ts, và b.ts import ngược lại a.ts
@@ -342,6 +368,7 @@ import { join, resolve } from 'node:path';
 ```
 
 ### `simple-import-sort/imports`
+Tự động xếp nhóm import: `node:` → package → `@/` → relative.
 ```ts
 // ❌
 import { formatName } from './helpers';
@@ -360,6 +387,7 @@ import { formatName } from './helpers';
 ```
 
 ### `simple-import-sort/exports`
+Tự động sắp xếp export.
 ```ts
 // ❌
 export { z, formatName, loadConfig };
@@ -378,6 +406,7 @@ export { formatName, loadConfig, z };
 | `perfectionist/sort-jsx-props` | Sắp xếp JSX props ngắn → dài, nhóm `on*` handler xuống cuối. |
 
 ### `react/no-multi-comp`
+Mỗi file chỉ khai báo 1 React component.
 ```tsx
 // ❌
 function SubTitle() { return <span />; }
@@ -389,6 +418,7 @@ export function CardHeader() { return <SubTitle />; }
 ```
 
 ### `react-hooks/rules-of-hooks`
+Chỉ gọi Hooks ở top-level component/custom hook.
 ```tsx
 // ❌
 if (isOpen) {
@@ -401,6 +431,7 @@ if (!isOpen) return null;
 ```
 
 ### `react-hooks/exhaustive-deps`
+Khai báo đầy đủ dependency array của Hooks.
 ```tsx
 // ❌
 useEffect(() => {
@@ -414,6 +445,7 @@ useEffect(() => {
 ```
 
 ### `react-compiler/react-compiler`
+Tuân thủ quy tắc tối ưu của React Compiler.
 ```tsx
 // ❌
 function BadList({ items }: IListProps) {
@@ -429,6 +461,7 @@ function GoodList({ items }: IListProps) {
 ```
 
 ### `perfectionist/sort-jsx-props`
+Sắp xếp JSX props ngắn → dài, nhóm `on*` handler xuống cuối.
 ```tsx
 // ❌
 <button onClick={onClick} type="button" id={id}>{label}</button>
@@ -446,6 +479,7 @@ function GoodList({ items }: IListProps) {
 | `max-lines` (`src/app/**/page.tsx`) | Giới hạn tối đa `300` dòng mỗi file `page.tsx`. |
 
 ### `no-relative-import-paths/no-relative-import-paths`
+Dùng alias `@/` thay cho relative sâu (route `src/app/` cho phép độ sâu 2).
 ```ts
 // ❌
 import { Button } from '../../../components/Button';
@@ -455,6 +489,7 @@ import { Button } from '@/components/Button';
 ```
 
 ### `simple-import-sort/imports` (FE)
+Xếp `react`/`next`/package → alias → relative → `.css/.scss`.
 ```ts
 // ❌
 import './styles.scss';
@@ -470,6 +505,7 @@ import './styles.scss';
 ```
 
 ### `no-restricted-syntax` (`src/components/`)
+Bắt buộc named export (`export const X`) trong `src/components/`.
 ```tsx
 // ❌
 export default function UserToolbar() { return <div />; }
@@ -479,6 +515,7 @@ export const UserToolbar = () => { return <div />; };
 ```
 
 ### `max-lines` (`src/app/**/page.tsx`)
+Giới hạn tối đa `300` dòng mỗi file `page.tsx`.
 ```tsx
 // ❌
 export default function UsersPage() {
@@ -503,6 +540,7 @@ export default function UsersPage() {
 | `no-restricted-imports` | Cấm import `Logger` mặc định của `@nestjs/common`; dùng `LoggerService` dự án. |
 
 ### `@typescript-eslint/no-floating-promises`
+Cấm bỏ quên Promise chưa `await`/`.catch()`.
 ```ts
 // ❌
 this.auditService.logAction(userId);
@@ -512,6 +550,7 @@ await this.auditService.logAction(userId);
 ```
 
 ### `@typescript-eslint/no-misused-promises`
+Cấm truyền async function vào chỗ kỳ vọng void đồng bộ.
 ```ts
 // ❌
 emitter.on('saved', async (id) => { await this.sync(id); });
@@ -521,6 +560,7 @@ emitter.on('saved', (id) => { void this.sync(id); });
 ```
 
 ### `@typescript-eslint/await-thenable`
+Chỉ `await` giá trị là Promise/thenable.
 ```ts
 // ❌
 const total = await (1 + 2);
@@ -530,6 +570,7 @@ const total = 1 + 2;
 ```
 
 ### `@typescript-eslint/return-await`
+Chỉ `return await` bên trong `try/catch`.
 ```ts
 // ❌
 async findOne(id: string) {
@@ -548,6 +589,7 @@ async findOne(id: string) {
 ```
 
 ### `@typescript-eslint/only-throw-error`
+Chỉ `throw` đối tượng kế thừa `Error`.
 ```ts
 // ❌
 throw 'USER_NOT_FOUND';
@@ -557,6 +599,7 @@ throw new NotFoundException('USER_NOT_FOUND');
 ```
 
 ### `no-console`
+Cấm `console.log` trong backend service.
 ```ts
 // ❌
 console.log('User loaded:', id);
@@ -566,6 +609,7 @@ this.logger.log(`User loaded: ${id}`);
 ```
 
 ### `no-restricted-imports`
+Cấm import `Logger` mặc định của `@nestjs/common`; dùng `LoggerService` dự án.
 ```ts
 // ❌
 import { Logger } from '@nestjs/common';
@@ -587,6 +631,7 @@ import { LoggerService } from '@/common/logger';
 | `jest/prefer-to-have-length` | Ưu tiên `toHaveLength(n)` thay cho `.length === n`. |
 
 ### `jest/no-disabled-tests`
+Cấm để quên `it.skip` / `describe.skip`.
 ```ts
 // ❌
 it.skip('creates user', () => {});
@@ -596,6 +641,7 @@ it('creates user', () => {});
 ```
 
 ### `jest/no-focused-tests`
+Cấm để quên `it.only` / `describe.only`.
 ```ts
 // ❌
 it.only('creates user', () => {});
@@ -605,6 +651,7 @@ it('creates user', () => {});
 ```
 
 ### `jest/no-identical-title`
+Cấm trùng tên test trong cùng `describe`.
 ```ts
 // ❌
 it('returns user', () => {});
@@ -616,6 +663,7 @@ it('returns null when missing', () => {});
 ```
 
 ### `jest/valid-expect`
+Đảm bảo cú pháp `expect(...)` hợp lệ kèm matcher.
 ```ts
 // ❌
 expect(result);
@@ -625,6 +673,7 @@ expect(result).toBe('ok');
 ```
 
 ### `jest/no-conditional-expect`
+Cấm đặt `expect` bên trong `if`/`catch`.
 ```ts
 // ❌
 try { run(); } catch (err) { expect(err).toBeDefined(); }
@@ -634,6 +683,7 @@ expect(() => run()).toThrow('FAILED');
 ```
 
 ### `jest/expect-expect`
+Mỗi test phải có ít nhất 1 `expect`.
 ```ts
 // ❌
 it('runs without crashing', () => {
@@ -647,6 +697,7 @@ it('returns expected status', () => {
 ```
 
 ### `jest/prefer-to-be`
+Ưu tiên `toBe` cho giá trị primitive.
 ```ts
 // ❌
 expect(user.active).toEqual(true);
@@ -656,6 +707,7 @@ expect(user.active).toBe(true);
 ```
 
 ### `jest/prefer-to-have-length`
+Ưu tiên `toHaveLength(n)` thay cho `.length === n`.
 ```ts
 // ❌
 expect(users.length === 2).toBe(true);
@@ -674,6 +726,7 @@ expect(users).toHaveLength(2);
 | `no-restricted-imports` (Antd) | Cấm deep import `antd/lib/*`, `antd/es/*`. |
 
 ### `tailwindcss/classnames-order`
+Tự động xếp thứ tự class TailwindCSS chuẩn.
 ```tsx
 // ❌
 <div className="p-4 flex rounded-lg flex-col" />
@@ -683,6 +736,7 @@ expect(users).toHaveLength(2);
 ```
 
 ### `tailwindcss/no-contradicting-classname`
+Cấm 2 class xung đột (vd `p-2 p-4`).
 ```tsx
 // ❌
 <div className="p-4 p-2" />
@@ -692,6 +746,7 @@ expect(users).toHaveLength(2);
 ```
 
 ### `tailwindcss/no-custom-classname`
+Cấm class lạ ngoài cấu hình Tailwind.
 ```tsx
 // ❌
 <div className="my-random-box" />
@@ -701,6 +756,7 @@ expect(users).toHaveLength(2);
 ```
 
 ### `tailwindcss/no-arbitrary-value`
+Hạn chế giá trị cứng `[13px]`, `[#fff]`; dùng token hệ thống.
 ```tsx
 // ❌
 <span className="text-[#1677ff] text-[13px]" />
@@ -710,6 +766,7 @@ expect(users).toHaveLength(2);
 ```
 
 ### `no-restricted-imports` (Antd)
+Cấm deep import `antd/lib/*`, `antd/es/*`.
 ```tsx
 // ❌
 import Card from 'antd/lib/card';

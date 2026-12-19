@@ -9,6 +9,7 @@ Bộ **40 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm t
 | `only-one/directory-conventions` | Thư mục `constants/` phải chia subfolder; thư mục model có `index.ts`. |
 
 ### `only-one/architectural-boundaries`
+Chặn import chéo sai tầng kiến trúc (domain không phụ thuộc infra).
 ```ts
 // ❌
 import { UserPrismaRepo } from '@/infra/prisma/user.repo';
@@ -18,6 +19,7 @@ import type { IUserRepository } from './user.repository.interface';
 ```
 
 ### `only-one/directory-conventions`
+Thư mục `constants/` phải chia subfolder; thư mục model có `index.ts`.
 ```ts
 // ❌
 import { USER_ERRORS } from './constants.ts';
@@ -35,6 +37,7 @@ import { USER_ERRORS } from './constants'; // constants/user/index.ts
 | `only-one/no-type-assertion` | Cấm ép kiểu `as T` (chỉ cho `as const`, `as unknown`, `as unknown as T`). |
 
 ### `only-one/interface-member-ordering`
+Xếp member trong `interface`/`TSTypeLiteral`: required → optional → handler, ngắn → dài (tính cả `| null`).
 ```ts
 // ❌
 export interface IBadCardConfig {
@@ -53,6 +56,7 @@ export interface ICardConfig {
 ```
 
 ### `only-one/no-inline-object-type`
+Cấm viết object type inline ẩn danh; tách thành `interface`/`type`.
 ```ts
 // ❌
 export function createCard(config: { id: string; name: string }) {}
@@ -62,6 +66,7 @@ export function createCard(config: ICardConfig) {}
 ```
 
 ### `only-one/no-type-alias`
+Cấm alias trực tiếp vô nghĩa (`type A = B`), trừ `*Props`.
 ```ts
 // ❌
 type UserId = string;
@@ -71,6 +76,7 @@ type ICardProps = { id: string };
 ```
 
 ### `only-one/no-type-assertion`
+Cấm ép kiểu `as T` (chỉ cho `as const`, `as unknown`, `as unknown as T`).
 ```ts
 // ❌
 const card = raw as ICardConfig;
@@ -90,6 +96,7 @@ const ROLES = ['admin', 'user'] as const;
 | `only-one/statement-spacing` | Cách dòng trước control/`return`; liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`. |
 
 ### `only-one/async-safety`
+Hàm `*Async` phải được `await`; cấm `return await` ngoài `try/catch`.
 ```ts
 // ❌
 async function loadAsync() {
@@ -105,6 +112,7 @@ async function loadAsync() {
 ```
 
 ### `only-one/max-params-interface`
+Hàm vượt quá 3 tham số phải gom vào interface/DTO.
 ```ts
 // ❌
 export function createUser(name: string, email: string, role: string, org: string) {}
@@ -114,6 +122,7 @@ export function createUser(input: ICreateUserInput) {}
 ```
 
 ### `only-one/no-await-in-condition`
+Cấm đặt `await` trực tiếp trong `if`/`while`/`for`/ternary.
 ```ts
 // ❌
 if (await checkExistsAsync(email)) { /* ... */ }
@@ -124,6 +133,7 @@ if (exists) { /* ... */ }
 ```
 
 ### `only-one/no-plain-comments`
+Cấm comment `//` thường; chỉ cho JSDoc, `TODO`, và directive.
 ```ts
 // ❌
 // Kiểm tra và tạo hồ sơ người dùng
@@ -135,6 +145,7 @@ export function createProfile() {}
 ```
 
 ### `only-one/object-key-order`
+Xếp key object (`>= 3` keys): shorthand → thường → nested/function.
 ```ts
 // ❌
 const payload = { onSave: () => save(), active: true, id };
@@ -144,6 +155,7 @@ const payload = { id, active: true, onSave: () => save() };
 ```
 
 ### `only-one/statement-spacing`
+Cách dòng trước control/`return`; liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`.
 ```ts
 // ❌
 this.logger.warn('Duplicate email');
@@ -165,6 +177,7 @@ throw new DuplicateEmailError();
 | `only-one/type-conventions` | Ép `type I<Name>Props`, destructure props, cấm domain type trong `.tsx`. |
 
 ### `only-one/declaration-order`
+Xếp thứ tự khai báo trong React component/page hook kèm dòng trống chuẩn.
 ```tsx
 // ❌
 export function UserPanel() {
@@ -184,6 +197,7 @@ export function UserPanel() {
 ```
 
 ### `only-one/jsx-spacing`
+Chừa 1 dòng trống giữa 2 khối JSX nhiều dòng liền kề.
 ```tsx
 // ❌
 <section>
@@ -208,6 +222,7 @@ export function UserPanel() {
 ```
 
 ### `only-one/no-manual-memo`
+Cấm `useMemo`/`useCallback` thủ công (opt-in khi bật React Compiler).
 ```tsx
 // ❌
 const fullName = useMemo(() => `${first} ${last}`, [first, last]);
@@ -217,6 +232,7 @@ const fullName = `${first} ${last}`;
 ```
 
 ### `only-one/no-raw-fetch-in-ui`
+Cấm gọi `fetch`/`axios` trực tiếp trong UI `.tsx`.
 ```tsx
 // ❌
 useEffect(() => { fetch('/api/users').then(/* ... */); }, []);
@@ -226,6 +242,7 @@ const { data } = useUsers();
 ```
 
 ### `only-one/type-conventions`
+Ép `type I<Name>Props`, destructure props, cấm domain type trong `.tsx`.
 ```tsx
 // ❌
 interface UserPanelProps { userId: string }
@@ -248,6 +265,7 @@ export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</d
 | `only-one/types-per-entity` | `<entity>.type.ts` chỉ export type của đúng entity đó. |
 
 ### `only-one/page-file-isolation`
+`page.tsx` chỉ `export default`, cấm named export thừa.
 ```tsx
 // ❌
 export const helper = () => {};
@@ -258,6 +276,7 @@ export default function UsersPage() { return <div />; }
 ```
 
 ### `only-one/no-server-import-in-client`
+Cấm `'use client'` import module server (`node:fs`, `next/headers`).
 ```tsx
 // ❌
 'use client';
@@ -269,6 +288,7 @@ import { useState } from 'react';
 ```
 
 ### `only-one/app-colocation`
+Route `src/app/` chỉ chứa file Next; subfolder có `index.ts`; cấm deep import.
 ```ts
 // ❌
 import { UserTable } from './components/UserTable';
@@ -278,6 +298,7 @@ import { UserTable } from './components';
 ```
 
 ### `only-one/app-parts`
+Cấm thư mục `columns/`; `index.ts` chỉ re-export; `constants/` cấm hàm.
 ```ts
 // ❌
 // constants/status.ts
@@ -289,6 +310,7 @@ export const STATUS_LABELS = { active: 'Active' } as const;
 ```
 
 ### `only-one/barrel-imports`
+Import shared qua alias barrel (`@components`, `@hooks`...); `@utils/server` chỉ ở server.
 ```ts
 // ❌
 import { PageShell } from '@/components/PageShell';
@@ -298,6 +320,7 @@ import { PageShell } from '@components';
 ```
 
 ### `only-one/no-wrapper-page`
+Cấm client `page.tsx` chỉ bọc duy nhất 1 component từ `./components`.
 ```tsx
 // ❌
 'use client';
@@ -311,6 +334,7 @@ export default function UsersPage() { return <PageShell><UsersView /></PageShell
 ```
 
 ### `only-one/types-per-entity`
+`<entity>.type.ts` chỉ export type của đúng entity đó.
 ```ts
 // ❌
 // user.type.ts
@@ -337,6 +361,7 @@ export interface IUser {}
 | `only-one/dto-layout` | DTO đặt trong `requests/` hoặc `responses/`; response DTO có optional constructor. |
 
 ### `only-one/no-db-in-controller`
+Cấm controller import ORM/Entity/Repository trực tiếp.
 ```ts
 // ❌
 import { UsersRepository } from './users.repository';
@@ -346,6 +371,7 @@ import { UsersService } from './users.service';
 ```
 
 ### `only-one/no-http-in-service`
+Cấm service import decorator HTTP/Swagger (`Body`, `Query`...).
 ```ts
 // ❌
 import { Body, Injectable } from '@nestjs/common';
@@ -355,6 +381,7 @@ import { Injectable } from '@nestjs/common';
 ```
 
 ### `only-one/no-types-in-service`
+Cấm khai báo top-level `type`, `interface`, biến, `enum` trong file implementation.
 ```ts
 // ❌
 // users.service.ts
@@ -370,6 +397,7 @@ export class UsersService {}
 ```
 
 ### `only-one/no-db-coupling-in-dto`
+Cấm DTO import ORM, entity, repository hoặc service.
 ```ts
 // ❌
 // user.dto.ts
@@ -381,6 +409,7 @@ export class UserResponseDto { id!: string; }
 ```
 
 ### `only-one/no-hardcoded-exception-string`
+Cấm chuỗi cứng trong `*Exception`; dùng constant lỗi chuẩn.
 ```ts
 // ❌
 throw new NotFoundException('User not found');
@@ -390,6 +419,7 @@ throw new AppException(USER_ERRORS.NOT_FOUND);
 ```
 
 ### `only-one/no-entity-in-shared`
+Cấm `shared/` import feature `modules/` (trừ `modules/*/constants/`).
 ```ts
 // ❌
 // shared/helper.ts
@@ -401,6 +431,7 @@ import { USER_ERRORS } from '@/modules/users/constants';
 ```
 
 ### `only-one/class-member-ordering`
+Xếp thứ tự DI, cột Entity và 6 nhóm method (`public` → `protected` → `private`).
 ```ts
 // ❌
 export class UsersService {
@@ -416,6 +447,7 @@ export class UsersService {
 ```
 
 ### `only-one/controller-response`
+Cấm trả object literal thô hoặc tự bọc envelope trong controller.
 ```ts
 // ❌
 @Get(':id')
@@ -431,6 +463,7 @@ findOne(@Param('id') id: string): Promise<UserResponseDto> {
 ```
 
 ### `only-one/controller-structure`
+Xếp thứ tự endpoint (`Get` → `Delete`) và dùng custom REST decorators.
 ```ts
 // ❌
 @Controller('users')
@@ -448,6 +481,7 @@ export class UsersController {
 ```
 
 ### `only-one/dto-layout`
+DTO đặt trong `requests/` hoặc `responses/`; response DTO có optional constructor.
 ```ts
 // ❌
 // dtos/user.dto.ts
@@ -469,6 +503,7 @@ export class UserResponseDto {
 | `only-one/user-story-structure` | Ép prefix User Story / Given-When-Then trong `describe` và đủ nhóm kịch bản (`happy`/`error`). |
 
 ### `only-one/no-trivial-assertions`
+Cấm assertion mơ hồ (`toBeDefined`, `toBeTruthy`, `toBe(true)`...).
 ```ts
 // ❌
 expect(result).toBeDefined();
@@ -478,6 +513,7 @@ expect(result.token).toBe('jwt-token');
 ```
 
 ### `only-one/tests-folder-layout`
+Chỉ cho đặt `_tests/` dưới các thư mục logic được cấu hình.
 ```text
 // ❌
 src/components/_tests/Button.test.tsx
@@ -487,6 +523,7 @@ src/services/_tests/auth.service.test.ts
 ```
 
 ### `only-one/user-story-structure`
+Ép prefix User Story / Given-When-Then trong `describe` và đủ nhóm kịch bản (`happy`/`error`).
 ```ts
 // ❌
 describe('auth', () => {
@@ -507,6 +544,7 @@ describe('US-01: User authentication', () => {
 | `only-one/strict-design-tokens` | Cấm mã màu hex cứng; dùng CSS var hoặc design token. |
 
 ### `only-one/no-raw-ui-primitives`
+Chặn import trực tiếp component thô đã cấu hình (vd `Form`, `Table` từ `antd`) để dùng wrapper dự án.
 ```tsx
 // ❌
 import { Form } from 'antd';
@@ -516,6 +554,7 @@ import { CustomForm } from '@components';
 ```
 
 ### `only-one/strict-design-tokens`
+Cấm mã màu hex cứng; dùng CSS var hoặc design token.
 ```tsx
 // ❌
 export const brandStyle = { color: '#1677ff' };
@@ -530,6 +569,7 @@ export const brandStyle = { color: 'var(--color-primary)' };
 | `only-one/strict-i18n` | Cấm chữ hiển thị hardcode trong JSX; dùng hàm dịch i18n. |
 
 ### `only-one/strict-i18n`
+Cấm chữ hiển thị hardcode trong JSX; dùng hàm dịch i18n.
 ```tsx
 // ❌
 export function SaveButton() {
