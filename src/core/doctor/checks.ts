@@ -225,7 +225,7 @@ export function checkYamlConfig(config: OnlyOneConfig): CheckResult[] {
             required: false,
             name: 'index_mode',
             detail: config.index_mode ?? 'default: local',
-            ok: ['docker', 'local'].includes(config.index_mode),
+            ok: Boolean(config.index_mode && ['docker', 'local'].includes(config.index_mode)),
         },
     ];
     return checks;

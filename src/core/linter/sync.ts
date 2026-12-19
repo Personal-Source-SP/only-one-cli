@@ -343,7 +343,7 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         if (isCustomRuleIdOrPath(installedId)) continue;
 
         if (!activeIds.has(installedId)) {
-            const group: LinterGroup = installedId.split('/')[0] ?? 'clean-code';
+            const group = (installedId.split('/')[0] ?? 'clean-code') as unknown as LinterGroup;
             items.push({
                 group,
                 id: installedId,

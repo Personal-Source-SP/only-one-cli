@@ -56,11 +56,11 @@ export const printProjects = (value: unknown, write: (line: string) => void): vo
 };
 
 export const printProjectStatus = (value: unknown, write: (line: string) => void): void => {
-    const project: Record<string, unknown> = value;
+    const project = (value && typeof value === 'object' ? value : {}) as unknown as Record<string, unknown>;
     write(`Project: ${project.name ?? project.id ?? '-'}`);
     write(`Status: ${project.status ?? '-'}`);
     write(`Files: ${project.fileCount ?? project.file_count ?? 0}`);
-    const indexingJob: Record<string, unknown> | undefined = project.indexingJob;
+    const indexingJob = project.indexingJob as unknown as Record<string, unknown> | undefined;
     if (indexingJob?.id) {
         write(`Indexing job: ${indexingJob.id}`);
     }
@@ -86,14 +86,14 @@ export const printJobs = (value: unknown, write: (line: string) => void): void =
 };
 
 export const printSearchResults = (value: unknown, write: (line: string) => void, query = ''): void => {
-    const response: {
+    const response = (value && typeof value === 'object' ? value : {}) as unknown as {
         results?: Array<Record<string, unknown>>;
         total?: number;
         structural?: {
             processes?: Array<Record<string, unknown>>;
             error?: { code: string; message: string };
         };
-    } = value;
+    };
     const results = response.results ?? [];
     if (!results.length) {
         write(query ? `No results for "${query}".` : 'No results found.');
@@ -120,12 +120,12 @@ export const printStructuralError = (error: { code: string; message: string }, w
 };
 
 export const hasQueryBodyError = (value: unknown): boolean => {
-    const payload: { error?: { code?: string; message?: string } } = value;
+    const payload = (value && typeof value === 'object' ? value : {}) as unknown as { error?: { code?: string; message?: string } };
     return Boolean(payload.error?.code && payload.error?.message);
 };
 
 export const printImpact = (value: unknown, write: (line: string) => void): void => {
-    const impact: {
+    const impact = (value && typeof value === 'object' ? value : {}) as unknown as {
         target?: { id?: string; name?: string; type?: string; filePath?: string };
         risk?: string;
         impactedCount?: number;
@@ -144,7 +144,7 @@ export const printImpact = (value: unknown, write: (line: string) => void): void
             Array<{ depth?: number; id?: string; name?: string; filePath?: string; relationType?: string; confidence?: number }>
         >;
         error?: { code: string; message: string };
-    } = value;
+    };
     if (impact.error) {
         write(`${impact.error.code}: ${impact.error.message}`);
 
@@ -208,7 +208,7 @@ type CallGraphNode = { id?: string; uid?: string; kind?: string; name?: string; 
 type CallGraphProcess = { id?: string; name?: string; step_count?: number; step_index?: number };
 
 export const printCallGraph = (value: unknown, write: (line: string) => void): void => {
-    const graph: {
+    const graph = (value && typeof value === 'object' ? value : {}) as unknown as {
         root?: { uid?: string; name?: string; kind?: string; filePath?: string; startLine?: number; endLine?: number };
         direction?: string;
         nodes?: CallGraphNode[];
@@ -226,7 +226,7 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
             processes?: CallGraphProcess[];
         };
         error?: { code: string; message: string };
-    } = value;
+    };
     if (graph.error) {
         write(`${graph.error.code}: ${graph.error.message}`);
 

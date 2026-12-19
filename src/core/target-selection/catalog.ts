@@ -2,7 +2,7 @@ import { ALLOWED_TOOL_IDS, type AllowedTargetDescriptor, AllowedToolCapability, 
 
 import { type AgentToolOption, AI_TOOLS } from '../agent/tools.js';
 import { findMcpIdeAdapter, type McpIdeAdapter } from '../mcp/index.js';
-import type { findVsEditor, type VsEditorDescriptor, VsEditorId } from '../vs/index.js';
+import { findVsEditor, type VsEditorDescriptor, type VsEditorId } from '../vs/index.js';
 
 export type AllowedTarget = AllowedTargetDescriptor & {
     mcp?: McpIdeAdapter;

@@ -46,8 +46,14 @@ function mergeHooksSection(
     stripOnly = false,
 ): Record<string, unknown> {
     const next: Record<string, unknown> = { ...existing };
-    const existingHooks: Record<string, unknown[]> = existing.hooks && typeof existing.hooks === 'object' ? { ...existing.hooks } : {};
-    const incomingHooks: Record<string, unknown[]> = incoming.hooks && typeof incoming.hooks === 'object' ? incoming.hooks : {};
+    const existingHooks = (existing.hooks && typeof existing.hooks === 'object' ? { ...existing.hooks } : {}) as unknown as Record<
+        string,
+        unknown[]
+    >;
+    const incomingHooks = (incoming.hooks && typeof incoming.hooks === 'object' ? incoming.hooks : {}) as unknown as Record<
+        string,
+        unknown[]
+    >;
     const eventKeys = new Set([...Object.keys(existingHooks), ...Object.keys(incomingHooks)]);
 
     for (const eventKey of eventKeys) {

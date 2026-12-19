@@ -6,7 +6,7 @@ import { loadVsLibraryManifest } from './library.js';
 import { PercentProgressReporter } from './progress.js';
 import { nodeVsFileSystem, NodeVsProcessRunner } from './runtime.js';
 import { resolveVsJournalPath, VsSyncTransaction } from './transaction.js';
-import type { VsPlatform, type VsEditorId, type VsFileSystem, type VsProcessRunner } from './types.js';
+import type { VsEditorId, VsFileSystem, VsPlatform, VsProcessRunner } from './types.js';
 
 export interface ExistingVsSettingCheck {
     key: string;

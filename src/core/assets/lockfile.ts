@@ -83,7 +83,7 @@ export async function recordInstalledAssetsBatch(
             state.installed[entry.type] = {};
         }
 
-        const bucket: Record<string, InstalledAssetRecord> = state.installed[entry.type];
+        const bucket = state.installed[entry.type] ?? (state.installed[entry.type] = {});
         const existing = bucket[entry.id];
 
         bucket[entry.id] = {

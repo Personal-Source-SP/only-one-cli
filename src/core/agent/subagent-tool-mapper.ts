@@ -65,7 +65,8 @@ export function renderSubagentForIde(rawMarkdown: string, ideId: string): string
     const match = rawMarkdown.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
     if (!match) return rawMarkdown;
 
-    const frontmatter: Record<string, unknown> = yaml.load(match[1]) || {};
+    const parsed = yaml.load(match[1]);
+    const frontmatter = (parsed && typeof parsed === 'object' ? parsed : {}) as unknown as Record<string, unknown>;
     const body = match[2];
 
     if (Array.isArray(frontmatter.tools)) {

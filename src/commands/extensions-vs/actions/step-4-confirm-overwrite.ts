@@ -10,7 +10,7 @@ export const confirmExtensionOverwriteStep = async (
     editorIds: VsEditorId[],
     options: ExtensionsVsCommandOptions,
 ): Promise<Record<VsEditorId, string[]>> => {
-    const extensionIdsPerEditor: Record<VsEditorId, string[]> = {} satisfies Record<VsEditorId, string[]>;
+    const extensionIdsPerEditor = {} as unknown as Record<VsEditorId, string[]>;
 
     if (options.force) {
         for (const editorId of editorIds) {

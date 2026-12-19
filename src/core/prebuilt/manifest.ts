@@ -122,7 +122,7 @@ export const extractUploadIndexVersionId = (response: unknown): string | null =>
         return null;
     }
 
-    const payload: Record<string, unknown> = response;
+    const payload = response as unknown as Record<string, unknown>;
     const indexVersionId = payload.indexVersionId;
     if (typeof indexVersionId !== 'string') {
         return null;

@@ -67,4 +67,4 @@ This skill enforces strict frontend engineering standards, App Router colocation
 
 1. Look up the routing matrix above and open only the 1–2 relevant reference files.
 2. Bind computed JSX, column arrays, or hook configs to descriptive variables before returning (`const columns = [...]; return columns;`).
-3. Keep explanations and chat reports in the user's preferred language while keeping symbols, paths, and commands in English.
+3. Keep explanations and chat reports in Vietnamese (or the user's preferred language) while keeping symbols, paths, and commands in English.

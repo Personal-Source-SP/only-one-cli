@@ -342,11 +342,11 @@ export const parseIndexMode = (value?: string): IndexMode => {
         return 'local';
     }
 
-    if (!['docker', 'local'].includes(value)) {
-        throw new Error(`Invalid index mode "${value}". Expected "docker" or "local".`);
+    if (value === 'docker' || value === 'local') {
+        return value;
     }
 
-    return value;
+    throw new Error(`Invalid index mode "${value}". Expected "docker" or "local".`);
 };
 
 export const resolveIndexMode = (config: OnlyOneConfig, cliOverride?: string): ResolvedIndexMode => {
@@ -354,7 +354,7 @@ export const resolveIndexMode = (config: OnlyOneConfig, cliOverride?: string): R
         return { source: 'cli', mode: parseIndexMode(cliOverride) };
     }
 
-    if (['docker', 'local'].includes(config.index_mode)) {
+    if (config.index_mode === 'docker' || config.index_mode === 'local') {
         return { source: 'config', mode: config.index_mode };
     }
 

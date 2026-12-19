@@ -10,7 +10,7 @@ export const confirmSettingOverwriteStep = async (
     editorIds: VsEditorId[],
     options: SettingVsCommandOptions,
 ): Promise<Record<VsEditorId, string[]>> => {
-    const settingKeysPerEditor: Record<VsEditorId, string[]> = {} satisfies Record<VsEditorId, string[]>;
+    const settingKeysPerEditor = {} as unknown as Record<VsEditorId, string[]>;
 
     if (options.force) {
         for (const editorId of editorIds) {
