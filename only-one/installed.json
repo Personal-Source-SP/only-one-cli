@@ -1,6 +1,4 @@
 {
-  "schemaVersion": 1,
-  "updatedAt": "2026-12-19T17:06:07.099Z",
   "installed": {
     "skills": {
       "only-one-idea": {
@@ -31,109 +29,111 @@
     },
     "linter": {
       "architecture/architectural-boundaries": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.2.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/architecture/architectural-boundaries.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "typescript/member-ordering": {
-        "version": "1.0.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
+        "updatedAt": "2026-12-19T17:44:21.923Z",
+        "version": "1.1.0",
         "files": [
           "eslint-rules/rules/typescript/member-ordering.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "typescript/no-inline-object-type": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.1.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/typescript/no-inline-object-type.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "typescript/no-type-alias": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.1.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/typescript/no-type-alias.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "typescript/no-type-assertion": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.1.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/typescript/no-type-assertion.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "clean-code/async-safety": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "3.0.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/clean-code/async-safety.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "clean-code/no-await-in-condition": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.1.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/clean-code/no-await-in-condition.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "clean-code/no-plain-comments": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.2.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/clean-code/no-plain-comments.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "clean-code/statement-spacing": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.2.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/clean-code/statement-spacing.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "clean-code/prefer-includes": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.0.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/clean-code/prefer-includes.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "tests/no-trivial-assertions": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.0.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/tests/no-trivial-assertions.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "tests/tests-folder-layout": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.1.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/tests/tests-folder-layout.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       },
       "tests/user-story-structure": {
+        "updatedAt": "2026-12-19T17:44:21.923Z",
         "version": "1.0.0",
-        "installedAt": "2026-12-19T16:55:51.910Z",
-        "updatedAt": "2026-12-19T17:06:07.076Z",
         "files": [
           "eslint-rules/rules/tests/user-story-structure.js"
-        ]
+        ],
+        "installedAt": "2026-12-19T16:55:51.910Z"
       }
     }
-  }
+  },
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-19T17:44:21.923Z"
 }

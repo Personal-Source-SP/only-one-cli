@@ -47,7 +47,6 @@ export const cleanCodeRules = {
 
 export const solidRules = {
     'max-params': ['error', 3],
-    'class-methods-use-this': 'error',
 };
 
 export const sonarjsRules = {

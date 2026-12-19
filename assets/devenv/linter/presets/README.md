@@ -134,7 +134,6 @@ export function labelStatus(status: Status): string {
 | `no-nested-ternary` | Cấm toán tử 3 ngôi lồng nhau. |
 | `max-depth` | Giới hạn lồng control flow tối đa `3` tầng. |
 | `max-params` | Giới hạn tối đa `3` tham số mỗi hàm. |
-| `class-methods-use-this` | Method trong class phải dùng `this` (hoặc chuyển sang static/helper). |
 | `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)* | Cấm tự viết lại helper `lodash`, cấm `await` trong ternary (`? :`), và cấm khai báo hàm inline trong object `return { ... }`. |
 | `sonarjs/no-identical-functions` | Cấm 2 hàm trùng logic giống hệt nhau. |
 | `sonarjs/no-collapsible-if` | Gộp `if` lồng nhau đơn giản thành 1 điều kiện. |
@@ -198,20 +197,6 @@ export function createUser(name: string, email: string, role: string, dept: stri
 
 // ✅
 export function createUser(input: ICreateUserInput) {}
-```
-
-### `class-methods-use-this`
-Method trong class phải dùng `this` (hoặc chuyển sang static/helper).
-```ts
-// ❌
-class Formatter {
-    format(value: string) {
-        return value.trim();
-    }
-}
-
-// ✅
-const formatValue = (value: string) => value.trim();
 ```
 
 ### `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)*
