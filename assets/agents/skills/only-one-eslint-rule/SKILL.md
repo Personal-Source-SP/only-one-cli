@@ -22,12 +22,12 @@ NEVER create or edit any ESLint rule, config, manifest, or test file before pres
    - **CLI Source Repo (`only-one-cli`)**: `assets/devenv/linter/manifest.json` exists.
    - **Target Project Repo**: `eslint-rules/` or `eslint.config.*` exists.
 2. Read BOTH active catalogs:
-   - **Config Presets**: `assets/devenv/linter/presets/{global,nestjs,nextjs}.js` (in CLI repo) or `eslint-rules/presets/` (in target project).
+   - **Config Presets**: `assets/devenv/linter/presets/{typescript,clean-code,imports,reactjs,nextjs,nestjs,jest,design-system}.js` (in CLI repo) or `eslint-rules/presets/` (in target project).
    - **Custom AST Rules**: `assets/devenv/linter/manifest.json` (in CLI repo) or `eslint-rules/only-one.config.mjs` + `eslint-rules/custom/index.mjs` (in target project).
 
 ### Step 2 — Config-First Decision Gate & SSOT Conflict Analysis
 1. **Config-First Gate (Mandatory First Check)**:
-   - Check if the requirement can be solved cleanly via an existing **Rule Config** (`no-restricted-imports`, `no-restricted-syntax`, `@typescript-eslint/*`, `max-lines`, `max-depth`, `simple-import-sort/*`, `perfectionist/*`, `react/*`).
+   - Check if the requirement can be solved cleanly via an existing **Rule Config** (`no-restricted-imports`, `no-restricted-syntax`, `@typescript-eslint/*`, `sonarjs/*`, `jest/*`, `tailwindcss/*`, `max-lines`, `max-depth`, `max-params`, `class-methods-use-this`, `simple-import-sort/*`, `perfectionist/*`, `react/*`, `react-hooks/*`).
    - **If YES → Choose `Rule Config`**: Configure at `'error'` in `assets/devenv/linter/presets/<stack>.js` (reusable) or `eslint-rules/custom/index.mjs` (project-specific). Do NOT create a redundant custom AST rule.
    - **If NO** (requires cross-statement semantics, variable scope tracking, filesystem conventions, or custom autofix) → Proceed to **Custom AST Rule** evaluation.
 2. **Conflict & SSOT Merge Check**:
@@ -36,10 +36,10 @@ NEVER create or edit any ESLint rule, config, manifest, or test file before pres
 
 ### Step 3 — Target Classification (`presets/` vs `rules/` vs `custom/`)
 - **When `Rule Config`**:
-  - Reusable across repos → `assets/devenv/linter/presets/<stack>.js` (`global.js`, `nestjs.js`, or `nextjs.js`).
+  - Reusable across repos → `assets/devenv/linter/presets/<stack>.js` (`typescript`, `clean-code`, `imports`, `reactjs`, `nextjs`, `nestjs`, `jest`, `design-system`).
   - Project-specific business config → `eslint-rules/custom/index.mjs`.
 - **When `Custom AST Rule`**:
-  - Reusable across repos → `assets/devenv/linter/rules/<group>/<slug>.js` (`global`, `nextjs`, `nestjs`, `tests`, `design-system`, `i18n`).
+  - Reusable across repos → `assets/devenv/linter/rules/<group>/<slug>.js` (`architecture`, `typescript`, `clean-code`, `reactjs`, `nextjs`, `nestjs`, `tests`, `design-system`, `i18n`).
   - Project-specific business AST rule → `eslint-rules/custom/<slug>.js` + register in `eslint-rules/custom/index.mjs`.
 
 *(In a Target Project Repo, if the rule belongs to a reusable CLI group like `global`/`nextjs`/`nestjs`/`tests`, inform the user of 2 options: place temporarily in `eslint-rules/custom/` + stage for `/only-one-evolve`, OR author directly in `only-one-cli`.)*

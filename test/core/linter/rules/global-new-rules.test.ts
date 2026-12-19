@@ -2,15 +2,15 @@ import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
-import { asyncSafetyRule } from '../../../../assets/devenv/linter/rules/global/async-safety.js';
-import { interfaceMemberOrderingRule } from '../../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
-import { noAwaitInConditionRule } from '../../../../assets/devenv/linter/rules/global/no-await-in-condition.js';
-import { noInlineObjectTypeRule } from '../../../../assets/devenv/linter/rules/global/no-inline-object-type.js';
-import { noPlainCommentsRule } from '../../../../assets/devenv/linter/rules/global/no-plain-comments.js';
-import { noTypeAliasRule } from '../../../../assets/devenv/linter/rules/global/no-type-alias.js';
-import { noTypeAssertionRule } from '../../../../assets/devenv/linter/rules/global/no-type-assertion.js';
-import { objectKeyOrderRule } from '../../../../assets/devenv/linter/rules/global/object-key-order.js';
-import { statementSpacingRule } from '../../../../assets/devenv/linter/rules/global/statement-spacing.js';
+import { asyncSafetyRule } from '../../../../assets/devenv/linter/rules/clean-code/async-safety.js';
+import { noAwaitInConditionRule } from '../../../../assets/devenv/linter/rules/clean-code/no-await-in-condition.js';
+import { noPlainCommentsRule } from '../../../../assets/devenv/linter/rules/clean-code/no-plain-comments.js';
+import { objectKeyOrderRule } from '../../../../assets/devenv/linter/rules/clean-code/object-key-order.js';
+import { statementSpacingRule } from '../../../../assets/devenv/linter/rules/clean-code/statement-spacing.js';
+import { interfaceMemberOrderingRule } from '../../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
+import { noInlineObjectTypeRule } from '../../../../assets/devenv/linter/rules/typescript/no-inline-object-type.js';
+import { noTypeAliasRule } from '../../../../assets/devenv/linter/rules/typescript/no-type-alias.js';
+import { noTypeAssertionRule } from '../../../../assets/devenv/linter/rules/typescript/no-type-assertion.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {

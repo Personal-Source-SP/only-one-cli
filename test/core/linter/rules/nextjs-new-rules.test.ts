@@ -3,12 +3,12 @@ import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
 import { appPartsRule } from '../../../../assets/devenv/linter/rules/nextjs/app-parts.js';
-import { declarationOrderRule } from '../../../../assets/devenv/linter/rules/nextjs/declaration-order.js';
-import { jsxSpacingRule } from '../../../../assets/devenv/linter/rules/nextjs/jsx-spacing.js';
-import { noManualMemoRule } from '../../../../assets/devenv/linter/rules/nextjs/no-manual-memo.js';
 import { noWrapperPageRule } from '../../../../assets/devenv/linter/rules/nextjs/no-wrapper-page.js';
-import { typeConventionsRule } from '../../../../assets/devenv/linter/rules/nextjs/type-conventions.js';
 import { typesPerEntityRule } from '../../../../assets/devenv/linter/rules/nextjs/types-per-entity.js';
+import { declarationOrderRule } from '../../../../assets/devenv/linter/rules/reactjs/declaration-order.js';
+import { jsxSpacingRule } from '../../../../assets/devenv/linter/rules/reactjs/jsx-spacing.js';
+import { noManualMemoRule } from '../../../../assets/devenv/linter/rules/reactjs/no-manual-memo.js';
+import { typeConventionsRule } from '../../../../assets/devenv/linter/rules/reactjs/type-conventions.js';
 
 const tsxRuleTester = new RuleTester({
     languageOptions: {

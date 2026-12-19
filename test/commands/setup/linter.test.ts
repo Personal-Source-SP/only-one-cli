@@ -35,7 +35,7 @@ describe('only-one setup --linter', () => {
         const parsed = JSON.parse(outputs[0] ?? '{}');
         expect(parsed.mode).toBe('linter');
         expect(parsed.dryRun).toBe(true);
-        expect(parsed.detectedStacks).toEqual(['global', 'nextjs']);
+        expect(parsed.detectedStacks).toEqual(['architecture', 'clean-code', 'imports', 'reactjs', 'nextjs']);
         await expect(fs.access(path.join(dir, 'eslint-rules'))).rejects.toThrow();
     });
 
@@ -56,7 +56,7 @@ describe('only-one setup --linter', () => {
             'setup',
             dir,
             '--linter',
-            'global,nestjs',
+            'clean-code,imports,nestjs',
             '--severity',
             'warn',
             '--yes',

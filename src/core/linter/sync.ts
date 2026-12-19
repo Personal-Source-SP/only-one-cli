@@ -4,7 +4,18 @@ import path from 'node:path';
 import { readInstalledLockfile, recordInstalledAssetsBatch, removeInstalledAsset } from '@/core/assets/lockfile.js';
 import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
-export type LinterGroup = 'global' | 'nextjs' | 'nestjs' | 'tests' | 'design-system' | 'i18n';
+export type LinterGroup =
+    | 'architecture'
+    | 'typescript'
+    | 'clean-code'
+    | 'imports'
+    | 'reactjs'
+    | 'nextjs'
+    | 'nestjs'
+    | 'tests'
+    | 'jest'
+    | 'design-system'
+    | 'i18n';
 export type LinterSeverity = 'warn' | 'error';
 
 export interface LinterRuleManifest {
@@ -196,7 +207,7 @@ async function loadLinterManifest(): Promise<{ assetsDir: string; manifest: Lint
 }
 
 export async function detectProjectStacks(projectDir: string): Promise<DetectedStackInfo> {
-    const stacks: LinterGroup[] = ['global'];
+    const stacks: LinterGroup[] = ['architecture', 'clean-code', 'imports'];
     let deps: Record<string, string> = {};
 
     try {
@@ -204,16 +215,24 @@ export async function detectProjectStacks(projectDir: string): Promise<DetectedS
         const pkg = JSON.parse(pkgRaw) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
         deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
     } catch {
-        // Fallback to global stack when package.json is absent
+        // Fallback to base semantic groups when package.json is absent
     }
 
-    if ('next' in deps || 'react' in deps) stacks.push('nextjs');
+    if ('typescript' in deps) stacks.push('typescript');
+
+    if ('react' in deps || 'next' in deps) stacks.push('reactjs');
+
+    if ('next' in deps) stacks.push('nextjs');
 
     if ('@nestjs/core' in deps || '@nestjs/common' in deps) stacks.push('nestjs');
 
     if ('vitest' in deps || 'jest' in deps || '@jest/globals' in deps || 'mocha' in deps || '@playwright/test' in deps) {
         stacks.push('tests');
     }
+
+    if ('jest' in deps || '@jest/globals' in deps) stacks.push('jest');
+
+    if ('antd' in deps || 'tailwindcss' in deps) stacks.push('design-system');
 
     const eslintVersion = deps.eslint;
     const hasEslint = Boolean(eslintVersion);
@@ -330,7 +349,7 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         if (isCustomRuleIdOrPath(installedId)) continue;
 
         if (!activeIds.has(installedId)) {
-            const group = (installedId.split('/')[0] ?? 'global') as LinterGroup;
+            const group = (installedId.split('/')[0] ?? 'clean-code') as LinterGroup;
             items.push({
                 id: installedId,
                 group,

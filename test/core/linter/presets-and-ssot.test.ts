@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
 import { presetMeta, presets } from '../../../assets/devenv/linter/presets/index.js';
-import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
-import { objectKeyOrderRule } from '../../../assets/devenv/linter/rules/global/object-key-order.js';
-import { statementSpacingRule } from '../../../assets/devenv/linter/rules/global/statement-spacing.js';
+import { objectKeyOrderRule } from '../../../assets/devenv/linter/rules/clean-code/object-key-order.js';
+import { statementSpacingRule } from '../../../assets/devenv/linter/rules/clean-code/statement-spacing.js';
+import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -24,9 +24,11 @@ function extractSeverity(entry: unknown): string {
 }
 
 describe('Linter Stack Presets & SSOT Rules', () => {
-    it('enforces 100% error severity with zero off or warn across all presets and manifest', () => {
-        expect(Object.keys(presets).sort()).toEqual(['global', 'nestjs', 'nextjs']);
-        expect(Object.keys(presetMeta).sort()).toEqual(['global', 'nestjs', 'nextjs']);
+    it('enforces 100% error severity with zero off or warn across all 8 semantic presets and manifest', () => {
+        const expected = ['clean-code', 'design-system', 'imports', 'jest', 'nestjs', 'nextjs', 'reactjs', 'typescript'];
+        expect(Object.keys(presets).sort()).toEqual(expected);
+        expect(Object.keys(presetMeta).sort()).toEqual(expected);
+        expect(presetMeta.nextjs.extends).toEqual(['reactjs']);
 
         for (const [stack, preset] of Object.entries(presets)) {
             const rulesObj = (preset as { rules: Record<string, unknown> }).rules;
@@ -51,7 +53,7 @@ describe('Linter Stack Presets & SSOT Rules', () => {
             expect(rule.defaultSeverity).toBe('error');
         }
 
-        expect(manifest.presets.map((p) => p.group)).toEqual(['global', 'nestjs', 'nextjs']);
+        expect(manifest.presets.map((p) => p.group).sort()).toEqual(expected);
     });
 
     it('validates unified global/statement-spacing without oscillation', () => {

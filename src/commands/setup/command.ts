@@ -74,7 +74,7 @@ export function createSetupCommand(deps: ProgramDeps): Command {
         .option('--configs <names>', 'Comma-separated configuration template names to copy')
         .option(
             '--linter [stacks]',
-            'Sync standalone ESLint v9 rules by stack group (auto or global,nextjs,nestjs,tests,design-system,i18n)',
+            'Sync standalone ESLint v9 rules by stack group (auto or architecture,typescript,clean-code,imports,reactjs,nextjs,nestjs,tests,jest,design-system,i18n)',
         )
         .option('--severity <level>', 'Override ESLint rule severity (warn or error)')
         .option('--update', 'Refresh already-installed skills, rules, hooks, and combos', false)

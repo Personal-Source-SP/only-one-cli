@@ -26,14 +26,14 @@ afterEach(async () => {
 });
 
 describe('Linter Sync Engine', () => {
-    it('detects global + nextjs stacks and TypeScript parser availability', async () => {
+    it('detects semantic + reactjs + nextjs stacks and TypeScript parser availability', async () => {
         const dir = await createTempProject({
             dependencies: { next: '^15.0.0', react: '^19.0.0' },
             devDependencies: { typescript: '^5.0.0', 'typescript-eslint': '^8.0.0' },
         });
 
         const detected = await detectProjectStacks(dir);
-        expect(detected.stacks).toEqual(['global', 'nextjs']);
+        expect(detected.stacks).toEqual(['architecture', 'clean-code', 'imports', 'typescript', 'reactjs', 'nextjs']);
         expect(detected.hasTypeScriptParser).toBe(true);
         expect(detected.parserWarning).toBeUndefined();
     });
@@ -45,7 +45,7 @@ describe('Linter Sync Engine', () => {
         });
 
         const proposal = await inspectLinterSync(dir);
-        expect(proposal.detectedStacks).toEqual(['global', 'nestjs']);
+        expect(proposal.detectedStacks).toEqual(['architecture', 'clean-code', 'imports', 'typescript', 'nestjs']);
         expect(proposal.hasEslint).toBe(true);
         expect(proposal.eslintVersion).toBe('^8.57.0');
         expect(proposal.eslintWarning).toContain('ESLint v9');
@@ -59,10 +59,10 @@ describe('Linter Sync Engine', () => {
             devDependencies: { 'typescript-eslint': '^8.0.0' },
         });
 
-        const result = await applyLinterSync(dir, { stacks: ['global', 'nestjs'], severity: 'error' });
-        expect(result.copiedFiles.some((f) => f.includes('rules/global/async-safety.js'))).toBe(true);
+        const result = await applyLinterSync(dir, { stacks: ['clean-code', 'imports', 'nestjs'], severity: 'error' });
+        expect(result.copiedFiles.some((f) => f.includes('rules/clean-code/async-safety.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('rules/nestjs/no-db-in-controller.js'))).toBe(true);
-        expect(result.copiedFiles.some((f) => f.includes('presets/global.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('presets/clean-code.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('presets/nestjs.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('rules/nextjs/'))).toBe(false);
 
@@ -77,25 +77,27 @@ describe('Linter Sync Engine', () => {
 
     it('prunes orphaned linter rules from disk and lockfile when prune is enabled', async () => {
         const dir = await createTempProject({ dependencies: { '@nestjs/core': '^11.0.0' } });
-        await applyLinterSync(dir, { stacks: ['global', 'nestjs'], severity: 'warn' });
+        await applyLinterSync(dir, { stacks: ['clean-code', 'nestjs'], severity: 'warn' });
 
-        // Simulate obsolete rule no longer selected when switching to global-only with prune
-        const res = await applyLinterSync(dir, { stacks: ['global'], prune: true });
+        const res = await applyLinterSync(dir, { stacks: ['clean-code'], prune: true });
         expect(res.prunedIds).toContain('nestjs/no-db-in-controller');
 
         const lockfile = await readInstalledLockfile(dir);
         expect(lockfile.installed.linter?.['nestjs/no-db-in-controller']).toBeUndefined();
     });
 
-    it('auto-detects and syncs tests stack when vitest or jest is present', async () => {
+    it('auto-detects tests without jest for vitest repos and detects design-system for antd/tailwind', async () => {
         const dir = await createTempProject({
+            dependencies: { antd: '^5.0.0', react: '^19.0.0' },
             devDependencies: { vitest: '^3.0.0', typescript: '^5.0.0', 'typescript-eslint': '^8.0.0' },
         });
 
         const detected = await detectProjectStacks(dir);
-        expect(detected.stacks).toEqual(['global', 'tests']);
+        expect(detected.stacks).toEqual(['architecture', 'clean-code', 'imports', 'typescript', 'reactjs', 'tests', 'design-system']);
+        expect(detected.stacks).not.toContain('jest');
+        expect(detected.stacks).not.toContain('nextjs');
 
-        const result = await applyLinterSync(dir, { stacks: ['global', 'tests'] });
+        const result = await applyLinterSync(dir, { stacks: ['tests', 'design-system'] });
         expect(result.copiedFiles.some((f) => f.includes('rules/tests/no-trivial-assertions.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('rules/tests/tests-folder-layout.js'))).toBe(true);
     });
@@ -118,14 +120,14 @@ describe('Linter Sync Engine', () => {
     it('scaffolds empty custom/index.mjs once and never overwrites existing custom config', async () => {
         const dir = await createTempProject({ devDependencies: { typescript: '^5.0.0' } });
 
-        const first = await applyLinterSync(dir, { stacks: ['global'] });
+        const first = await applyLinterSync(dir, { stacks: ['clean-code'] });
         expect(first.customConfigCreated).toBe(true);
         expect(first.customConfigPath).toContain(path.join('eslint-rules', 'custom', 'index.mjs'));
 
         const customMarker = '// user-owned custom rules config\nexport default [];\n';
         await fs.writeFile(first.customConfigPath, customMarker, 'utf-8');
 
-        const second = await applyLinterSync(dir, { stacks: ['global'] });
+        const second = await applyLinterSync(dir, { stacks: ['clean-code'] });
         expect(second.customConfigCreated).toBe(false);
         const preserved = await fs.readFile(first.customConfigPath, 'utf-8');
         expect(preserved).toBe(customMarker);
@@ -142,7 +144,7 @@ describe('Linter Sync Engine', () => {
             false,
         );
 
-        const res = await applyLinterSync(dir, { stacks: ['global'], prune: true });
+        const res = await applyLinterSync(dir, { stacks: ['clean-code'], prune: true });
         expect(res.prunedIds).not.toContain('custom/biz-only');
         await expect(fs.access(customRulePath)).resolves.toBeUndefined();
     });

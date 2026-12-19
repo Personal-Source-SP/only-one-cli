@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
+import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
 
 describe('interfaceMemberOrderingRule', () => {
     it('flags required property declared after optional property', () => {

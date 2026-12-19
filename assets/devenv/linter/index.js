@@ -1,15 +1,15 @@
-import { architecturalBoundariesRule } from './rules/global/architectural-boundaries.js';
-import { asyncSafetyRule } from './rules/global/async-safety.js';
-import { directoryConventionsRule } from './rules/global/directory-conventions.js';
-import { interfaceMemberOrderingRule } from './rules/global/interface-member-ordering.js';
-import { maxParamsInterfaceRule } from './rules/global/max-params-interface.js';
-import { noAwaitInConditionRule } from './rules/global/no-await-in-condition.js';
-import { noInlineObjectTypeRule } from './rules/global/no-inline-object-type.js';
-import { noPlainCommentsRule } from './rules/global/no-plain-comments.js';
-import { noTypeAliasRule } from './rules/global/no-type-alias.js';
-import { noTypeAssertionRule } from './rules/global/no-type-assertion.js';
-import { objectKeyOrderRule } from './rules/global/object-key-order.js';
-import { statementSpacingRule } from './rules/global/statement-spacing.js';
+import { architecturalBoundariesRule } from './rules/architecture/architectural-boundaries.js';
+import { directoryConventionsRule } from './rules/architecture/directory-conventions.js';
+import { asyncSafetyRule } from './rules/clean-code/async-safety.js';
+import { maxParamsInterfaceRule } from './rules/clean-code/max-params-interface.js';
+import { noAwaitInConditionRule } from './rules/clean-code/no-await-in-condition.js';
+import { noPlainCommentsRule } from './rules/clean-code/no-plain-comments.js';
+import { objectKeyOrderRule } from './rules/clean-code/object-key-order.js';
+import { statementSpacingRule } from './rules/clean-code/statement-spacing.js';
+import { interfaceMemberOrderingRule } from './rules/typescript/interface-member-ordering.js';
+import { noInlineObjectTypeRule } from './rules/typescript/no-inline-object-type.js';
+import { noTypeAliasRule } from './rules/typescript/no-type-alias.js';
+import { noTypeAssertionRule } from './rules/typescript/no-type-assertion.js';
 import { classMemberOrderingRule } from './rules/nestjs/class-member-ordering.js';
 import { controllerResponseRule } from './rules/nestjs/controller-response.js';
 import { controllerStructureRule } from './rules/nestjs/controller-structure.js';
@@ -23,17 +23,19 @@ import { noTypesInServiceRule } from './rules/nestjs/no-types-in-service.js';
 import { appColocationRule } from './rules/nextjs/app-colocation.js';
 import { appPartsRule } from './rules/nextjs/app-parts.js';
 import { barrelImportsRule } from './rules/nextjs/barrel-imports.js';
-import { declarationOrderRule } from './rules/nextjs/declaration-order.js';
-import { jsxSpacingRule } from './rules/nextjs/jsx-spacing.js';
-import { noManualMemoRule } from './rules/nextjs/no-manual-memo.js';
-import { noRawFetchInUiRule } from './rules/nextjs/no-raw-fetch-in-ui.js';
+import { declarationOrderRule } from './rules/reactjs/declaration-order.js';
+import { jsxSpacingRule } from './rules/reactjs/jsx-spacing.js';
+import { noManualMemoRule } from './rules/reactjs/no-manual-memo.js';
+import { noRawFetchInUiRule } from './rules/reactjs/no-raw-fetch-in-ui.js';
 import { noServerImportInClientRule } from './rules/nextjs/no-server-import-in-client.js';
 import { noWrapperPageRule } from './rules/nextjs/no-wrapper-page.js';
 import { pageFileIsolationRule } from './rules/nextjs/page-file-isolation.js';
-import { typeConventionsRule } from './rules/nextjs/type-conventions.js';
+import { typeConventionsRule } from './rules/reactjs/type-conventions.js';
 import { typesPerEntityRule } from './rules/nextjs/types-per-entity.js';
 import { noTrivialAssertionsRule } from './rules/tests/no-trivial-assertions.js';
 import { testsFolderLayoutRule } from './rules/tests/tests-folder-layout.js';
+import { userStoryStructureRule } from './rules/tests/user-story-structure.js';
+import { noRawUiPrimitivesRule } from './rules/design-system/no-raw-ui-primitives.js';
 import { strictDesignTokensRule } from './rules/design-system/strict-design-tokens.js';
 import { strictI18nRule } from './rules/i18n/strict-i18n.js';
 import { presetMeta, presets } from './presets/index.js';
@@ -76,6 +78,8 @@ export const customRulesPlugin = {
         'types-per-entity': typesPerEntityRule,
         'no-trivial-assertions': noTrivialAssertionsRule,
         'tests-folder-layout': testsFolderLayoutRule,
+        'user-story-structure': userStoryStructureRule,
+        'no-raw-ui-primitives': noRawUiPrimitivesRule,
         'strict-design-tokens': strictDesignTokensRule,
         'strict-i18n': strictI18nRule,
     },

@@ -1,20 +1,19 @@
+import { reactjsPreset } from './reactjs.js';
+
 export const nextjsPresetMeta = {
     id: 'presets/nextjs',
     group: 'nextjs',
-    version: '1.0.0',
+    version: '1.1.0',
+    extends: ['reactjs'],
     requiredPlugins: [
         'eslint-config-next',
-        'eslint-plugin-react-compiler',
         'eslint-plugin-no-relative-import-paths',
         'eslint-plugin-simple-import-sort',
-        'eslint-plugin-perfectionist',
     ],
-    description: 'Next.js & React Compiler rules, alias import paths, FE import groups, and JSX prop sorting (100% error)',
+    description: 'Next.js App Router rules extending reactjs preset, alias import paths, and FE import groups (100% error)',
 };
 
 export const nextjsCoreRules = {
-    'react-compiler/react-compiler': 'error',
-    'react/no-multi-comp': ['error', { ignoreStateless: false }],
     'no-relative-import-paths/no-relative-import-paths': [
         'error',
         {
@@ -41,18 +40,6 @@ export const nextjsImportsRules = {
         },
     ],
     'simple-import-sort/exports': 'error',
-};
-
-export const perfectionistRules = {
-    'perfectionist/sort-jsx-props': [
-        'error',
-        {
-            type: 'line-length',
-            order: 'asc',
-            customGroups: [{ groupName: 'handler', elementNamePattern: '^on[A-Z]' }],
-            groups: ['unknown', 'handler'],
-        },
-    ],
 };
 
 export const nextjsScopedConfigs = [
@@ -85,8 +72,8 @@ export const nextjsScopedConfigs = [
 
 export const nextjsPreset = {
     meta: nextjsPresetMeta,
-    groups: { nextjsCore: nextjsCoreRules, nextjsImports: nextjsImportsRules, perfectionist: perfectionistRules },
-    rules: { ...nextjsCoreRules, ...nextjsImportsRules, ...perfectionistRules },
+    groups: { ...reactjsPreset.groups, nextjsCore: nextjsCoreRules, nextjsImports: nextjsImportsRules },
+    rules: { ...reactjsPreset.rules, ...nextjsCoreRules, ...nextjsImportsRules },
     scopedConfigs: nextjsScopedConfigs,
 };
 

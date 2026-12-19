@@ -2,16 +2,16 @@ import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
-import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/global/async-safety.js';
+import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/clean-code/async-safety.js';
 import { noDbCouplingInDtoRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-coupling-in-dto.js';
 import { noDbInControllerRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-in-controller.js';
 import { noEntityInSharedRule } from '../../../assets/devenv/linter/rules/nestjs/no-entity-in-shared.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
 import { noHttpInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-http-in-service.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
-import { noRawFetchInUiRule } from '../../../assets/devenv/linter/rules/nextjs/no-raw-fetch-in-ui.js';
 import { noServerImportInClientRule } from '../../../assets/devenv/linter/rules/nextjs/no-server-import-in-client.js';
-import { typeConventionsRule } from '../../../assets/devenv/linter/rules/nextjs/type-conventions.js';
+import { noRawFetchInUiRule } from '../../../assets/devenv/linter/rules/reactjs/no-raw-fetch-in-ui.js';
+import { typeConventionsRule } from '../../../assets/devenv/linter/rules/reactjs/type-conventions.js';
 import { noTrivialAssertionsRule } from '../../../assets/devenv/linter/rules/tests/no-trivial-assertions.js';
 
 const tsRuleTester = new RuleTester({

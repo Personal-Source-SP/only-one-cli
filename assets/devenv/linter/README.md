@@ -1,6 +1,6 @@
 # Only-One ESLint Rules Reference
 
-Danh sách chuẩn **38 standalone ESLint v9 rules** phân theo **6 nhóm thư mục** (`global/`, `nextjs/`, `nestjs/`, `tests/`, `design-system/`, `i18n/`).
+Danh sách chuẩn **40 standalone ESLint v9 rules** phân theo **9 nhóm thư mục** (`architecture/`, `typescript/`, `clean-code/`, `reactjs/`, `nextjs/`, `nestjs/`, `tests/`, `design-system/`, `i18n/`) và **8 presets** (`typescript`, `clean-code`, `imports`, `reactjs`, `nextjs`, `nestjs`, `jest`, `design-system`).
 
 > **Ghi chú tương thích**:
 > - `only-one/statement-spacing` thay thế hoàn toàn `padding-line-between-statements` và `no-blank-line-after-declaration` (nhường top-level `.tsx` & `use*.ts` cho `declaration-order`).
@@ -56,17 +56,19 @@ Danh sách chuẩn **38 standalone ESLint v9 rules** phân theo **6 nhóm thư m
 | `only-one/controller-structure` | `**/*.controller.ts` | Xếp thứ tự endpoint (`Get → Delete`) và dùng custom REST decorators. | `import { Get } from '@nestjs/common';` | `import { Get } from '@/decorators';` |
 | `only-one/dto-layout` | `**/dtos/**/*.ts` | DTO nằm trong `requests/` hoặc `responses/`; response DTO có optional ctor. | `dtos/user.dto.ts` | `dtos/responses/user.dto.ts` + `constructor(d?: Partial<T>)` |
 
-## 4. `tests/` (2 rules)
+## 4. `tests/` (3 rules)
 
 | Tên rule | Phạm vi | Mô tả | Case cũ (❌) | Case mới (✅) |
 | :--- | :--- | :--- | :--- | :--- |
 | `only-one/no-trivial-assertions` | `**/*.{test,spec}.{ts,tsx,js,jsx}` | Cấm assertion mơ hồ (`toBeDefined`, `toBeTruthy`, `toBe(true)`...). | `expect(res).toBeDefined();` | `expect(res.id).toBe('u-1');` |
 | `only-one/tests-folder-layout` | `**/_tests/**/*.{ts,tsx}` | Chỉ cho đặt `_tests/` dưới các thư mục logic được cấu hình. | `dtos/_tests/user.spec.ts` | `services/_tests/user.spec.ts` |
+| `only-one/user-story-structure` | `**/*.{test,spec}.{ts,tsx,js,jsx}` | Ép prefix User Story / Given-When-Then và đủ nhóm kịch bản (`happy`/`error`). | `describe('auth', () => { it('works', () => {}); })` | `describe('US-01: Auth', () => { it('returns token', ...); it('throws error', ...); })` |
 
-## 5. `design-system/` (1 rule)
+## 5. `design-system/` (2 rules)
 
 | Tên rule | Phạm vi | Mô tả | Case cũ (❌) | Case mới (✅) |
 | :--- | :--- | :--- | :--- | :--- |
+| `only-one/no-raw-ui-primitives` | `**/*.{tsx,jsx}` | Chặn import trực tiếp component thô đã cấu hình từ thư viện UI (vd `antd`) và gợi ý wrapper dự án. | `import { Form } from 'antd';` | `import { CustomForm } from '@components';` |
 | `only-one/strict-design-tokens` | `**/*.{ts,tsx,js,jsx}` | Cấm mã màu hex cứng; dùng CSS var hoặc design token. | `color: '#1677ff'` | `color: 'var(--hub-primary)'` |
 
 ## 6. `i18n/` (1 rule)
@@ -79,6 +81,11 @@ Danh sách chuẩn **38 standalone ESLint v9 rules** phân theo **6 nhóm thư m
 
 | Tệp preset | Nhóm stack | Nội dung chính |
 | :--- | :--- | :--- |
-| `presets/global.js` | `global` | TypeScript strictness, `eqeqeq`, `max-depth`, `max-lines`, cấm tự viết lại `lodash`, `simple-import-sort` và `import/*`. |
-| `presets/nestjs.js` | `nestjs` | Type-checked async/promise safety, `no-console`, `import/no-cycle`, cấm import `Logger` từ `@nestjs/common`. |
-| `presets/nextjs.js` | `nextjs` | `react-compiler`, `react/no-multi-comp`, `no-relative-import-paths`, FE import groups, `perfectionist/sort-jsx-props`, giới hạn 300 dòng cho `page.tsx`. |
+| `presets/typescript.js` | `typescript` | TypeScript strictness, naming conventions, unused code guards. |
+| `presets/clean-code.js` | `clean-code` | `eqeqeq`, `max-depth`, `max-params`, `class-methods-use-this`, `sonarjs/*`, lodash guard, `max-lines`. |
+| `presets/imports.js` | `imports` | `simple-import-sort/*`, `import/first`, `import/newline-after-import`, `import/no-duplicates`, `import/no-cycle`. |
+| `presets/reactjs.js` | `reactjs` | `react/no-multi-comp`, `react-hooks/*`, `react-compiler`, `perfectionist/sort-jsx-props`. |
+| `presets/nextjs.js` | `nextjs` | Kế thừa `reactjs`, `no-relative-import-paths`, FE import groups, giới hạn 300 dòng cho `page.tsx`. |
+| `presets/nestjs.js` | `nestjs` | Type-checked async/promise safety, `no-console`, cấm import `Logger` từ `@nestjs/common`. |
+| `presets/jest.js` | `jest` | `eslint-plugin-jest` best practices & assertion safety (chỉ bật cho repo Jest). |
+| `presets/design-system.js` | `design-system` | `eslint-plugin-tailwindcss` hygiene & chặn deep import `antd/lib/*`, `antd/es/*`. |

@@ -8,15 +8,15 @@ import { describe, expect, it } from 'vitest';
 
 import { customRulesPlugin, presets } from '../../../assets/devenv/linter/index.js';
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
-import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/global/architectural-boundaries.js';
-import { directoryConventionsRule } from '../../../assets/devenv/linter/rules/global/directory-conventions.js';
-import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/global/interface-member-ordering.js';
-import { maxParamsInterfaceRule } from '../../../assets/devenv/linter/rules/global/max-params-interface.js';
+import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/architecture/architectural-boundaries.js';
+import { directoryConventionsRule } from '../../../assets/devenv/linter/rules/architecture/directory-conventions.js';
+import { maxParamsInterfaceRule } from '../../../assets/devenv/linter/rules/clean-code/max-params-interface.js';
 import { classMemberOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/class-member-ordering.js';
 import { controllerResponseRule } from '../../../assets/devenv/linter/rules/nestjs/controller-response.js';
 import { controllerStructureRule } from '../../../assets/devenv/linter/rules/nestjs/controller-structure.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
+import { interfaceMemberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/interface-member-ordering.js';
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
@@ -27,10 +27,22 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Consolidated ESLint Rules & Manifest', () => {
-    it('keeps 38 standalone rules across 6 groups with error defaultSeverity and README docs', () => {
-        expect(manifest.groups).toEqual(['global', 'nextjs', 'nestjs', 'tests', 'design-system', 'i18n']);
-        expect(manifest.rules).toHaveLength(38);
-        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(38);
+    it('keeps 40 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
+        expect(manifest.groups).toEqual([
+            'architecture',
+            'typescript',
+            'clean-code',
+            'imports',
+            'reactjs',
+            'nextjs',
+            'nestjs',
+            'tests',
+            'jest',
+            'design-system',
+            'i18n',
+        ]);
+        expect(manifest.rules).toHaveLength(40);
+        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(40);
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [

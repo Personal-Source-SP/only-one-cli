@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/global/async-safety.js';
+import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/clean-code/async-safety.js';
 
 describe('asyncSafetyRule', () => {
     it('flags unhandled call expression ending with Async', () => {

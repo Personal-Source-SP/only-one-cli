@@ -1,9 +1,9 @@
 export const nestjsPresetMeta = {
     id: 'presets/nestjs',
     group: 'nestjs',
-    version: '1.0.0',
-    requiredPlugins: ['@typescript-eslint/eslint-plugin', '@typescript-eslint/parser', 'eslint-plugin-import'],
-    description: 'Type-checked async/promise safety, cycle detection, and NestJS logger guard (100% error)',
+    version: '1.1.0',
+    requiredPlugins: ['@typescript-eslint/eslint-plugin', '@typescript-eslint/parser'],
+    description: 'Type-checked async/promise safety and NestJS logger guard (100% error)',
 };
 
 export const asyncSafetyRules = {
@@ -13,7 +13,6 @@ export const asyncSafetyRules = {
     '@typescript-eslint/return-await': ['error', 'in-try-catch'],
     '@typescript-eslint/only-throw-error': 'error',
     'no-console': 'error',
-    'import/no-cycle': 'error',
 };
 
 export const nestjsCompatRules = {
