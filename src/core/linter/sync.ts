@@ -387,6 +387,34 @@ function generateStandaloneConfig(
     presets: LinterPresetManifest[],
     rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>,
 ): string {
+    const presetGroups = new Set(presets.map((p) => p.group));
+    const extraPluginImports: string[] = [];
+    const extraPluginEntries: string[] = [];
+
+    if (presetGroups.has('clean-code')) {
+        extraPluginImports.push("import sonarjs from 'eslint-plugin-sonarjs';");
+        extraPluginEntries.push('            sonarjs,');
+    }
+
+    if (presetGroups.has('reactjs') || presetGroups.has('nextjs')) {
+        extraPluginImports.push("import reactPlugin from 'eslint-plugin-react';");
+        extraPluginImports.push("import reactCompiler from 'eslint-plugin-react-compiler';");
+        extraPluginImports.push("import reactHooks from 'eslint-plugin-react-hooks';");
+        extraPluginEntries.push('            react: reactPlugin,');
+        extraPluginEntries.push("            'react-hooks': reactHooks,");
+        extraPluginEntries.push("            'react-compiler': reactCompiler,");
+    }
+
+    if (presetGroups.has('jest')) {
+        extraPluginImports.push("import jestPlugin from 'eslint-plugin-jest';");
+        extraPluginEntries.push('            jest: jestPlugin,');
+    }
+
+    if (presetGroups.has('design-system')) {
+        extraPluginImports.push("import tailwindcss from 'eslint-plugin-tailwindcss';");
+        extraPluginEntries.push('            tailwindcss,');
+    }
+
     const presetImportLines = presets.map((p) => {
         const varName = `${p.group.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}Preset`;
 
@@ -412,6 +440,7 @@ function generateStandaloneConfig(
         "import importPlugin from 'eslint-plugin-import';",
         "import prettierRecommended from 'eslint-plugin-prettier/recommended';",
         "import simpleImportSort from 'eslint-plugin-simple-import-sort';",
+        ...extraPluginImports,
         "import tseslint from 'typescript-eslint';",
         '',
         ...presetImportLines.map((p) => p.line),
@@ -484,6 +513,7 @@ function generateStandaloneConfig(
         '        },',
         '        plugins: {',
         "            'simple-import-sort': simpleImportSort,",
+        ...extraPluginEntries,
         '        },',
         '        settings: {',
         "            'import/resolver': {",
@@ -494,6 +524,20 @@ function generateStandaloneConfig(
         '        },',
         '        rules: {',
         presetRuleSpreads,
+        '        },',
+        '    },',
+        '    {',
+        "        files: ['test/**/*.{ts,tsx}'],",
+        '        languageOptions: {',
+        '            parser: tsParser,',
+        '            parserOptions: {',
+        '                project: false,',
+        '                ecmaVersion: 2022,',
+        "                sourceType: 'module',",
+        '            },',
+        '        },',
+        '        rules: {',
+        "            '@typescript-eslint/switch-exhaustiveness-check': 'off',",
         '        },',
         '    },',
         presetScopedSpreads,

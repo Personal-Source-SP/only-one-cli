@@ -1,5 +1,4 @@
-import cliConfig from './eslint-rules/custom/index.mjs';
+import customConfig from './eslint-rules/custom/index.mjs';
+import onlyOneConfig from './eslint-rules/only-one.config.mjs';
 
-export default [
-    ...cliConfig,
-];
+export default [...onlyOneConfig, ...customConfig];
