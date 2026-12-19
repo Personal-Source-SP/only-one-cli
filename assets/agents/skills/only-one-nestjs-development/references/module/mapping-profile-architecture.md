@@ -19,7 +19,7 @@ export class FeatureProfile extends AutomapperProfile {
     super(mapper);
   }
 
-  get profile(): MappingProfile {
+  override get profile(): MappingProfile {
     return (mapper) => {
       createMap(
         mapper,
@@ -35,8 +35,8 @@ export class FeatureProfile extends AutomapperProfile {
         ),
       );
 
-      createMap(mapper, CreateFeatureRequest, FeatureEntity);
-      createMap(mapper, UpdateFeatureRequest, FeatureEntity);
+      createMap(mapper, CreateFeatureRequestDto, FeatureEntity);
+      createMap(mapper, UpdateFeatureRequestDto, FeatureEntity);
     };
   }
 }
@@ -45,6 +45,7 @@ export class FeatureProfile extends AutomapperProfile {
 ## Guidelines & Rules
 
 - ✅ **Module Registration**: Profiles must be decorated with `@Injectable()`, extend `AutomapperProfile`, and be registered in the `providers` array of the feature module.
+- ✅ **Cross-Module Response Mapping**: When a source entity maps directly to another module's response DTO (e.g., `UserEntity -> SignInResponseDto`), register that `createMap` inside the entity owner's profile.
 - ✅ **Safe Relation Mapping (TypeORM Relations)**:
   - Load required relations explicitly via `relations` option or QueryBuilder `leftJoinAndSelect` before mapping to avoid undefined access or N+1 queries.
 - ✅ **Computed Fields**: Use `forMember` paired with `mapFrom`. Compute values strictly from in-memory properties already present on the source object.

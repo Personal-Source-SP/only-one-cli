@@ -14,36 +14,48 @@ Entities map domain persistence models to database tables, columns, indexes, and
 ```ts
 import { AutoMap } from '@automapper/classes';
 import { Column, Entity, ManyToOne, OneToMany, Unique } from 'typeorm';
-import { AbstractEntity } from '@/common/entities/abstract.entity';
+
+import { AbstractEntity } from '@/common/entities';
+
+import { FeatureStatusEnum } from '../enums';
 
 @Entity({ name: 'features', synchronize: false })
 @Unique(['code'])
 export class FeatureEntity extends AbstractEntity {
-  @Column({ length: 100 })
-  @AutoMap()
-  code!: string;
+    @Column({ length: 100 })
+    @AutoMap()
+    code: string;
 
-  @Column({ default: true })
-  @AutoMap()
-  enabled = true;
+    @Column({ default: true })
+    @AutoMap()
+    enabled: boolean;
 
-  @ManyToOne(() => CategoryEntity, { nullable: true, onDelete: 'SET NULL' })
-  category?: CategoryEntity;
+    @Column({ type: 'varchar', length: 30 })
+    @AutoMap(() => String)
+    status: FeatureStatusEnum;
 
-  @AutoMap()
-  get categoryId(): string | undefined {
-    return this.category?.id;
-  }
+    @Column({ type: 'timestamptz', nullable: true })
+    @AutoMap(() => Date)
+    lastSyncedAt?: Date | null;
 
-  @OneToMany(() => FeatureItemEntity, (item) => item.feature)
-  items?: FeatureItemEntity[];
+    @ManyToOne(() => CategoryEntity, { nullable: true, onDelete: 'SET NULL' })
+    category?: CategoryEntity;
+
+    @AutoMap()
+    get categoryId(): string | undefined {
+        return this.category?.id;
+    }
+
+    @OneToMany(() => FeatureItemEntity, (item) => item.feature)
+    items?: FeatureItemEntity[];
 }
 ```
 
 ## Guidelines & Rules
 
 - ✅ **Inheritance & Naming Conventions**:
-  - Extend `AbstractEntity` (providing UUID primary key, audit timestamps, and soft-delete filters).
+  - Extend `AbstractEntity` from `@/common/entities` (extends TypeORM `BaseEntity`, defines `@PrimaryColumn({ type: 'uuid', default: () => 'public.uuidv7()' }) id`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, `deletedBy`, and `@DeleteDateColumn({ type: 'timestamp with time zone', nullable: true }) deletedAt`).
+  - Do **not** use definite assignment assertions (`!`) on entity properties.
   - Use `PascalCase` for entity class names (`FeatureEntity`), `camelCase` for property names, and `snake_case` for database table/column names.
   - Entity names must reflect the Ubiquitous Language of the domain context; avoid generic names like `DataEntity` or `ItemEntity`.
 - ✅ **Property Ordering**: Required scalar fields -> Nullable scalar fields -> Relations.
@@ -52,6 +64,8 @@ export class FeatureEntity extends AbstractEntity {
   - Define database-level unique constraints and partial indexes for race-condition-sensitive columns.
 - ✅ **AutoMapper Decorators**:
   - Annotate `@AutoMap()` on scalar properties that map to DTOs.
+  - For enum columns (`type: 'varchar', length: 30`), annotate `@AutoMap(() => String)`.
+  - For nullable `timestamptz` columns, type as `Date | null` and annotate `@AutoMap(() => Date)`.
   - By default, do **not** annotate relations with `@AutoMap()`.
   - For `ManyToOne` relations: Provide a getter for the foreign key ID decorated with `@AutoMap()` (e.g., `@AutoMap() get categoryId(): string | undefined { return this.category?.id; }`).
   - For `OneToMany` collections: Annotate `@AutoMap(() => [ChildDto])` only when the API contract explicitly mandates serialized nested items.

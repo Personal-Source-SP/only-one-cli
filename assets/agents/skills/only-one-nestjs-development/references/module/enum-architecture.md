@@ -1,6 +1,6 @@
 # Enum Architecture
 
-> **Location**: `src/modules/<feature>/enums/*.enum.ts` (hoặc `src/common/enums/` cho enum dùng chung). **Enforced by ESLint**: `nestjs/enum-conventions`, `architecture/nestjs-structure`.
+> **Location**: `src/modules/<feature>/enums/*.enum.ts` (hoặc `src/common/enums/` cho enum dùng chung; lưu ý các enum phân quyền hệ thống như `UserRoleEnum` hiện nằm ở `src/constant/permission.ts`). **Enforced by ESLint**: `nestjs/enum-conventions`, `architecture/nestjs-structure`.
 
 ## Responsibilities & Location
 
@@ -26,3 +26,4 @@ export enum FeatureStatus {
 - ❌ **No Business Logic or Dynamic Data**:
   - Never embed I/O, database queries, or transformation logic inside enums.
   - Do not use enums for dynamic datasets managed at runtime by users or administrators (model dynamic datasets as lookup tables / database entities instead).
+- ℹ️ **Historical Exceptions**: Existing shared enums in `src/common/enums/` (`file.ts`, `http.ts`, `mime-type.ts`, `sort-order.ts`) omit the `.enum.ts` suffix; use `*.enum.ts` for all new module enums.

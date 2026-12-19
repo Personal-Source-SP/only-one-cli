@@ -11,12 +11,16 @@ Helpers contain stateless, pure utility functions decoupled from Dependency Inje
 ## Code Example
 
 ```ts
-export const normalizeCode = (value?: string): string | undefined => {
-  const normalized = value?.trim().toUpperCase();
-  const result = normalized || undefined;
-  return result;
-};
+export class FeatureHelper {
+    static normalizeCode(value?: string): string | undefined {
+        const normalized = value?.trim().toUpperCase();
+        const result = normalized || undefined;
+        return result;
+    }
+}
 ```
+
+> **Note on repo conventions**: New helper files use `*.helper.ts` (`axios.helper.ts`, `typeorm.helper.ts`, `unique.helper.ts`). `src/shared/helpers/` also contains legacy static helper classes (`string-helper.ts`, `file-helper.ts`) without the dot suffix — follow `*.helper.ts` for new files.
 
 ## Guidelines & Rules
 

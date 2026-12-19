@@ -1,7 +1,7 @@
 # NestJS Feature Module Architecture (`cii-tms-be` Blueprint)
 
 ## Placement Map (Sửa đúng chỗ, cấm đặt chỗ khác)
-- **Foundation (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/`.
+- **Foundation (`src/`)**: `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/` (`migrations/` được phép nằm ở `src/` nhưng loại khỏi common catalog).
 - **Infrastructure Modules (`src/modules/`)**: `auth`, `audit-log`, `user`, `setting`, `notification`, `queue`, `schedule`, `seed`, `websocket`, `worker`, `bull-board`, `browserless`, `import-data`.
 - **Feature Module (`src/modules/<feature>/`)**:
   - Root files: `<feature>.module.ts`, `<feature>.profile.ts` (**cấm** thư mục `profiles/`).
@@ -53,13 +53,13 @@ flowchart LR
   Repository --> Entity
   Entity --> DB[(Database)]
   Service --> Controller
-  Controller --> ResponseDto
+  Controller --> DTOOut["Typed DTO / Paginated"]
 ```
 
 ## Guidelines & Rules
 
 - ✅ **TypeORM Persistence Standard**: Use TypeORM (`@nestjs/typeorm` and `typeorm`) consistently across entities, repositories, and transactions.
-- ✅ **Barrel Exports (`index.ts`)**: Every supporting subdirectory (`entities`, `enums`, `helpers`, `types`, `dtos/requests`, `dtos/responses`) MUST provide an `index.ts` re-exporting internal symbols. Cross-module imports must target directory barrels rather than deep individual files (e.g., `import { FeatureEntity } from '../entities'`).
+- ✅ **Barrel Exports (`index.ts`)**: Every supporting subdirectory (`constants`, `entities`, `enums`, `helpers`, `interfaces`, `dtos/requests`, `dtos/responses`) MUST provide an `index.ts` re-exporting internal symbols. Prefer importing from directory barrels; do not copy legacy deep paths into new code.
 - ✅ **Clean Separation of Concerns**: Controllers manage HTTP transport, routing, auth guards, and OpenAPI docs; Services encapsulate all business workflows; Entities enforce persistence schemas and database constraints.
 - ✅ **Feature Implementation Order**:
   1. Define domain aggregate, entity relations, required permissions, and REST routes.
@@ -68,9 +68,37 @@ flowchart LR
   4. Implement Request DTOs and Response DTOs.
   5. Implement AutoMapper Profiles.
   6. Implement Service business logic, error handling, and transaction boundaries.
-  7. Implement Controllers with Auth/Permission decorators and Swagger metadata.
+  7. Implement Controllers with `@Access` and custom HTTP decorators from `@/decorators`.
   8. Register module components and import into parent modules or `AppModule`.
   9. Author unit tests and verify linting, typechecking, and formatting.
+
+## Mẫu `<feature>.module.ts`
+
+```ts
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { FeatureController } from './controllers/feature.controller';
+import { FeatureEntity } from './entities/feature.entity';
+import { FeatureProfile } from './feature.profile';
+import { FeatureService } from './services/feature.service';
+
+@Module({
+    imports: [TypeOrmModule.forFeature([FeatureEntity])],
+    controllers: [FeatureController],
+    providers: [FeatureService, FeatureProfile],
+    exports: [FeatureService, FeatureProfile],
+})
+export class FeatureModule {}
+```
+
+## Bảng tra cứu 1-1 theo thành phần
+- `constants/` → `module/constants-architecture.md` · `controllers/` → `module/controller-architecture.md`
+- `dtos/` → `module/dto-architecture.md` · `entities/` → `module/entity-architecture.md`
+- `enums/` → `module/enum-architecture.md` · `helpers/` → `module/helper-architecture.md`
+- `interfaces/` → `module/interfaces-architecture.md` · `<feature>.profile.ts` → `module/mapping-profile-architecture.md`
+- `services/` → `module/service-architecture.md` · `_tests/` → `module/test-architecture.md`
+- Shared (`src/shared/`) → `composition-shared-architecture.md` · Foundation (`src/`) → `common-foundation-architecture.md`
 - ❌ **Anti-Patterns to Avoid**:
   - Never access Repositories or `DataSource` directly from Controllers.
   - Never return raw database Entities over HTTP responses (always map to Response DTOs).

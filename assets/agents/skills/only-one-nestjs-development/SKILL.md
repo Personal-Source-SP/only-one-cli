@@ -50,17 +50,19 @@ This skill enforces enterprise architectural standards, patterns, and reuse-firs
 
 | Task / Component in Progress | Dedicated Reference File to Read (`view_file`) |
 | :--- | :--- |
-| **Controller / HTTP API / Route / Swagger / Auth** | [references/controller-architecture.md](references/controller-architecture.md) |
-| **Service / Business Rules / Use Case / Exception** | [references/service-architecture.md](references/service-architecture.md) |
-| **Entity / TypeORM Mapping / DB Constraint** | [references/entity-architecture.md](references/entity-architecture.md) |
-| **Request Input DTO / Validation** | [references/request-dto-architecture.md](references/request-dto-architecture.md) |
-| **Response DTO / API Serialization** | [references/response-dto-architecture.md](references/response-dto-architecture.md) |
-| **AutoMapper Profile / Relation Mapping** | [references/mapping-profile-architecture.md](references/mapping-profile-architecture.md) |
-| **Enum Definition** | [references/enum-architecture.md](references/enum-architecture.md) |
-| **Helper Function / Utility** | [references/helper-architecture.md](references/helper-architecture.md) |
-| **Unit Test (`_tests/`)** | [references/test-architecture.md](references/test-architecture.md) |
+| **Constants / Errors / Pagination Config** | [references/module/constants-architecture.md](references/module/constants-architecture.md) |
+| **Controller / HTTP API / Route / Swagger / Auth** | [references/module/controller-architecture.md](references/module/controller-architecture.md) |
+| **Request & Response DTOs (`dtos/`)** | [references/module/dto-architecture.md](references/module/dto-architecture.md) |
+| **Entity / TypeORM Mapping / DB Constraint** | [references/module/entity-architecture.md](references/module/entity-architecture.md) |
+| **Enum Definition** | [references/module/enum-architecture.md](references/module/enum-architecture.md) |
+| **Helper Function / Utility** | [references/module/helper-architecture.md](references/module/helper-architecture.md) |
+| **Module Interfaces (`interfaces/`)** | [references/module/interfaces-architecture.md](references/module/interfaces-architecture.md) |
+| **AutoMapper Profile / Relation Mapping** | [references/module/mapping-profile-architecture.md](references/module/mapping-profile-architecture.md) |
+| **Service / Business Rules / Use Case / Exception** | [references/module/service-architecture.md](references/module/service-architecture.md) |
+| **Unit Test (`_tests/`)** | [references/module/test-architecture.md](references/module/test-architecture.md) |
 | **Entire Feature Module Creation** | [references/nestjs-architecture.md](references/nestjs-architecture.md) |
 | **Shared Composition / Cross-Module Reuse** | [references/composition-shared-architecture.md](references/composition-shared-architecture.md) |
+| **Common Foundation (`src/common`, `decorators`, `exceptions`, `filters`, `guards`, `interceptors`, `database`)** | [references/common-foundation-architecture.md](references/common-foundation-architecture.md) |
 
 ---
 

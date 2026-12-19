@@ -11,7 +11,11 @@ The Composition Root wires feature modules into the central application (`AppMod
 - **Locations**:
   - Root composition: `AppModule` (`src/app.module.ts`)
   - Shared module container: `SharedModule` (`src/shared/shared.module.ts`)
-  - Common base classes: `BaseController`, `BaseService`, `AbstractEntity` (`src/common/`)
+  - Common base classes:
+    - `BaseController` (`src/common/base/base.controller.ts`, export từ `@/common/base`)
+    - `BaseService` (`src/common/base/base.service.ts`, export từ `@/common/base`)
+    - `AbstractEntity` (`src/common/entities/abstract.entity.ts`, export từ `@/common/entities`)
+    - `AbstractDto` (`src/common/dto/abstract.dto.ts`)
 
 ---
 
@@ -21,25 +25,24 @@ The `src/shared/` layer should house cross-cutting services and utilities that a
 
 ```text
 src/shared/
-├── shared.module.ts         # Central Global/Shared Module registering and exporting shared services
-├── services/                # Cross-cutting infrastructure & integration services
-│   ├── api-config.service.ts       # Typed environment config & secret resolution
-│   ├── logger.service.ts           # Centralized structured logger
-│   ├── cache.service.ts            # Redis / memory caching abstractions
-│   ├── distributed-lock.service.ts # Redlock / concurrency lock management
-│   ├── http.service.ts             # Resilient HTTP client wrapper (Axios / Fetch with retry)
-│   ├── s3.service.ts               # AWS S3 / Cloud Object Storage integration
-│   ├── upload.service.ts           # File upload validation & CDN processing
-│   ├── otp.service.ts              # One-time password generation & SMS/Email delivery
-│   ├── payload-seal.service.ts     # HMAC signature verification & payload encryption
-│   ├── translation.service.ts      # Multi-language localization & translation helpers
-│   ├── localize.service.ts         # Runtime locale resolution & string formatting
-│   ├── validator.service.ts        # Custom data format validators
-│   ├── abstract-api.service.ts     # Abstract base for third-party API clients
-│   └── base-cron.service.ts        # Base scheduler with error handling & lock safety
-├── middlewares/             # Global / shared HTTP middlewares (e.g., logger.middleware.ts)
-├── profiles/                # Shared AutoMapper profiles (e.g., translation.profile.ts)
-└── providers/               # Dynamic factory providers & third-party SDK clients
+├── shared.module.ts         # @Global() module đăng ký và export shared services, helpers, Redis, HttpModule, AutomapperModule
+├── constants/               # Hằng số dùng chung cho tầng shared (shared-service.constant.ts)
+├── helpers/                 # Shared helpers không phụ thuộc domain (axios.helper.ts, file-helper.ts, string-helper.ts, typeorm.helper.ts, unique.helper.ts)
+├── interfaces/              # Type/interface cho config, JWT payload, file, TypeORM relation, unique check
+├── middleware/              # HTTP middleware dùng chung (app.logger.middleware.ts)
+├── services/                # Cross-cutting infrastructure services
+│   ├── _tests/                     # Unit tests (app-config, crypto, logger)
+│   ├── app-config.service.ts       # Typed environment config & Redis/DB settings
+│   ├── base-http.service.ts        # HTTP client wrapper (Axios)
+│   ├── cache.service.ts            # Redis / cache abstraction
+│   ├── crypto.service.ts           # Encryption, hashing & signing helpers
+│   ├── local-file.service.ts       # Local file storage & lifecycle handling
+│   ├── logger.service.ts           # Structured logger (TRANSIENT scope theo INQUIRER khi inject qua DI)
+│   ├── redis-lock.service.ts       # Distributed lock dựa trên Redis
+│   └── utils.service.ts            # General utility service (hash, random, helper tĩnh)
+├── strategy/                # Auth strategy dùng chung (jwt.strategy.ts)
+├── swagger/                 # Swagger setup bootstrap (setup.ts)
+└── typeorm/strategies/      # TypeORM naming strategy (snake-naming.strategy.ts)
 ```
 
 ---
@@ -58,12 +61,12 @@ src/shared/
 ## Guidelines & Rules
 
 - ✅ **Standard Abstraction Reuse**:
-  - Feature Controllers must extend `BaseController` to format responses via `ResponseDto`.
-  - Persistence Services must extend `BaseService`.
+  - Feature Controllers must extend `BaseController<T, D>` from `@/common/base` and return DTOs directly.
+  - Persistence Services must extend `BaseService<T, D>` from `@/common/base`.
   - Persistence Entities must extend `AbstractEntity` (UUID primary key, audit timestamps, soft delete support).
-  - Inject shared infrastructure services (`ApiConfigService`, `LoggerService`, `CacheService`, `DistributedLockService`) from `SharedModule` rather than creating ad-hoc implementations in feature modules.
+  - Inject shared infrastructure services (`AppConfigService`, `LoggerService`, `CacheService`, `RedisLockService`, `BaseHttpService`, `CryptoService`, `LocalFileService`, `UtilsService`) from `SharedModule` rather than creating ad-hoc implementations in feature modules.
 - ✅ **Global / Shared Exports**:
-  - `SharedModule` should be decorated with `@Global()` or explicitly imported by feature modules.
+  - `SharedModule` is decorated with `@Global()` and exports `providers`, `helpers` (`FileHelper`), `LoggerService`, `Redis`, `HttpModule`, and `AutomapperModule`.
   - All shared services must be listed in both `providers` and `exports` arrays of `SharedModule`.
 - ✅ **Module Ownership Graph**: Import Feature Modules into `AppModule` or parent feature modules following strict dependency direction.
 - ❌ **No Circular/Reverse Imports**: Never import `AppModule` back into a feature module or `SharedModule`.

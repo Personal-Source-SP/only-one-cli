@@ -11,16 +11,34 @@ Unit tests protect **Business Logic**, domain rules, authorization behaviors, an
 ## Code Example
 
 ```ts
-describe('FeatureService', () => {
-  it('should calculate final price with active discount rules', async () => {
-    const result = await service.calculateOrderPrice({ packageId: 'pkg-1', voucherCode: 'SUMMER' });
-    expect(result.finalPrice).toEqual(80000);
-  });
+import { classes } from '@automapper/classes';
+import { createMapper } from '@automapper/core';
+import type { Repository } from 'typeorm';
 
-  it('should throw ConflictException when entity status is not INACTIVE during activation', async () => {
-    mockRepository.findById.mockResolvedValueOnce({ status: FeatureStatus.ACTIVE });
-    await expect(service.activate('id')).rejects.toThrow(ConflictException);
-  });
+import { FeatureEntity } from '../../entities';
+import { FeatureProfile } from '../../feature.profile';
+import { FeatureService } from '../feature.service';
+
+const build = () => {
+    const repository = {
+        metadata: { target: FeatureEntity },
+        findOne: jest.fn().mockResolvedValue(null),
+        exists: jest.fn().mockResolvedValue(false),
+    };
+    const mapper = createMapper({ strategyInitializer: classes() });
+    new FeatureProfile(mapper).profile(mapper);
+    const service = new FeatureService(mapper, repository as unknown as Repository<FeatureEntity>);
+    return { repository, service };
+};
+
+describe('FeatureService', () => {
+    it('rejects duplicate code with domain error code', async () => {
+        const { service, repository } = build();
+        repository.exists.mockResolvedValue(true);
+        await expect(service.createByActor('actor-1', { code: 'DUP' })).rejects.toMatchObject({
+            appError: { code: 'feature_code_already_exists' },
+        });
+    });
 });
 ```
 
@@ -31,7 +49,7 @@ describe('FeatureService', () => {
   - Assert observable outputs and intended state mutations rather than internal variable naming or implementation mechanics.
 - ✅ **Location & Naming Conventions**: Place test files inside a `_tests/` folder adjacent to the target component (e.g., `services/_tests/feature.service.spec.ts`, `helpers/_tests/format.helper.spec.ts`).
 - ✅ **Mocking & Isolation**:
-  - Mock dependencies (Repositories, External Services, Logger, `DataSource` transactions) via Dependency Injection test modules.
+  - Prefer a lightweight `build()` factory instantiating `createMapper({ strategyInitializer: classes() })`, the module `AutomapperProfile`, and the service with mocked repositories/services. Use NestJS `TestingModule` only when testing DI wiring.
   - Never establish real database connections or perform external network calls inside unit tests.
 - ❌ **Avoid Boilerplate & Trivial Tests**:
   - Do not write tests that merely verify language syntax or boilerplate (e.g., testing pure getters/setters, DTO constructors, or method invocation without asserting business outcomes).
