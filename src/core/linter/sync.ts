@@ -382,9 +382,20 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     };
 }
 
-function generateStandaloneConfig(pluginName: string, rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>): string {
-    const imports = rules.map((r) => `import ${r.manifest.exportName} from './${RULES_DIR_NAME}/${r.manifest.file}';`).join('\n');
+function generateStandaloneConfig(
+    pluginName: string,
+    presets: LinterPresetManifest[],
+    rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>,
+): string {
+    const presetImportLines = presets.map((p) => {
+        const varName = `${p.group.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}Preset`;
+
+        return { varName, line: `import ${varName} from './${PRESETS_DIR_NAME}/${p.file}';` };
+    });
+    const ruleImports = rules.map((r) => `import ${r.manifest.exportName} from './${RULES_DIR_NAME}/${r.manifest.file}';`).join('\n');
     const pluginEntries = rules.map((r) => `            '${r.manifest.ruleName}': ${r.manifest.exportName},`).join('\n');
+    const presetRuleSpreads = presetImportLines.map((p) => `            ...(${p.varName}.rules ?? {}),`).join('\n');
+    const presetScopedSpreads = presetImportLines.map((p) => `    ...(${p.varName}.scopedConfigs ?? []),`).join('\n');
     const ruleConfigs = rules
         .map(
             (r) =>
@@ -392,7 +403,111 @@ function generateStandaloneConfig(pluginName: string, rules: Array<{ manifest: L
         )
         .join('\n');
 
-    return `${imports}\n\nexport const onlyOnePlugin = {\n    rules: {\n${pluginEntries}\n    },\n};\n\nexport default [\n    {\n        plugins: { '${pluginName}': onlyOnePlugin },\n    },\n${ruleConfigs}\n];\n`;
+    return [
+        "import path from 'node:path';",
+        "import { fileURLToPath } from 'node:url';",
+        '',
+        "import js from '@eslint/js';",
+        "import tsParser from '@typescript-eslint/parser';",
+        "import importPlugin from 'eslint-plugin-import';",
+        "import prettierRecommended from 'eslint-plugin-prettier/recommended';",
+        "import simpleImportSort from 'eslint-plugin-simple-import-sort';",
+        "import tseslint from 'typescript-eslint';",
+        '',
+        ...presetImportLines.map((p) => p.line),
+        ruleImports,
+        '',
+        'const __dirname = path.dirname(fileURLToPath(import.meta.url));',
+        "const projectRoot = path.resolve(__dirname, '..');",
+        '',
+        'export const onlyOnePlugin = {',
+        '    rules: {',
+        pluginEntries,
+        '    },',
+        '};',
+        '',
+        'export default [',
+        '    {',
+        '        ignores: [',
+        "            'dist/**',",
+        "            'node_modules/**',",
+        "            '.agents/**',",
+        "            'docs/**',",
+        "            '**/*.html',",
+        "            '**/*.js',",
+        "            '**/*.mjs',",
+        "            'eslint-rules/**',",
+        '        ],',
+        '    },',
+        '    {',
+        '        linterOptions: {',
+        '            noInlineConfig: true,',
+        '        },',
+        '    },',
+        '    js.configs.recommended,',
+        '    ...tseslint.configs.recommended,',
+        '    importPlugin.flatConfigs.recommended,',
+        '    importPlugin.flatConfigs.typescript,',
+        '    prettierRecommended,',
+        '    {',
+        "        files: ['**/*.ts', '**/*.tsx'],",
+        '        languageOptions: {',
+        '            parser: tsParser,',
+        '            parserOptions: {',
+        "                project: ['./tsconfig.json'],",
+        '                tsconfigRootDir: projectRoot,',
+        '                ecmaVersion: 2022,',
+        "                sourceType: 'module',",
+        '            },',
+        '            globals: {',
+        "                process: 'readonly',",
+        "                __dirname: 'readonly',",
+        "                __filename: 'readonly',",
+        "                Buffer: 'readonly',",
+        "                console: 'readonly',",
+        "                module: 'readonly',",
+        "                require: 'readonly',",
+        "                setTimeout: 'readonly',",
+        "                clearTimeout: 'readonly',",
+        "                setInterval: 'readonly',",
+        "                clearInterval: 'readonly',",
+        "                describe: 'readonly',",
+        "                it: 'readonly',",
+        "                test: 'readonly',",
+        "                expect: 'readonly',",
+        "                beforeEach: 'readonly',",
+        "                afterEach: 'readonly',",
+        "                beforeAll: 'readonly',",
+        "                afterAll: 'readonly',",
+        "                jest: 'readonly',",
+        '            },',
+        '        },',
+        '        plugins: {',
+        "            'simple-import-sort': simpleImportSort,",
+        '        },',
+        '        settings: {',
+        "            'import/resolver': {",
+        '                typescript: {',
+        "                    project: path.resolve(projectRoot, 'tsconfig.json'),",
+        '                },',
+        '            },',
+        '        },',
+        '        rules: {',
+        presetRuleSpreads,
+        '        },',
+        '    },',
+        presetScopedSpreads,
+        '    {',
+        `        plugins: { '${pluginName}': onlyOnePlugin },`,
+        '    },',
+        ruleConfigs,
+        '];',
+        '',
+    ]
+        .filter((line) => line !== '')
+        .join('\n')
+        .replace(/;\nexport /g, ';\n\nexport ')
+        .replace(/;\nconst __dirname/g, ';\n\nconst __dirname');
 }
 
 export async function applyLinterSync(projectDir: string, options: LinterSyncOptions = {}): Promise<LinterSyncResult> {
@@ -440,7 +555,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     }
 
     const configPath = path.join(destRoot, 'only-one.config.mjs');
-    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeRules), 'utf-8');
+    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, proposal.presetItems, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
     const customDir = path.join(destRoot, CUSTOM_DIR_NAME);

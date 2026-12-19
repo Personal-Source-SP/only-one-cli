@@ -69,6 +69,12 @@ describe('Linter Sync Engine', () => {
         const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one.config.mjs'), 'utf-8');
         expect(configContent).toContain("'only-one/layer-boundaries': 'error'");
         expect(configContent).toContain("'only-one/async-safety': 'error'");
+        expect(configContent).toContain('noInlineConfig: true');
+        expect(configContent).toContain('js.configs.recommended');
+        expect(configContent).toContain('...tseslint.configs.recommended');
+        expect(configContent).toContain("import cleanCodePreset from './presets/clean-code.js';");
+        expect(configContent).toContain("import nestjsPreset from './presets/nestjs.js';");
+        expect(configContent).toContain('...(nestjsPreset.scopedConfigs ?? []),');
         expect(result.proposal.missingPresetPlugins.some((p) => p.preset === 'nestjs')).toBe(true);
 
         const lockfile = await readInstalledLockfile(dir);

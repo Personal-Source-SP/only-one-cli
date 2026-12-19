@@ -29,7 +29,7 @@ describe('nextjs/prefer-api-hooks', () => {
                     filename: 'src/app/(root)/users/components/UserDrawer.tsx',
                 },
                 {
-                    code: "const table = useCustomTable({ resource: API_ENDPOINT.USERS });",
+                    code: 'const table = useCustomTable({ resource: API_ENDPOINT.USERS });',
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                 },
                 {
@@ -46,20 +46,36 @@ describe('nextjs/prefer-api-hooks', () => {
                     code: "import { useDrawerForm, useTable } from '@refinedev/antd';",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     errors: [
-                        { messageId: 'preferWrapperHook', data: { raw: 'useDrawerForm', source: '@refinedev/antd', replacement: 'useCustomDrawerForm' } },
-                        { messageId: 'preferWrapperHook', data: { raw: 'useTable', source: '@refinedev/antd', replacement: 'useCustomTable' } },
+                        {
+                            messageId: 'preferWrapperHook',
+                            data: { raw: 'useDrawerForm', source: '@refinedev/antd', replacement: 'useCustomDrawerForm' },
+                        },
+                        {
+                            messageId: 'preferWrapperHook',
+                            data: { raw: 'useTable', source: '@refinedev/antd', replacement: 'useCustomTable' },
+                        },
                     ],
                 },
                 {
                     code: "import { useList, useCustomMutation } from '@refinedev/core';",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     errors: [
-                        { messageId: 'preferWrapperHook', data: { raw: 'useList', source: '@refinedev/core', replacement: 'useCustomList' } },
-                        { messageId: 'preferWrapperHook', data: { raw: 'useCustomMutation', source: '@refinedev/core', replacement: 'useCustomMutationData or useCustomDelete' } },
+                        {
+                            messageId: 'preferWrapperHook',
+                            data: { raw: 'useList', source: '@refinedev/core', replacement: 'useCustomList' },
+                        },
+                        {
+                            messageId: 'preferWrapperHook',
+                            data: {
+                                raw: 'useCustomMutation',
+                                source: '@refinedev/core',
+                                replacement: 'useCustomMutationData or useCustomDelete',
+                            },
+                        },
                     ],
                 },
                 {
-                    code: "const drawerForm = { close: onClose } as unknown as UseCustomDrawerFormResponse<IItem, IForm>;",
+                    code: 'const drawerForm = { close: onClose } as unknown as UseCustomDrawerFormResponse<IItem, IForm>;',
                     filename: 'src/app/(root)/asset-declaration/components/AssetCardDrawer.tsx',
                     errors: [{ messageId: 'noFakeFormResponse', data: { target: 'UseCustomDrawerFormResponse' } }],
                 },
