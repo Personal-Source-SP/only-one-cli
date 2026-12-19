@@ -1,6 +1,6 @@
 # Only-One ESLint Suite (`assets/devenv/linter`)
 
-Bộ ESLint tập trung gồm **8 presets** và **38 custom rules** (mặc định `'error'`), đi kèm **8 combos** (4 main + 4 addon) để thiết lập nhanh và đồng nhất cho TypeScript, ReactJS, Next.js App Router, NestJS, Test và Design System.
+Bộ ESLint tập trung gồm **8 presets** và **40 custom rules** (mặc định `'error'`), đi kèm **8 combos** (4 main + 4 addon) để thiết lập nhanh và đồng nhất cho TypeScript, ReactJS, Next.js App Router, NestJS, Test và Design System.
 
 - Chi tiết từng preset: [presets/README.md](presets/README.md)
 - Chi tiết từng custom rule: [rules/README.md](rules/README.md)
@@ -12,7 +12,7 @@ Bộ ESLint tập trung gồm **8 presets** và **38 custom rules** (mặc đị
 
 ```text
 assets/devenv/linter/
-├── manifest.json                  # SSOT: 8 presets + 38 custom rules (version, files, parser, severity)
+├── manifest.json                  # SSOT: 8 presets + 40 custom rules (version, files, parser, severity)
 ├── combos.json                    # SSOT: 4 main combos + 4 addons & quy tắc nhận diện tự động
 ├── index.js                       # Plugin entrypoint xuất toàn bộ custom rules
 ├── eslint.config.mjs              # Mẫu cấu hình import-only cho project đích
@@ -27,7 +27,7 @@ assets/devenv/linter/
 │   ├── nestjs.js
 │   ├── jest.js
 │   └── design-system.js
-└── rules/                         # 38 custom rules chia theo 10 nhóm
+└── rules/                         # 40 custom rules chia theo 9 nhóm
     ├── README.md
     ├── architecture/              # 3 rules (architectural-boundaries, nestjs-structure, nextjs-structure)
     ├── typescript/                # 4 rules
@@ -63,15 +63,15 @@ Khi chạy `/only-one-eslint-setup` trên project đích:
 
 ---
 
-## 3. Tổng hợp 38 Custom Rules (`manifest.json`)
+## 3. Tổng hợp 40 Custom Rules (`manifest.json`)
 
 | Nhóm | Số lượng | Rules |
 | :--- | :---: | :--- |
 | `architecture` | 3 | `architectural-boundaries`, `nestjs-structure`, `nextjs-structure` |
 | `typescript` | 4 | `member-ordering`, `no-inline-object-type`, `no-type-alias`, `no-type-assertion` |
-| `clean-code` | 4 | `async-safety`, `no-await-in-condition`, `no-plain-comments`, `statement-spacing` |
+| `clean-code` | 5 | `async-safety`, `no-await-in-condition`, `no-plain-comments`, `prefer-includes`, `statement-spacing` |
 | `reactjs` | 6 | `declaration-order`, `icon-button-a11y`, `jsx-spacing`, `no-manual-memo` *(opt-in)*, `no-raw-fetch-in-ui`, `type-conventions` |
-| `nextjs` | 5 | `app-router-conventions`, `barrel-imports`, `client-boundary`, `no-default-export-in-components`, `types-per-entity` |
+| `nextjs` | 6 | `app-router-conventions`, `barrel-imports`, `client-boundary`, `no-default-export-in-components`, `prefer-api-hooks`, `types-per-entity` |
 | `nestjs` | 9 | `blueprint-base-classes`, `class-member-ordering`, `controller-conventions`, `dto-layout`, `enum-conventions`, `layer-boundaries`, `no-hardcoded-exception-string`, `no-types-in-service`, `profile-conventions` |
 | `tests` | 3 | `no-trivial-assertions`, `tests-folder-layout`, `user-story-structure` |
 | `design-system` | 3 | `no-raw-html-elements`, `no-raw-ui-primitives`, `strict-design-tokens` |

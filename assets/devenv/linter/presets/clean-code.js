@@ -6,9 +6,9 @@ const LODASH_UTIL_MESSAGE =
 export const cleanCodePresetMeta = {
     id: 'presets/clean-code',
     group: 'clean-code',
-    version: '1.0.0',
+    version: '1.2.0',
     requiredPlugins: ['@eslint/js', 'eslint-plugin-sonarjs', 'eslint-config-prettier'],
-    description: 'Clean Code, SOLID built-in limits, sonarjs smells, and lodash guard (100% error)',
+    description: 'Clean Code, SOLID built-in limits, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
 };
 
 export const cleanCodeRules = {
@@ -29,6 +29,18 @@ export const cleanCodeRules = {
         {
             selector: `VariableDeclarator[id.name=/${LODASH_UTIL_PATTERN}/] > FunctionExpression`,
             message: LODASH_UTIL_MESSAGE,
+        },
+        {
+            selector: 'ConditionalExpression > AwaitExpression',
+            message: "Không dùng 'await' bên trong ternary (? :). Hãy tách thành if/else.",
+        },
+        {
+            selector: 'ReturnStatement > ObjectExpression > Property > ArrowFunctionExpression',
+            message: 'Không khai báo arrow function inline trong object return. Hãy tách thành hàm có tên trước khi return.',
+        },
+        {
+            selector: 'ReturnStatement > ObjectExpression > Property > FunctionExpression',
+            message: 'Không khai báo function inline trong object return. Hãy tách thành hàm có tên trước khi return.',
         },
     ],
 };

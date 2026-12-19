@@ -4,6 +4,7 @@ import { nextjsStructureRule } from './rules/architecture/nextjs-structure.js';
 import { asyncSafetyRule } from './rules/clean-code/async-safety.js';
 import { noAwaitInConditionRule } from './rules/clean-code/no-await-in-condition.js';
 import { noPlainCommentsRule } from './rules/clean-code/no-plain-comments.js';
+import { preferIncludesRule } from './rules/clean-code/prefer-includes.js';
 import { statementSpacingRule } from './rules/clean-code/statement-spacing.js';
 import { memberOrderingRule } from './rules/typescript/member-ordering.js';
 import { noInlineObjectTypeRule } from './rules/typescript/no-inline-object-type.js';
@@ -27,6 +28,7 @@ import { jsxSpacingRule } from './rules/reactjs/jsx-spacing.js';
 import { noManualMemoRule } from './rules/reactjs/no-manual-memo.js';
 import { noRawFetchInUiRule } from './rules/reactjs/no-raw-fetch-in-ui.js';
 import { noDefaultExportInComponentsRule } from './rules/nextjs/no-default-export-in-components.js';
+import { preferApiHooksRule } from './rules/nextjs/prefer-api-hooks.js';
 import { typeConventionsRule } from './rules/reactjs/type-conventions.js';
 import { typesPerEntityRule } from './rules/nextjs/types-per-entity.js';
 import { noTrivialAssertionsRule } from './rules/tests/no-trivial-assertions.js';
@@ -48,6 +50,7 @@ export const customRulesPlugin = {
         'no-await-in-condition': noAwaitInConditionRule,
         'no-inline-object-type': noInlineObjectTypeRule,
         'no-plain-comments': noPlainCommentsRule,
+        'prefer-includes': preferIncludesRule,
         'no-type-alias': noTypeAliasRule,
         'no-type-assertion': noTypeAssertionRule,
         'statement-spacing': statementSpacingRule,
@@ -69,6 +72,7 @@ export const customRulesPlugin = {
         'no-manual-memo': noManualMemoRule,
         'no-raw-fetch-in-ui': noRawFetchInUiRule,
         'no-default-export-in-components': noDefaultExportInComponentsRule,
+        'prefer-api-hooks': preferApiHooksRule,
         'type-conventions': typeConventionsRule,
         'types-per-entity': typesPerEntityRule,
         'no-trivial-assertions': noTrivialAssertionsRule,

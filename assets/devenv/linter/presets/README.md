@@ -135,7 +135,7 @@ export function labelStatus(status: Status): string {
 | `max-depth` | Giới hạn lồng control flow tối đa `3` tầng. |
 | `max-params` | Giới hạn tối đa `3` tham số mỗi hàm. |
 | `class-methods-use-this` | Method trong class phải dùng `this` (hoặc chuyển sang static/helper). |
-| `no-restricted-syntax` *(lodash guard)* | Cấm tự viết lại helper có sẵn trong `lodash` (`debounce`, `cloneDeep`, `pick`...). |
+| `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)* | Cấm tự viết lại helper `lodash`, cấm `await` trong ternary (`? :`), và cấm khai báo hàm inline trong object `return { ... }`. |
 | `sonarjs/no-identical-functions` | Cấm 2 hàm trùng logic giống hệt nhau. |
 | `sonarjs/no-collapsible-if` | Gộp `if` lồng nhau đơn giản thành 1 điều kiện. |
 | `sonarjs/no-duplicated-branches` | Cấm nhánh `if/else` có nội dung trùng hệt nhau. |
@@ -214,15 +214,30 @@ class Formatter {
 const formatValue = (value: string) => value.trim();
 ```
 
-### `no-restricted-syntax` *(lodash guard)*
-Cấm tự viết lại helper có sẵn trong `lodash` (`debounce`, `cloneDeep`, `pick`...).
+### `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)*
+Cấm tự viết lại helper có sẵn trong `lodash`, cấm `await` trực tiếp trong ternary (`? :`), và cấm khai báo arrow/function inline trong object `return { ... }`.
 ```ts
 // ❌
 const clone = (obj: object) => JSON.parse(JSON.stringify(obj));
+const res = isEdit ? await updateItem() : await createItem();
+return { retryCheck: () => (jobId ? trackJob(jobId) : Promise.resolve()) };
 
 // ✅
 import { cloneDeep } from 'lodash';
 const clone = cloneDeep(obj);
+
+let res: IItem;
+if (isEdit) {
+    res = await updateItem();
+} else {
+    res = await createItem();
+}
+
+const retryCheck = async () => {
+    if (!jobId) return;
+    await trackJob(jobId);
+};
+return { retryCheck };
 ```
 
 ### `sonarjs/no-identical-functions`

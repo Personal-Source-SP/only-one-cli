@@ -103,7 +103,8 @@ export const statementSpacingRule = {
                     const gap = text.slice(statement.range[1], next.range[0]);
                     const newlineCount = (gap.match(/\n/g) ?? []).length;
                     const hasBlankLine = gap.trim() === '' && newlineCount >= 2;
-                    const immediateDeclUse = statement.type === 'VariableDeclaration' && isTargetFollowUp(next) && isUsedBy(statement, next);
+                    const targetRangeNode = next.type === 'IfStatement' ? next.test : next;
+                    const immediateDeclUse = statement.type === 'VariableDeclaration' && isTargetFollowUp(next) && isUsedBy(statement, targetRangeNode);
                     const logBeforeThrow = isLoggerCallStatement(statement) && next.type === 'ThrowStatement';
 
                     const collapseFix = (fixer) =>

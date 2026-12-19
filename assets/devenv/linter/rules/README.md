@@ -1,6 +1,6 @@
 # Only-One Custom AST Rules Reference
 
-Bộ **38 custom standalone ESM rules** (mặc định `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
+Bộ **40 custom standalone ESM rules** (mặc định `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
 Nguồn sự thật máy đọc: [../manifest.json](../manifest.json).
 
 ---
@@ -203,7 +203,7 @@ const ROLES = ['admin', 'user'] as const;
 
 ---
 
-## 3. `clean-code/` (4 rules)
+## 3. `clean-code/` (5 rules)
 
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
@@ -211,6 +211,7 @@ const ROLES = ['admin', 'user'] as const;
 | `only-one/no-await-in-condition` | Cấm đặt `await` trực tiếp trong `if`/`while`/`for`/ternary (autofix). |
 | `only-one/no-plain-comments` | Cấm comment `//` thường; chỉ cho JSDoc, `TODO`, và directive. |
 | `only-one/statement-spacing` | Cách dòng trước control/`return`; giữ liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`. |
+| `only-one/prefer-includes` | Gộp so sánh `===` (`||`) hoặc `!==` (`&&`) lặp lại trên cùng một biến sang `[...].includes(x)` (autofix, hỗ trợ `minCount`, mặc định `2`). |
 
 ### `only-one/async-safety`
 ```ts
@@ -256,6 +257,21 @@ throw new DuplicateEmailError();
 // ✅
 this.logger.warn('Duplicate email');
 throw new DuplicateEmailError();
+```
+
+### `only-one/prefer-includes`
+Autofix `===` (`||`) / `!==` (`&&`) lặp lại trên cùng một biến (kể cả kiểu union trong TypeScript) thành `[...].includes(x)` / `![...].includes(x)`.
+- Bỏ qua biểu thức khác biến, `null`/`undefined`, optional chaining (`?.`), hoặc lời gọi hàm (tránh side effect).
+- **Option**: `{ minCount?: number }` (mặc định `2`).
+
+```ts
+// ❌
+if (status === 'idle' || status === 'completed') return null;
+if (status !== 'idle' && status !== 'completed') return null;
+
+// ✅ (autofix)
+if (['idle', 'completed'].includes(status)) return null;
+if (!['idle', 'completed'].includes(status)) return null;
 ```
 
 ---
@@ -357,7 +373,7 @@ export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</d
 
 ---
 
-## 5. `nextjs/` (5 rules)
+## 5. `nextjs/` (6 rules)
 
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
@@ -366,6 +382,7 @@ export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</d
 | `only-one/no-default-export-in-components` | Cấm `export default` trong `src/components/`; bắt buộc named export. |
 | `only-one/barrel-imports` | Ép import shared qua alias barrel (`@components`, `@hooks`, `@utils`...); `@utils/server` chỉ dùng ở server. |
 | `only-one/types-per-entity` | File `<entity>.type.ts` trong `src/app/**/types/` chỉ export type của đúng entity đó. |
+| `only-one/prefer-api-hooks` | Ép dùng wrapper `@hooks/api` thay vì import trực tiếp Refine hook, cấm fake/cast object `as unknown as UseCustomDrawerFormResponse` / `UseCustomModalFormResponse`, cấm dùng `useCustomMutationData` với `method: 'delete'`. |
 
 ### `only-one/app-router-conventions`
 ```text
@@ -415,6 +432,23 @@ export interface IOrder {}
 
 // ✅ user.type.ts
 export interface IUser {}
+```
+
+### `only-one/prefer-api-hooks`
+- Chặn import trực tiếp `useDrawerForm`/`useModalForm`/`useTable` (`@refinedev/antd`) và `useList`/`useCustom`/`useCustomMutation` (`@refinedev/core`) bên ngoài `/hooks/api/`.
+- Chặn fake object rồi cast `as unknown as UseCustomDrawerFormResponse` / `UseCustomModalFormResponse`.
+- Chặn gọi `handleCustomMutationData({ method: 'delete', ... })` — bắt buộc dùng `useCustomDelete`.
+
+```ts
+// ❌
+import { useDrawerForm } from '@refinedev/antd';
+const drawerForm = { close: onClose } as unknown as UseCustomDrawerFormResponse<IItem, IForm>;
+mutate.handleCustomMutationData({ url: '/items/1', method: 'delete' });
+
+// ✅
+import { useCustomDelete, useCustomDrawerForm } from '@hooks';
+const drawerForm = useCustomDrawerForm<IItem, IForm>({ resource: API_ENDPOINT.ITEMS });
+const deleteItem = useCustomDelete({ resource: API_ENDPOINT.ITEMS });
 ```
 
 ---
