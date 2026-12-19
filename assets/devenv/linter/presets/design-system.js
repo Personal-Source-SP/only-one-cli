@@ -1,7 +1,7 @@
 export const designSystemPresetMeta = {
     id: 'presets/design-system',
     group: 'design-system',
-    version: '1.0.0',
+    version: '1.1.0',
     requiredPlugins: ['eslint-plugin-tailwindcss'],
     description: 'TailwindCSS class hygiene and Antd deep-import guards (100% error)',
 };
@@ -27,10 +27,18 @@ export const antdRules = {
     ],
 };
 
+export const designSystemScopedConfigs = [
+    {
+        files: ['**/*.{tsx,jsx}'],
+        rules: antdRules,
+    },
+];
+
 export const designSystemPreset = {
     meta: designSystemPresetMeta,
-    groups: { tailwind: tailwindRules, antd: antdRules },
-    rules: { ...tailwindRules, ...antdRules },
+    groups: { tailwind: tailwindRules },
+    rules: { ...tailwindRules },
+    scopedConfigs: designSystemScopedConfigs,
 };
 
 export default designSystemPreset;

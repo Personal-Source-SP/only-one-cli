@@ -3,7 +3,7 @@ import { reactjsPreset } from './reactjs.js';
 export const nextjsPresetMeta = {
     id: 'presets/nextjs',
     group: 'nextjs',
-    version: '1.1.0',
+    version: '1.2.0',
     extends: ['reactjs'],
     requiredPlugins: [
         'eslint-config-next',
@@ -39,22 +39,9 @@ export const nextjsImportsRules = {
             ],
         },
     ],
-    'simple-import-sort/exports': 'error',
 };
 
 export const nextjsScopedConfigs = [
-    {
-        files: ['src/components/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-syntax': [
-                'error',
-                {
-                    selector: 'ExportDefaultDeclaration',
-                    message: 'Use named exports in src/components (export const X). App routes may use default exports.',
-                },
-            ],
-        },
-    },
     {
         files: ['src/app/**/*.{ts,tsx}'],
         rules: {

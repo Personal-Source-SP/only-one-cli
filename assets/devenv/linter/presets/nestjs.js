@@ -1,7 +1,7 @@
 export const nestjsPresetMeta = {
     id: 'presets/nestjs',
     group: 'nestjs',
-    version: '1.1.0',
+    version: '1.2.0',
     requiredPlugins: ['@typescript-eslint/eslint-plugin', '@typescript-eslint/parser'],
     description: 'Type-checked async/promise safety and NestJS logger guard (100% error)',
 };
@@ -30,10 +30,18 @@ export const nestjsCompatRules = {
     ],
 };
 
+export const nestjsScopedConfigs = [
+    {
+        files: ['**/*.{service,controller,module,strategy,processor,gateway,resolver,helper}.ts'],
+        rules: nestjsCompatRules,
+    },
+];
+
 export const nestjsPreset = {
     meta: nestjsPresetMeta,
-    groups: { asyncSafety: asyncSafetyRules, nestjsCompat: nestjsCompatRules },
-    rules: { ...asyncSafetyRules, ...nestjsCompatRules },
+    groups: { asyncSafety: asyncSafetyRules },
+    rules: { ...asyncSafetyRules },
+    scopedConfigs: nestjsScopedConfigs,
 };
 
 export default nestjsPreset;

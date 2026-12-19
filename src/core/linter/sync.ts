@@ -382,23 +382,14 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     };
 }
 
-function generateStandaloneConfig(
-    pluginName: string,
-    rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>,
-    selectedStacks: LinterGroup[],
-): string {
-    const hasNestJs = selectedStacks.includes('nestjs');
+function generateStandaloneConfig(pluginName: string, rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>): string {
     const imports = rules.map((r) => `import ${r.manifest.exportName} from './${RULES_DIR_NAME}/${r.manifest.file}';`).join('\n');
     const pluginEntries = rules.map((r) => `            '${r.manifest.ruleName}': ${r.manifest.exportName},`).join('\n');
     const ruleConfigs = rules
-        .map((r) => {
-            const ruleValue =
-                hasNestJs && r.manifest.ruleName === 'async-safety'
-                    ? `['${r.severity}', { noDirectReturnAwait: false }]`
-                    : `'${r.severity}'`;
-
-            return `    {\n        files: ${JSON.stringify(r.manifest.files)},\n        rules: { '${pluginName}/${r.manifest.ruleName}': ${ruleValue} },\n    },`;
-        })
+        .map(
+            (r) =>
+                `    {\n        files: ${JSON.stringify(r.manifest.files)},\n        rules: { '${pluginName}/${r.manifest.ruleName}': '${r.severity}' },\n    },`,
+        )
         .join('\n');
 
     return `${imports}\n\nexport const onlyOnePlugin = {\n    rules: {\n${pluginEntries}\n    },\n};\n\nexport default [\n    {\n        plugins: { '${pluginName}': onlyOnePlugin },\n    },\n${ruleConfigs}\n];\n`;
@@ -449,7 +440,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     }
 
     const configPath = path.join(destRoot, 'only-one.config.mjs');
-    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeRules, proposal.selectedStacks), 'utf-8');
+    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
     const customDir = path.join(destRoot, CUSTOM_DIR_NAME);

@@ -68,7 +68,7 @@ describe('Linter Sync Engine', () => {
 
         const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one.config.mjs'), 'utf-8');
         expect(configContent).toContain("'only-one/no-db-in-controller': 'error'");
-        expect(configContent).toContain("'only-one/async-safety': ['error', { noDirectReturnAwait: false }]");
+        expect(configContent).toContain("'only-one/async-safety': 'error'");
         expect(result.proposal.missingPresetPlugins.some((p) => p.preset === 'nestjs')).toBe(true);
 
         const lockfile = await readInstalledLockfile(dir);

@@ -56,6 +56,17 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         expect(manifest.presets.map((p) => p.group).sort()).toEqual(expected);
     });
 
+    it('prevents silent Flat Config overwrites for restricted rules and exports sort', () => {
+        expect(presets.nextjs.rules).not.toHaveProperty('simple-import-sort/exports');
+        expect(presets.nextjs.rules).not.toHaveProperty('no-restricted-syntax');
+        expect(presets.nextjs.scopedConfigs.some((c) => 'no-restricted-syntax' in c.rules)).toBe(false);
+
+        expect(presets.nestjs.rules).not.toHaveProperty('no-restricted-imports');
+        expect(presets['design-system'].rules).not.toHaveProperty('no-restricted-imports');
+        expect(presets.nestjs.scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
+        expect(presets['design-system'].scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
+    });
+
     it('validates unified global/statement-spacing without oscillation', () => {
         tsRuleTester.run('statement-spacing', statementSpacingRule, {
             valid: [

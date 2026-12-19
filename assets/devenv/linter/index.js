@@ -1,7 +1,6 @@
 import { architecturalBoundariesRule } from './rules/architecture/architectural-boundaries.js';
 import { directoryConventionsRule } from './rules/architecture/directory-conventions.js';
 import { asyncSafetyRule } from './rules/clean-code/async-safety.js';
-import { maxParamsInterfaceRule } from './rules/clean-code/max-params-interface.js';
 import { noAwaitInConditionRule } from './rules/clean-code/no-await-in-condition.js';
 import { noPlainCommentsRule } from './rules/clean-code/no-plain-comments.js';
 import { objectKeyOrderRule } from './rules/clean-code/object-key-order.js';
@@ -27,6 +26,7 @@ import { declarationOrderRule } from './rules/reactjs/declaration-order.js';
 import { jsxSpacingRule } from './rules/reactjs/jsx-spacing.js';
 import { noManualMemoRule } from './rules/reactjs/no-manual-memo.js';
 import { noRawFetchInUiRule } from './rules/reactjs/no-raw-fetch-in-ui.js';
+import { noDefaultExportInComponentsRule } from './rules/nextjs/no-default-export-in-components.js';
 import { noServerImportInClientRule } from './rules/nextjs/no-server-import-in-client.js';
 import { noWrapperPageRule } from './rules/nextjs/no-wrapper-page.js';
 import { pageFileIsolationRule } from './rules/nextjs/page-file-isolation.js';
@@ -46,7 +46,6 @@ export const customRulesPlugin = {
         'async-safety': asyncSafetyRule,
         'directory-conventions': directoryConventionsRule,
         'interface-member-ordering': interfaceMemberOrderingRule,
-        'max-params-interface': maxParamsInterfaceRule,
         'no-await-in-condition': noAwaitInConditionRule,
         'no-inline-object-type': noInlineObjectTypeRule,
         'no-plain-comments': noPlainCommentsRule,
@@ -71,6 +70,7 @@ export const customRulesPlugin = {
         'jsx-spacing': jsxSpacingRule,
         'no-manual-memo': noManualMemoRule,
         'no-raw-fetch-in-ui': noRawFetchInUiRule,
+        'no-default-export-in-components': noDefaultExportInComponentsRule,
         'no-server-import-in-client': noServerImportInClientRule,
         'no-wrapper-page': noWrapperPageRule,
         'page-file-isolation': pageFileIsolationRule,

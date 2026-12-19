@@ -85,40 +85,27 @@ const card = raw as ICardConfig;
 const ROLES = ['admin', 'user'] as const;
 ```
 
-## 3. `clean-code/` (6 rules)
+## 3. `clean-code/` (5 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
-| `only-one/async-safety` | Hàm `*Async` phải được `await`; cấm `return await` ngoài `try/catch`. |
-| `only-one/max-params-interface` | Hàm vượt quá 3 tham số phải gom vào interface/DTO. |
+| `only-one/async-safety` | Bắt buộc `await` các lời gọi `*Async(...)` (`return await` giao cho `@typescript-eslint/return-await`). |
 | `only-one/no-await-in-condition` | Cấm đặt `await` trực tiếp trong `if`/`while`/`for`/ternary. |
 | `only-one/no-plain-comments` | Cấm comment `//` thường; chỉ cho JSDoc, `TODO`, và directive. |
 | `only-one/object-key-order` | Xếp key object (`>= 3` keys): shorthand → thường → nested/function. |
 | `only-one/statement-spacing` | Cách dòng trước control/`return`; liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`. |
 
 ### `only-one/async-safety`
-Hàm `*Async` phải được `await`; cấm `return await` ngoài `try/catch`.
+Bắt buộc `await` các lời gọi `*Async(...)` (`return await` giao cho `@typescript-eslint/return-await`).
 ```ts
 // ❌
 async function loadAsync() {
     saveAuditAsync();
-    return await fetchUser();
 }
 
 // ✅
 async function loadAsync() {
     await saveAuditAsync();
-    return fetchUser();
 }
-```
-
-### `only-one/max-params-interface`
-Hàm vượt quá 3 tham số phải gom vào interface/DTO.
-```ts
-// ❌
-export function createUser(name: string, email: string, role: string, org: string) {}
-
-// ✅
-export function createUser(input: ICreateUserInput) {}
 ```
 
 ### `only-one/no-await-in-condition`
@@ -253,10 +240,11 @@ type IUserPanelProps = { userId: string };
 export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</div>; }
 ```
 
-## 5. `nextjs/` (7 rules)
+## 5. `nextjs/` (8 rules)
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `only-one/page-file-isolation` | `page.tsx` chỉ `export default`, cấm named export thừa. |
+| `only-one/no-default-export-in-components` | Cấm `export default` trong `src/components/`; bắt buộc named export. |
 | `only-one/no-server-import-in-client` | Cấm `'use client'` import module server (`node:fs`, `next/headers`). |
 | `only-one/app-colocation` | Route `src/app/` chỉ chứa file Next; subfolder có `index.ts`; cấm deep import. |
 | `only-one/app-parts` | Cấm thư mục `columns/`; `index.ts` chỉ re-export; `constants/` cấm hàm. |
@@ -273,6 +261,16 @@ export default function UsersPage() { return <div />; }
 
 // ✅
 export default function UsersPage() { return <div />; }
+```
+
+### `only-one/no-default-export-in-components`
+Cấm `export default` trong `src/components/`; bắt buộc named export.
+```tsx
+// ❌ src/components/Button.tsx
+export default function Button() { return null; }
+
+// ✅ src/components/Button.tsx
+export const Button = () => null;
 ```
 
 ### `only-one/no-server-import-in-client`

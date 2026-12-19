@@ -21,19 +21,14 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Global New & Upgraded ESLint Rules', () => {
-    it('allows return await inside try/catch in global/async-safety', () => {
+    it('delegates return await to @typescript-eslint/return-await in clean-code/async-safety', () => {
         tsRuleTester.run('async-safety', asyncSafetyRule, {
             valid: [
                 { code: 'async function f() { try { return await load(); } catch (e) { throw e; } }' },
+                { code: 'async function f() { return await load(); }' },
                 { code: 'async function f() { const x = await loadAsync(); return x; }' },
             ],
-            invalid: [
-                { code: 'async function f() { return await load(); }', errors: [{ messageId: 'directReturnAwait' }] },
-                {
-                    code: 'async function f() { try { const g = async () => { return await load(); }; } catch {} }',
-                    errors: [{ messageId: 'directReturnAwait' }],
-                },
-            ],
+            invalid: [{ code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] }],
         });
     });
 

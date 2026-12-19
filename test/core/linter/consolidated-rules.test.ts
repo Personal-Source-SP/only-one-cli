@@ -10,7 +10,6 @@ import { customRulesPlugin, presets } from '../../../assets/devenv/linter/index.
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
 import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/architecture/architectural-boundaries.js';
 import { directoryConventionsRule } from '../../../assets/devenv/linter/rules/architecture/directory-conventions.js';
-import { maxParamsInterfaceRule } from '../../../assets/devenv/linter/rules/clean-code/max-params-interface.js';
 import { classMemberOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/class-member-ordering.js';
 import { controllerResponseRule } from '../../../assets/devenv/linter/rules/nestjs/controller-response.js';
 import { controllerStructureRule } from '../../../assets/devenv/linter/rules/nestjs/controller-structure.js';
@@ -46,6 +45,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [
+            'clean-code/max-params-interface',
             'global/no-direct-return-await',
             'global/no-blank-line-after-declaration',
             'global/constants-structure',
@@ -68,6 +68,9 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         for (const removed of removedIds) {
             expect(ids.has(removed)).toBe(false);
         }
+
+        const manualMemo = manifest.rules.find((r) => r.id === 'reactjs/no-manual-memo') as { optIn?: boolean } | undefined;
+        expect(manualMemo?.optIn).toBe(true);
 
         for (const rule of manifest.rules) {
             expect(rule.defaultSeverity).toBe('error');
@@ -123,23 +126,6 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                     code: 'interface User { bio?: string; id: string; }',
                     output: 'interface User { id: string; bio?: string; }',
                     errors: [{ messageId: 'invalidMemberOrder' }],
-                },
-            ],
-        });
-    });
-
-    it('validates global/max-params-interface', () => {
-        tsRuleTester.run('max-params-interface', maxParamsInterfaceRule, {
-            valid: [
-                { code: 'function create(a: string, b: number, c: boolean) {}', filename: 'src/user.ts' },
-                { code: 'function many(a: number, b: number, c: number, d: number) {}', filename: 'src/user.spec.ts' },
-                { code: 'class Svc { constructor(a: number, b: number, c: number, d: number) {} }', filename: 'src/user.service.ts' },
-            ],
-            invalid: [
-                {
-                    code: 'function create(a: number, b: number, c: number, d: number) {}',
-                    filename: 'src/user.ts',
-                    errors: [{ messageId: 'tooManyParams' }],
                 },
             ],
         });

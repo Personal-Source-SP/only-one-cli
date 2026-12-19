@@ -40,7 +40,7 @@ export default tseslint.config(
             'simple-import-sort/imports': importsRules['simple-import-sort/imports'],
             'simple-import-sort/exports': importsRules['simple-import-sort/exports'],
             'max-lines': ['warn', cleanCodeScopedConfigs[0].rules['max-lines'][1]],
-            'only-one/async-safety': ['error', { noDirectReturnAwait: false }],
+            'only-one/async-safety': 'error',
             'only-one/interface-member-ordering': 'warn',
             'only-one/architectural-boundaries': [
                 'error',

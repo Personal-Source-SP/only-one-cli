@@ -34,16 +34,13 @@ describe('Grouped ESLint v9 Custom Rules', () => {
         });
     });
 
-    it('validates merged global/async-safety', () => {
+    it('validates clean-code/async-safety (*Async must be awaited)', () => {
         tsRuleTester.run('async-safety', asyncSafetyRule, {
             valid: [
                 { code: 'async function f() { const res = await loadAsync(); return res; }' },
-                { code: 'async function f() { return await load(); }', options: [{ noDirectReturnAwait: false }] },
+                { code: 'async function f() { return await load(); }' },
             ],
-            invalid: [
-                { code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] },
-                { code: 'async function f() { return await load(); }', errors: [{ messageId: 'directReturnAwait' }] },
-            ],
+            invalid: [{ code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] }],
         });
     });
 
