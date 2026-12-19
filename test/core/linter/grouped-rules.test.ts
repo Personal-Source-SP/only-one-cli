@@ -112,20 +112,20 @@ describe('Grouped ESLint v9 Custom Rules', () => {
     it('validates nextjs rules', () => {
         tsRuleTester.run('type-conventions', typeConventionsRule, {
             valid: [
-                { code: 'type ICardProps = { title: string };', filename: 'Card.tsx' },
+                { code: 'interface ICardProps { title: string; }', filename: 'Card.tsx' },
                 { code: 'export type User = { profile: UserProfile };', filename: 'src/types/user.ts' },
-                { code: 'type IButtonProps = { label: string };', filename: 'Button.tsx' },
+                { code: 'interface IButtonProps { label: string; }', filename: 'Button.tsx' },
                 {
-                    code: 'interface ICardProps { title: string; }',
+                    code: 'type ICardProps = { title: string };',
                     filename: 'Card.tsx',
-                    options: [{ propsMustBeTypeAlias: false }],
+                    options: [{ propsMustBeInterface: false }],
                 },
             ],
             invalid: [
                 {
-                    code: 'interface ICardProps { title: string; }',
+                    code: 'type ICardProps = { title: string };',
                     filename: 'Card.tsx',
-                    errors: [{ messageId: 'useTypeAlias' }],
+                    errors: [{ messageId: 'useInterface' }],
                 },
                 {
                     code: 'interface OrderRecord { id: string; }',

@@ -16,7 +16,7 @@ export const typeConventionsRule = {
             {
                 type: 'object',
                 properties: {
-                    propsMustBeTypeAlias: { type: 'boolean' },
+                    propsMustBeInterface: { type: 'boolean' },
                     checkPropsConvention: { type: 'boolean' },
                     noDomainTypesInTsx: { type: 'boolean' },
                 },
@@ -24,8 +24,8 @@ export const typeConventionsRule = {
             },
         ],
         messages: {
-            useTypeAlias: 'Declare "{{name}}" as a type alias (type {{name}} = ...) instead of an interface.',
-            typeName: 'Rename "{{name}}" to "I{{name}}": props type must start with I.',
+            useInterface: 'Declare "{{name}}" as an interface (interface {{name}} { ... }) instead of a type alias.',
+            typeName: 'Rename "{{name}}" to "I{{name}}": props interface must start with I.',
             destructure: 'Destructure props of {{component}} in its parameter list.',
             propsType: 'Type props of {{component}} as {{expected}}.',
             noDomainTypesInTsx: 'Move domain type "{{name}}" out of .tsx file into a dedicated types/ module.',
@@ -34,7 +34,7 @@ export const typeConventionsRule = {
     create(context) {
         const filename = (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
         const opts = context.options?.[0] ?? {};
-        const checkPropsAlias = opts.propsMustBeTypeAlias !== false;
+        const checkPropsInterface = opts.propsMustBeInterface !== false;
         const checkPropsConvention = opts.checkPropsConvention !== false;
         const isTsx = filename.endsWith('.tsx');
         const checkDomainInTsx = opts.noDomainTypesInTsx !== false && isTsx;
@@ -65,11 +65,11 @@ export const typeConventionsRule = {
         const isTopLevel = (node) => node.parent?.type === 'Program' || node.parent?.type?.startsWith('Export');
 
         return {
-            TSTypeAliasDeclaration: checkPropsName,
-            TSInterfaceDeclaration(node) {
+            TSInterfaceDeclaration: checkPropsName,
+            TSTypeAliasDeclaration(node) {
                 checkPropsName(node);
-                if (checkPropsAlias && isTsx && node.id && node.id.name.endsWith('Props')) {
-                    context.report({ node, messageId: 'useTypeAlias', data: { name: node.id.name } });
+                if (checkPropsInterface && isTsx && node.id && node.id.name.endsWith('Props')) {
+                    context.report({ node, messageId: 'useInterface', data: { name: node.id.name } });
                 }
             },
             VariableDeclaration(node) {

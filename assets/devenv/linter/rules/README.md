@@ -269,7 +269,7 @@ throw new DuplicateEmailError();
 | `only-one/jsx-spacing` | Chừa 1 dòng trống giữa 2 khối JSX nhiều dòng liền kề (autofix). |
 | `only-one/no-manual-memo` | *(opt-in)* Cấm `useMemo`/`useCallback` thủ công khi bật React Compiler. |
 | `only-one/no-raw-fetch-in-ui` | Cấm gọi `fetch`/`axios` trực tiếp trong UI `.tsx`. |
-| `only-one/type-conventions` | Ép `type I<Name>Props`, destructure props, cấm domain type trong `.tsx`. |
+| `only-one/type-conventions` | Ép `interface I<Name>Props`, destructure props, cấm dùng `type` cho `*Props` và cấm domain type trong `.tsx`. |
 
 ### `only-one/declaration-order`
 ```tsx
@@ -344,11 +344,14 @@ const { data } = useCustomList({ resource: API_ENDPOINT.USERS });
 ### `only-one/type-conventions`
 ```tsx
 // ❌
-interface UserPanelProps { userId: string }
+type UserPanelProps = { userId: string };
 export function UserPanel(props: UserPanelProps) { return <div>{props.userId}</div>; }
 
-// ✅
+// ❌ Dùng type alias thay vì interface cho *Props
 type IUserPanelProps = { userId: string };
+
+// ✅
+interface IUserPanelProps { userId: string; }
 export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</div>; }
 ```
 
@@ -604,16 +607,25 @@ describe('US-01: User authentication', () => {
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `only-one/no-raw-html-elements` | Chặn thẻ HTML thuần (`button`, `input`, `select`, `textarea`, `table`) khi có wrapper design system. |
-| `only-one/no-raw-ui-primitives` | Chặn import trực tiếp component thô đã cấu hình (vd `Form`, `Table` từ `antd`) để dùng wrapper dự án. |
+| `only-one/no-raw-ui-primitives` | Chặn import giá trị runtime (component) từ `antd` bên ngoài `custom-antd/`; **cho phép `import type`** và inline `type` specifier. |
 | `only-one/strict-design-tokens` | Cấm mã màu hex cứng; dùng CSS var hoặc design token. |
 
 ### `only-one/no-raw-ui-primitives`
-```tsx
-// ❌
-import { Form } from 'antd';
+- Mặc định (`blockAll: true`): chặn **mọi** import component (value) từ `antd` bên ngoài thư mục `custom-antd/`. Nếu component chưa có wrapper, agent phải tạo `Custom<Name>` trong `custom-antd/` trước.
+- **Cho phép** `import type { FormProps } from 'antd'` và `import { type TableProps } from 'antd'`.
+- Tự động bỏ qua các file nằm trong `/custom-antd/`.
+- **Options**: `{ source?: string, wrapperDir?: string, blockAll?: boolean, primitives?: Record<string, string>, allowDirs?: string[] }`.
 
-// ✅
-import { CustomForm } from '@components';
+```tsx
+// ❌ Import component thô từ antd ngoài custom-antd/
+import { Button, Form } from 'antd';
+
+// ✅ Import type từ antd vẫn hợp lệ
+import type { FormProps } from 'antd';
+import { type TableColumnsType } from 'antd';
+
+// ✅ Dùng wrapper từ custom-antd / @components
+import { CustomButton, CustomForm } from '@components';
 ```
 
 ### `only-one/strict-design-tokens`

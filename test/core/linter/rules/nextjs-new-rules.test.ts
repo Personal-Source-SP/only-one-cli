@@ -50,18 +50,23 @@ describe('Next.js New & Upgraded ESLint Rules', () => {
         tsxRuleTester.run('type-conventions', typeConventionsRule, {
             valid: [
                 {
-                    code: 'type ICardProps = { title: string };\nexport const Card = ({ title }: ICardProps) => <div>{title}</div>;',
+                    code: 'interface ICardProps { title: string; }\nexport const Card = ({ title }: ICardProps) => <div>{title}</div>;',
                     filename: 'src/components/Card.tsx',
                 },
             ],
             invalid: [
                 {
-                    code: 'type CardProps = { title: string };',
+                    code: 'interface CardProps { title: string; }',
                     filename: 'src/components/Card.tsx',
                     errors: [{ messageId: 'typeName' }],
                 },
                 {
-                    code: 'type ICardProps = { title: string };\nexport const Card = (props: ICardProps) => <div>{props.title}</div>;',
+                    code: 'type ICardProps = { title: string };\nexport const Card = ({ title }: ICardProps) => <div>{title}</div>;',
+                    filename: 'src/components/Card.tsx',
+                    errors: [{ messageId: 'useInterface' }],
+                },
+                {
+                    code: 'interface ICardProps { title: string; }\nexport const Card = (props: ICardProps) => <div>{props.title}</div>;',
                     filename: 'src/components/Card.tsx',
                     errors: [{ messageId: 'destructure' }],
                 },
