@@ -9,36 +9,38 @@ AutoMapper Profiles register centralized mapping configurations between Request 
 ## Code Example
 
 ```ts
+import { createMap, forMember, mapFrom, Mapper, MappingProfile } from '@automapper/core';
 import { AutomapperProfile, InjectMapper } from '@automapper/nestjs';
-import { createMap, forMember, mapFrom, mapWith, Mapper, MappingProfile } from '@automapper/core';
 import { Injectable } from '@nestjs/common';
+
+import { UtilsService } from '@/shared/services/utils.service';
+
+import { CreateFeatureRequestDto, UpdateFeatureRequestDto } from './dtos/requests';
+import { FeatureDto } from './dtos/responses';
+import { FeatureEntity } from './entities/feature.entity';
 
 @Injectable()
 export class FeatureProfile extends AutomapperProfile {
-  constructor(@InjectMapper() mapper: Mapper) {
-    super(mapper);
-  }
+    constructor(@InjectMapper() mapper: Mapper) {
+        super(mapper);
+    }
 
-  override get profile(): MappingProfile {
-    return (mapper) => {
-      createMap(
-        mapper,
-        FeatureEntity,
-        FeatureDto,
-        forMember(
-          (dest) => dest.owner,
-          mapWith(OwnerDto, OwnerEntity, (src) => src.owner ?? null),
-        ),
-        forMember(
-          (dest) => dest.items,
-          mapWith(ItemDto, ItemEntity, (src) => src.items ?? []),
-        ),
-      );
+    override get profile(): MappingProfile {
+        return (mapper) => {
+            createMap(mapper, FeatureEntity, FeatureDto);
 
-      createMap(mapper, CreateFeatureRequestDto, FeatureEntity);
-      createMap(mapper, UpdateFeatureRequestDto, FeatureEntity);
-    };
-  }
+            createMap(
+                mapper,
+                CreateFeatureRequestDto,
+                FeatureEntity,
+                forMember(
+                    (d) => d.code,
+                    mapFrom((s) => UtilsService.normalizeValue(s.code)),
+                ),
+            );
+            createMap(mapper, UpdateFeatureRequestDto, FeatureEntity);
+        };
+    }
 }
 ```
 

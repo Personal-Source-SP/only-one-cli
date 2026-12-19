@@ -13,7 +13,7 @@ Entities map domain persistence models to database tables, columns, indexes, and
 
 ```ts
 import { AutoMap } from '@automapper/classes';
-import { Column, Entity, ManyToOne, OneToMany, Unique } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, Unique } from 'typeorm';
 
 import { AbstractEntity } from '@/common/entities';
 
@@ -38,13 +38,14 @@ export class FeatureEntity extends AbstractEntity {
     @AutoMap(() => Date)
     lastSyncedAt?: Date | null;
 
-    @ManyToOne(() => CategoryEntity, { nullable: true, onDelete: 'SET NULL' })
-    category?: CategoryEntity;
-
+    @Column({ type: 'uuid', nullable: true })
+    @Index()
     @AutoMap()
-    get categoryId(): string | undefined {
-        return this.category?.id;
-    }
+    categoryId?: string | null;
+
+    @ManyToOne(() => CategoryEntity, { nullable: true, onDelete: 'SET NULL' })
+    @JoinColumn({ name: 'category_id' })
+    category?: CategoryEntity | null;
 
     @OneToMany(() => FeatureItemEntity, (item) => item.feature)
     items?: FeatureItemEntity[];
@@ -67,7 +68,7 @@ export class FeatureEntity extends AbstractEntity {
   - For enum columns (`type: 'varchar', length: 30`), annotate `@AutoMap(() => String)`.
   - For nullable `timestamptz` columns, type as `Date | null` and annotate `@AutoMap(() => Date)`.
   - By default, do **not** annotate relations with `@AutoMap()`.
-  - For `ManyToOne` relations: Provide a getter for the foreign key ID decorated with `@AutoMap()` (e.g., `@AutoMap() get categoryId(): string | undefined { return this.category?.id; }`).
+  - For `ManyToOne` relations: Declare an explicit foreign key column (`@Column({ type: 'uuid', nullable: true })`, `@Index()`, `@AutoMap()`) paired with `@JoinColumn({ name: '<fk>_id' })` on the relation instead of a getter.
   - For `OneToMany` collections: Annotate `@AutoMap(() => [ChildDto])` only when the API contract explicitly mandates serialized nested items.
 - ✅ **Relation Invariants**:
   - **`ManyToOne` (Owning Side)**: Current table stores the foreign key column. Specify appropriate `onDelete` (`CASCADE`, `SET NULL`, or `RESTRICT`).
@@ -77,6 +78,6 @@ export class FeatureEntity extends AbstractEntity {
     - Set `cascade: true` only when child entities share the parent lifecycle.
     - In Services / Mapping Profiles: Load relations explicitly via `relations` option or QueryBuilder `leftJoinAndSelect` to avoid undefined access or N+1 query loops.
   - **`ManyToMany`**: Use only when the junction table contains no business attributes. If the join table requires attributes (e.g., `createdAt`, `status`, `sortOrder`), model it as a dedicated join entity with two `ManyToOne` relations.
-  - **`OneToOne`**: Use only when the domain strictly enforces a single associated record. The owning side must declare `owner: true` to maintain a unique foreign key constraint.
+  - **`OneToOne`**: Use only when the domain strictly enforces a single associated record. The owning side must declare `@JoinColumn()` to maintain a unique foreign key constraint.
 - ❌ **No Responsibility Bleed**: Never expose entities as request/response DTOs, and never place controller/service HTTP logic inside entities.
 - ❌ **Do Not Omit Database Constraints**: Never bypass DB-level Unique/Index constraints under the assumption that service layer validation is sufficient.
