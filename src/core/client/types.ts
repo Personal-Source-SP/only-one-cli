@@ -4,21 +4,21 @@ export interface CreateProjectResponse {
 
 export interface BackendProject {
     id: string;
-    organization?: string;
-    project?: string;
     name?: string;
     status?: string;
+    project?: string;
     existed?: boolean;
+    organization?: string;
 }
 
 export interface CreateProjectInput {
-    defaultBranch?: string | null;
     name: string;
-    organization?: string;
-    project?: string;
     sourceType: 'git' | 'prebuilt' | 'zip';
-    sourceUri?: string | null;
     tags?: string[];
+    project?: string;
+    organization?: string;
+    sourceUri?: string | null;
+    defaultBranch?: string | null;
 }
 
 export type Fetcher = typeof fetch;
@@ -26,14 +26,14 @@ export type Fetcher = typeof fetch;
 export type SearchScope = 'cross-project' | 'per-project';
 
 export interface SearchResult {
+    score: number;
     content: string;
     endLine: number;
     filePath: string;
     language: string;
     projectId: string;
-    projectName: string;
-    score: number;
     startLine: number;
+    projectName: string;
 }
 
 export interface SearchStructuralProcess {
@@ -43,14 +43,14 @@ export interface SearchStructuralProcess {
 }
 
 export interface SearchStructural {
-    error?: { code: string; message: string };
     processes?: SearchStructuralProcess[];
+    error?: { code: string; message: string };
 }
 
 export interface SearchResponse {
+    total: number;
     results: SearchResult[];
     structural?: SearchStructural;
-    total: number;
 }
 
 export interface ImpactSummary {
@@ -60,31 +60,31 @@ export interface ImpactSummary {
 }
 
 export interface ImpactResponse {
-    error?: { code: string; message: string };
-    impactedCount?: number;
     risk?: string;
+    impactedCount?: number;
     summary?: ImpactSummary;
-    target?: { filePath?: string; name?: string };
+    error?: { code: string; message: string };
+    target?: { name?: string; filePath?: string };
 }
 
 export interface CallGraphResponse {
     edges?: unknown[];
-    error?: { code: string; message: string };
     nodes?: unknown[];
     root?: { name?: string };
+    error?: { code: string; message: string };
 }
 
 export interface SearchOptions {
-    includeStructural?: boolean;
+    topK?: number;
+    tags?: string[];
     projectId?: string;
     scope?: SearchScope;
-    tags?: string[];
-    topK?: number;
+    includeStructural?: boolean;
 }
 
 export interface ImpactOptions {
-    projectId?: string;
     depth?: number;
+    projectId?: string;
 }
 
 export interface CallGraphOptions {
@@ -104,8 +104,8 @@ export interface TriggerJobInput {
 export interface RemoteIndexInput {
     name: string;
     repoUrl: string;
-    branch?: string;
     pat?: string;
+    branch?: string;
     tags?: string[];
 }
 
@@ -120,46 +120,46 @@ export interface UploadPrebuiltIndexInput {
     bundlePath: string;
     tags?: string[];
     fileCount?: number;
-    organization?: string;
-    projectSlug?: string;
     projectId?: string;
+    projectSlug?: string;
+    organization?: string;
 }
 
 export interface UploadPrebuiltIndexResponse {
     id: string;
-    organization?: string;
-    project?: string;
-    existed?: boolean;
-    indexVersionId?: string;
     name?: string;
     status?: string;
+    project?: string;
+    existed?: boolean;
     projectId?: string;
+    organization?: string;
+    indexVersionId?: string;
 }
 
 export interface IndexVersionMetadata {
-    artifactChecksum?: string;
+    tags?: string[];
     commitSha?: string;
     createdAt?: string;
     createdBy?: string;
     fileCount?: number;
-    indexVersionId?: string;
     isLatest?: boolean;
     projectId?: string;
     projectName?: string;
-    tags?: string[];
+    indexVersionId?: string;
+    artifactChecksum?: string;
 }
 
 export interface ListIndexesOptions {
+    tag?: string;
     limit?: number;
     projectId?: string;
-    tag?: string;
 }
 
 export interface LatestIndexMetadata {
-    artifactChecksum?: string;
     commitSha?: string;
     createdAt?: string;
     indexVersionId?: string;
+    artifactChecksum?: string;
 }
 
 export interface FileContentResponse {
@@ -170,11 +170,11 @@ export interface FileContentResponse {
 
 export interface ProjectStructureInfo {
     projectId: string;
-    organization?: string;
-    project?: string;
-    name?: string;
     structuralFilename: string;
     structuralFileSize: number;
+    name?: string;
+    project?: string;
+    organization?: string;
 }
 
 export interface SourceFileListResponse {

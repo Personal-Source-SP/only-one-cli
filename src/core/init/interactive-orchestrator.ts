@@ -10,14 +10,14 @@ import { readMcpManifests } from '@/core/mcp/registry.js';
 import { selectAllowedAgentTargets } from '@/core/target-selection/wrappers.js';
 
 export interface InitSelectionInputs {
-    selectedTools: string[];
-    mode: 'combo' | 'custom';
-    comboId?: string;
-    packages: string[];
-    configs: string[];
     mcps: string[];
     skills: string[];
+    configs: string[];
+    packages: string[];
+    selectedTools: string[];
+    mode: 'combo' | 'custom';
     rulesPerAgent: Record<string, string[]>;
+    comboId?: string;
     overwrite?: boolean;
 }
 
@@ -26,21 +26,19 @@ export async function promptInitSelections(
     options: {
         explicitTools?: string;
         explicitCombo?: string;
-        explicitPackages?: string;
         explicitSkills?: string;
+        explicitPackages?: string;
     },
 ): Promise<InitSelectionInputs> {
-    // 1. Target Agent selection (once)
     const targetTools = await selectAllowedAgentTargets({
-        automatic: !options.explicitTools && !deps.prompts?.checkbox,
-        emptyMessage: 'Select at least one target tool/IDE',
+        prompts: deps.prompts,
         explicit: options.explicitTools,
         message: 'Select target IDEs/Tools for setup:',
-        prompts: deps.prompts,
+        emptyMessage: 'Select at least one target tool/IDE',
+        automatic: !options.explicitTools && !deps.prompts?.checkbox,
     });
     const selectedTools = targetTools.map((t) => t.value);
 
-    // 2. Setup mode: Combo vs Custom
     let mode: 'combo' | 'custom' = 'custom';
     let comboId = options.explicitCombo;
 
@@ -49,12 +47,12 @@ export async function promptInitSelections(
     } else if (deps.prompts?.checkbox) {
         const selectPrompt = (deps.prompts as any).select ?? select;
         mode = await selectPrompt({
+            default: 'custom',
             message: 'Choose setup mode:',
             choices: [
-                { name: 'Combo (Predefined setup package)', value: 'combo' },
-                { name: 'Custom (Select components step-by-step)', value: 'custom' },
+                { value: 'combo', name: 'Combo (Predefined setup package)' },
+                { value: 'custom', name: 'Custom (Select components step-by-step)' },
             ],
-            default: 'custom',
         });
     }
 
@@ -64,26 +62,25 @@ export async function promptInitSelections(
         comboId = await selectPrompt({
             message: 'Select a predefined combo to install:',
             choices: availableCombos.map((c) => ({
-                name: c.description ? `${c.name} — ${c.description}` : c.name,
                 value: c.id,
+                name: c.description ? `${c.name} — ${c.description}` : c.name,
             })),
         });
     }
 
     if (mode === 'combo') {
         return {
-            selectedTools,
-            mode: 'combo',
             comboId,
-            packages: [],
-            configs: [],
             mcps: [],
             skills: [],
+            configs: [],
+            packages: [],
+            selectedTools,
+            mode: 'combo',
             rulesPerAgent: {},
         };
     }
 
-    // 3. Custom category order: Package -> Config -> MCP -> Skill -> Rule
     let selectedPackages: string[] = options.explicitPackages ? options.explicitPackages.split(',').map((s) => s.trim()) : [];
     let selectedConfigs: string[] = [];
     let selectedMcps: string[] = [];
@@ -94,39 +91,37 @@ export async function promptInitSelections(
         if (!options.explicitPackages) {
             selectedPackages = await deps.prompts.checkbox({
                 message: 'Select packages to install (optional, empty to skip):',
-                choices: PACKAGES.map((p) => ({ name: `${p.id} — ${p.description}`, value: p.id })),
+                choices: PACKAGES.map((p) => ({ value: p.id, name: `${p.id} — ${p.description}` })),
             });
         }
 
-        const configChoices = Object.values(CONFIGS).map((c) => ({ name: `${c.name} — ${c.description}`, value: c.name }));
-
+        const configChoices = Object.values(CONFIGS).map((c) => ({ value: c.name, name: `${c.name} — ${c.description}` }));
         if (configChoices.length > 0) {
             selectedConfigs = await deps.prompts.checkbox({
-                message: 'Select configuration templates to generate (optional, empty to skip):',
                 choices: configChoices,
+                message: 'Select configuration templates to generate (optional, empty to skip):',
             });
         }
 
         const { manifests: mcpManifests } = await readMcpManifests();
         selectedMcps = await deps.prompts.checkbox({
-            message: 'Select MCP servers to configure (optional, empty to skip):',
             choices: mcpManifests.map((m) => ({ name: m.id, value: m.id })),
+            message: 'Select MCP servers to configure (optional, empty to skip):',
         });
 
         if (!options.explicitSkills) {
             selectedSkills = await deps.prompts.checkbox({
                 message: 'Select custom skills to add (optional, empty to skip):',
-                choices: SKILLS.map((s) => ({ name: `${s.name} — ${s.description}`, value: s.name })),
+                choices: SKILLS.map((s) => ({ value: s.name, name: `${s.name} — ${s.description}` })),
             });
         }
 
         for (const toolId of selectedTools) {
             const compatibleRules = RULES.filter((r) => r.supportedTargets.includes(toolId as any));
-
             if (compatibleRules.length > 0) {
                 rulesPerAgent[toolId] = await deps.prompts.checkbox({
                     message: `Select rules for ${toolId} (optional, empty to skip):`,
-                    choices: compatibleRules.map((r) => ({ name: `${r.id} — ${r.description}`, value: r.id, checked: true })),
+                    choices: compatibleRules.map((r) => ({ value: r.id, checked: true, name: `${r.id} — ${r.description}` })),
                 });
             }
         }
@@ -134,11 +129,11 @@ export async function promptInitSelections(
 
     return {
         selectedTools,
+        rulesPerAgent,
         mode: 'custom',
-        packages: selectedPackages,
-        configs: selectedConfigs,
         mcps: selectedMcps,
         skills: selectedSkills,
-        rulesPerAgent,
+        configs: selectedConfigs,
+        packages: selectedPackages,
     };
 }

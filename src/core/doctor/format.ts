@@ -94,7 +94,6 @@ export function printDoctorReport(request: DoctorPrintReportRequest): void {
 
 export function printInstallResults(request: DoctorPrintInstallResultsRequest): void {
     const { results, write } = request;
-
     if (isEmpty(results)) return;
 
     write('');

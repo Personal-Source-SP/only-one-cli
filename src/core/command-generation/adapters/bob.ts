@@ -10,13 +10,9 @@ import { transformToHyphenCommands } from '@/utils/command-references.js';
  * Quotes the string if it contains special YAML characters.
  */
 function escapeYamlValue(value: string): string {
-    // Check if value needs quoting (contains special YAML characters or starts/ends with whitespace)
     const needsQuoting = /[:\n\r#{}[\],&*!|>'"%@`]|^\s|\s$/.test(value);
-
     if (needsQuoting) {
-        // Use double quotes and escape internal double quotes and backslashes
         const escaped = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
-
         return `"${escaped}"`;
     }
 
@@ -35,9 +31,19 @@ export const bobCommandAdapter: ToolCommandAdapter = {
         return join('.bob', 'commands', `opsx-${commandId}.md`);
     },
 
+    formatFile(content: CommandContent): string {
+        const transformedBody = transformToHyphenCommands(content.body);
+        return `---
+description: ${escapeYamlValue(content.description)}
+argument-hint: command arguments
+---
+
+${transformedBody}
+`;
+    },
+
     getInvokeLabel(commandId: string): string {
         const filePath = this.getFilePath(commandId);
-
         if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
             return filePath;
         }
@@ -47,18 +53,5 @@ export const bobCommandAdapter: ToolCommandAdapter = {
         }
 
         return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
-    formatFile(content: CommandContent): string {
-        // Transform command references from colon to hyphen format for Bob
-        const transformedBody = transformToHyphenCommands(content.body);
-
-        return `---
-description: ${escapeYamlValue(content.description)}
-argument-hint: command arguments
----
-
-${transformedBody}
-`;
     },
 };

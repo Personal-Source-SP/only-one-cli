@@ -7,8 +7,8 @@ import type { ItemOrigin, PlannedItem } from '../init/plan-types.js';
 export interface PlanPackageOptions {
     projectDir: string;
     selectedPackageIds: string[];
-    origin?: ItemOrigin;
     reason?: string;
+    origin?: ItemOrigin;
     packageManifests?: PackageManifest[];
 }
 
@@ -18,7 +18,6 @@ export async function planPackages(options: PlanPackageOptions): Promise<Planned
 
     for (const pkgId of selectedPackageIds) {
         const manifest = packageManifests.find((m) => m.id === pkgId);
-
         if (!manifest) continue;
 
         const installed =
@@ -26,13 +25,13 @@ export async function planPackages(options: PlanPackageOptions): Promise<Planned
                 ? await isPackageInstalled(manifest.installer.packageName, manifest.installer.scope ?? 'global', projectDir)
                 : false;
         items.push({
-            key: `package:${manifest.id}`,
-            category: 'package',
-            name: manifest.id,
             origin,
-            state: installed ? 'existing' : 'new',
             reason,
+            name: manifest.id,
             meta: { manifest },
+            category: 'package',
+            key: `package:${manifest.id}`,
+            state: installed ? 'existing' : 'new',
         });
     }
 

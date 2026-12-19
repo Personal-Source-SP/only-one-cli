@@ -1,11 +1,11 @@
 export type AgentArtifactSummary = {
-    commandInstalled: boolean;
-    commandOverwritten: boolean;
-    commandPath: string | null;
-    commandSkipped?: boolean;
+    toolId: string;
+    skillPath: string;
     invokeLabel: string;
     skillInstalled: boolean;
+    commandInstalled: boolean;
     skillOverwritten: boolean;
-    skillPath: string;
-    toolId: string;
+    commandPath: string | null;
+    commandOverwritten: boolean;
+    commandSkipped?: boolean;
 };

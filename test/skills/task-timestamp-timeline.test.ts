@@ -15,7 +15,7 @@ describe('timestamped task folders (YYYYMMDDHHmm-<slug>) and chronological archi
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
     });
 
     it('prefixes YYYYMMDDHHmm- on scaffoldConcept and avoids double-prefixing', () => {

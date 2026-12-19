@@ -9,23 +9,23 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
     it('should bypass interactive checkbox prompt and return all existing IDs when force flag is true', async () => {
         vi.spyOn(comboCore, 'checkExistingComboComponents').mockResolvedValueOnce([
             {
-                id: 'rule:context-and-tools:antigravity',
-                exists: true,
-                label: 'Rule: context-and-tools (antigravity)',
-                type: 'rule',
-                status: 'installed',
                 meta: {},
+                exists: true,
+                type: 'rule',
                 isOutdated: true,
+                status: 'installed',
                 versionDiff: '0.0.1 -> 0.0.2',
+                id: 'rule:context-and-tools:antigravity',
+                label: 'Rule: context-and-tools (antigravity)',
             },
             {
-                id: 'rule:execution-terminal:antigravity',
-                exists: true,
-                label: 'Rule: execution-terminal (antigravity)',
-                type: 'rule',
-                status: 'installed',
                 meta: {},
+                exists: true,
+                type: 'rule',
                 isOutdated: false,
+                status: 'installed',
+                id: 'rule:execution-terminal:antigravity',
+                label: 'Rule: execution-terminal (antigravity)',
             },
         ]);
 
@@ -36,12 +36,12 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
         };
 
         const mockCombo: ExtendedComboManifest = {
-            id: 'test-combo',
-            name: 'Test Combo',
-            version: '0.0.1',
             scope: 'global',
-            supportedAgents: ['antigravity'],
+            id: 'test-combo',
+            version: '0.0.1',
+            name: 'Test Combo',
             rules: ['context-and-tools'],
+            supportedAgents: ['antigravity'],
         };
 
         const result = await confirmComboOverwriteStep(
@@ -61,23 +61,23 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
         let capturedChoices: any[] = [];
         vi.spyOn(comboCore, 'checkExistingComboComponents').mockResolvedValueOnce([
             {
-                id: 'rule:context-and-tools:antigravity',
-                exists: true,
-                label: 'Rule: context-and-tools (antigravity)',
-                type: 'rule',
-                status: 'installed',
                 meta: {},
+                exists: true,
+                type: 'rule',
                 isOutdated: true,
+                status: 'installed',
                 versionDiff: '0.0.1 -> 0.0.2',
+                id: 'rule:context-and-tools:antigravity',
+                label: 'Rule: context-and-tools (antigravity)',
             },
             {
-                id: 'rule:execution-terminal:antigravity',
-                exists: true,
-                label: 'Rule: execution-terminal (antigravity)',
-                type: 'rule',
-                status: 'installed',
                 meta: {},
+                exists: true,
+                type: 'rule',
                 isOutdated: false,
+                status: 'installed',
+                id: 'rule:execution-terminal:antigravity',
+                label: 'Rule: execution-terminal (antigravity)',
             },
         ]);
 
@@ -92,12 +92,12 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
         };
 
         const mockCombo: ExtendedComboManifest = {
-            id: 'test-combo',
-            name: 'Test Combo',
-            version: '0.0.1',
             scope: 'global',
-            supportedAgents: ['antigravity'],
+            id: 'test-combo',
+            version: '0.0.1',
+            name: 'Test Combo',
             rules: ['context-and-tools'],
+            supportedAgents: ['antigravity'],
         };
 
         await confirmComboOverwriteStep(
@@ -112,14 +112,14 @@ describe('Combo Smart Overwrite & Force Sync Engine', () => {
         expect(mockDeps.prompts.checkbox).toHaveBeenCalledTimes(1);
         expect(capturedChoices).toHaveLength(2);
         expect(capturedChoices[0]).toEqual({
-            name: 'Rule: context-and-tools (antigravity) [UPDATE: 0.0.1 -> 0.0.2]',
-            value: 'rule:context-and-tools:antigravity',
             checked: true,
+            value: 'rule:context-and-tools:antigravity',
+            name: 'Rule: context-and-tools (antigravity) [UPDATE: 0.0.1 -> 0.0.2]',
         });
         expect(capturedChoices[1]).toEqual({
-            name: 'Rule: execution-terminal (antigravity)',
-            value: 'rule:execution-terminal:antigravity',
             checked: false,
+            value: 'rule:execution-terminal:antigravity',
+            name: 'Rule: execution-terminal (antigravity)',
         });
     });
 

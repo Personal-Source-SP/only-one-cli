@@ -5,14 +5,12 @@ import { dirname, relative } from 'node:path';
 import { confirm as confirmPrompt } from '@inquirer/prompts';
 
 import type { PromptDeps } from '@/cli/deps.js';
-import type { BackendProject } from '@/core/client/index.js';
-import type { HybridApiClient } from '@/core/client/index.js';
+import type { BackendProject, HybridApiClient } from '@/core/client/index.js';
 
 import { resolveStructureBlueprintPath, resolveStructurePathIdentity } from './blueprint.js';
 
 export const fetchRemoteStructure = async (client: HybridApiClient, project: BackendProject): Promise<string> => {
     const res = await client.getProjectStructureBlueprint(project.id);
-
     if (!res?.content?.trim()) throw new Error('No structural blueprint found for this project');
 
     return res.content;
@@ -29,12 +27,11 @@ export const saveStructureLocally = async (
     projectDir: string,
     project: BackendProject,
     options: SaveStructureLocallyOptions = {},
-): Promise<{ filePath: string; bytesWritten: number; overwritten: boolean }> => {
+): Promise<{ filePath: string; overwritten: boolean; bytesWritten: number }> => {
     const identity = resolveStructurePathIdentity({
         project: project.project,
         organization: project.organization,
     });
-
     if (!identity) {
         throw new Error('Project organization or project slug is missing, cannot resolve local structural path.');
     }
@@ -54,7 +51,6 @@ export const saveStructureLocally = async (
                 default: false,
                 message: `File already exists: ${relative(projectDir, filePath)}. Overwrite?`,
             });
-
             if (!proceed) throw new Error('Aborted by user.');
         }
 

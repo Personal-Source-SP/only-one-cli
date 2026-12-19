@@ -2,27 +2,14 @@ import type { SubagentManifest } from '@assets/types.js';
 import yaml from 'js-yaml';
 
 const TOOL_MAP_BY_IDE: Record<string, Record<string, string[]>> = {
-    antigravity: {
-        read_file: ['read_file'],
-        run_command: ['run_command'],
-        write_file: ['write_file'],
-        edit_file: ['edit_file'],
-        browser_navigate: ['browser_navigate'],
-        browser_click: ['browser_click'],
-        browser_type: ['browser_type'],
-        browser_fill_form: ['browser_fill_form'],
-        browser_take_screenshot: ['browser_take_screenshot'],
-        browser_console_messages: ['browser_console_messages'],
-        browser_network_requests: ['browser_network_requests'],
-    },
     claude: {
         read_file: ['Read'],
+        edit_file: ['Edit'],
         run_command: ['Bash'],
         write_file: ['Write'],
-        edit_file: ['Edit'],
-        browser_navigate: ['browser_navigate'],
-        browser_click: ['browser_click'],
         browser_type: ['browser_type'],
+        browser_click: ['browser_click'],
+        browser_navigate: ['browser_navigate'],
         browser_fill_form: ['browser_fill_form'],
         browser_take_screenshot: ['browser_take_screenshot'],
         browser_console_messages: ['browser_console_messages'],
@@ -30,12 +17,25 @@ const TOOL_MAP_BY_IDE: Record<string, Record<string, string[]>> = {
     },
     cursor: {
         read_file: ['read_file'],
-        run_command: ['run_command'],
-        write_file: ['write_file'],
         edit_file: ['edit_file'],
-        browser_navigate: ['browser_navigate'],
-        browser_click: ['browser_click'],
+        write_file: ['write_file'],
+        run_command: ['run_command'],
         browser_type: ['browser_type'],
+        browser_click: ['browser_click'],
+        browser_navigate: ['browser_navigate'],
+        browser_fill_form: ['browser_fill_form'],
+        browser_take_screenshot: ['browser_take_screenshot'],
+        browser_console_messages: ['browser_console_messages'],
+        browser_network_requests: ['browser_network_requests'],
+    },
+    antigravity: {
+        read_file: ['read_file'],
+        edit_file: ['edit_file'],
+        write_file: ['write_file'],
+        run_command: ['run_command'],
+        browser_type: ['browser_type'],
+        browser_click: ['browser_click'],
+        browser_navigate: ['browser_navigate'],
         browser_fill_form: ['browser_fill_form'],
         browser_take_screenshot: ['browser_take_screenshot'],
         browser_console_messages: ['browser_console_messages'],
@@ -45,14 +45,12 @@ const TOOL_MAP_BY_IDE: Record<string, Record<string, string[]>> = {
 
 export function mapSubagentToolsForIde(tools: string[], ideId: string): string[] {
     const table = TOOL_MAP_BY_IDE[ideId];
-
     if (!table) return [...tools];
 
     const mapped: string[] = [];
 
     for (const tool of tools) {
         const resolved = table[tool];
-
         if (!resolved) continue;
 
         for (const item of resolved) {
@@ -65,10 +63,9 @@ export function mapSubagentToolsForIde(tools: string[], ideId: string): string[]
 
 export function renderSubagentForIde(rawMarkdown: string, ideId: string): string {
     const match = rawMarkdown.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-
     if (!match) return rawMarkdown;
 
-    const frontmatter = (yaml.load(match[1]) || {}) as Record<string, unknown>;
+    const frontmatter: Record<string, unknown> = yaml.load(match[1]) || {};
     const body = match[2];
 
     if (Array.isArray(frontmatter.tools)) {
@@ -85,8 +82,7 @@ export function renderSubagentForIde(rawMarkdown: string, ideId: string): string
         );
     }
 
-    const serialized = yaml.dump(frontmatter, { lineWidth: -1, noRefs: true }).trimEnd();
-
+    const serialized = yaml.dump(frontmatter, { noRefs: true, lineWidth: -1 }).trimEnd();
     return `---\n${serialized}\n---\n${body}`;
 }
 
@@ -101,7 +97,6 @@ export function validateSubagentToolCompatibility(manifests: SubagentManifest[])
     for (const manifest of manifests) {
         for (const target of manifest.supportedTargets) {
             const table = TOOL_MAP_BY_IDE[target];
-
             if (!table) continue;
 
             for (const tool of manifest.tools || []) {
@@ -118,5 +113,5 @@ export function validateSubagentToolCompatibility(manifests: SubagentManifest[])
         }
     }
 
-    return { valid: errors.length === 0, errors };
+    return { errors, valid: errors.length === 0 };
 }

@@ -6,8 +6,8 @@ export function resolvePublishTarget(args: string[], originalPkgName: string) {
     if (hasGithub) {
         return {
             target: 'github',
-            pkgName: '@personal-source-sp/only-one',
             registry: 'https://npm.pkg.github.com',
+            pkgName: '@personal-source-sp/only-one',
         };
     }
 

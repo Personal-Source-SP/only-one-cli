@@ -91,7 +91,7 @@ Context info
                 expect(res.bySkill['only-one-plan']).toHaveLength(1);
                 expect(res.bySkill['only-one-apply']).toHaveLength(1);
             } finally {
-                rmSync(tempDir, { recursive: true, force: true });
+                rmSync(tempDir, { force: true, recursive: true });
             }
         });
 
@@ -108,7 +108,7 @@ Context info
                 const res = aggregateImprovements(tempDir);
                 expect(res.totalPending).toBe(0);
             } finally {
-                rmSync(tempDir, { recursive: true, force: true });
+                rmSync(tempDir, { force: true, recursive: true });
             }
         });
     });

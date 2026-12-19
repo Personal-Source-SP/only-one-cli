@@ -21,6 +21,6 @@ export enum AllowedToolCapability {
 }
 
 export type AllowedTargetDescriptor = {
-    capabilities: readonly AllowedToolCapability[];
     id: AllowedToolId;
+    capabilities: readonly AllowedToolCapability[];
 };

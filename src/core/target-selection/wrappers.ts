@@ -14,23 +14,21 @@ import {
 import { selectTargets, type TargetChoice } from './selection.js';
 
 export type AllowedTargetSelectionRequest = {
-    automatic: boolean;
-    emptyMessage?: string;
-    explicit?: string;
     message: string;
+    automatic: boolean;
+    explicit?: string;
+    emptyMessage?: string;
     preselected?: readonly string[];
     prompts?: Pick<PromptDeps, 'checkbox'>;
 };
 
 const toChoices = (targets: readonly AllowedTarget[]): TargetChoice<string>[] =>
-    targets.map((target) => ({ name: target.agent?.name ?? target.mcp?.name ?? target.vs?.name ?? target.id, value: target.id }));
+    targets.map((target) => ({ value: target.id, name: target.agent?.name ?? target.mcp?.name ?? target.vs?.name ?? target.id }));
 
 const selectAllowed = async (targets: readonly AllowedTarget[], request: AllowedTargetSelectionRequest): Promise<AllowedTarget[]> => {
     const ids = await selectTargets({ ...request, choices: toChoices(targets) });
-
     return ids.map((id) => {
         const target = targets.find((entry) => entry.id === id);
-
         if (!target) throw new Error(`Unsupported target '${id}'`);
 
         return target;
@@ -39,7 +37,6 @@ const selectAllowed = async (targets: readonly AllowedTarget[], request: Allowed
 
 export const selectAllowedAgentTargets = async (request: AllowedTargetSelectionRequest): Promise<AgentToolOption[]> => {
     const targets = await selectAllowed(getAllowedAgentTargets(), request);
-
     return targets.map((target) => {
         if (!target.agent) throw new Error(`Missing agent backing for allowed target '${target.id}'`);
 
@@ -49,7 +46,6 @@ export const selectAllowedAgentTargets = async (request: AllowedTargetSelectionR
 
 export const selectAllowedMcpTargets = async (request: AllowedTargetSelectionRequest): Promise<McpIdeAdapter[]> => {
     const targets = await selectAllowed(getAllowedMcpTargets(), request);
-
     return targets.map((target) => {
         if (!target.mcp) throw new Error(`Missing MCP backing for allowed target '${target.id}'`);
 
@@ -66,7 +62,6 @@ const selectAllowedVsTargets = async (
     request: AllowedTargetSelectionRequest,
 ): Promise<VsEditorDescriptor[]> => {
     const selected = await selectAllowed(targets, request);
-
     return selected.map((target) => {
         if (!target.vs) throw new Error(`Missing VS backing for allowed target '${target.id}'`);
 

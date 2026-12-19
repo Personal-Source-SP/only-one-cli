@@ -11,15 +11,15 @@ import { syncGlobalSkillsManifest } from '../manifest-bridge.js';
 const execFileAsync = promisify(execFile);
 
 export const SKILLS_CLI_TARGETS: Record<string, string> = {
-    antigravity: 'antigravity',
-    claude: 'claude-code',
-    cursor: 'cursor',
     codex: 'codex',
     cline: 'cline',
+    cursor: 'cursor',
     gemini: 'gemini',
-    'github-copilot': 'github-copilot',
     opencode: 'opencode',
     windsurf: 'windsurf',
+    claude: 'claude-code',
+    antigravity: 'antigravity',
+    'github-copilot': 'github-copilot',
 };
 
 export const getExternalSkillPath = (
@@ -30,7 +30,6 @@ export const getExternalSkillPath = (
 ): string | undefined => {
     if (isGlobal) {
         const globalPath = resolveToolDestinationPaths(tool, 'skills', projectDir, true);
-
         return join(globalPath, skillName, 'SKILL.md');
     }
 
@@ -38,20 +37,18 @@ export const getExternalSkillPath = (
 };
 
 export async function installSkillsBatchViaSkillsCli(params: {
-    projectDir: string;
     source: string;
+    projectDir: string;
     skillNames: string[];
     selectedTools: AgentToolOption[];
-    cliVersion?: string;
     isGlobal?: boolean;
+    cliVersion?: string;
 }): Promise<void> {
     const { projectDir, source, skillNames, selectedTools, cliVersion = '^1.0.0', isGlobal = false } = params;
     const uniqueSkillNames = Array.from(new Set(skillNames));
-
     if (uniqueSkillNames.length === 0) return;
 
     const unsupported = selectedTools.filter((tool) => !SKILLS_CLI_TARGETS[tool.value]);
-
     if (unsupported.length > 0) {
         throw new Error(`skills CLI does not support target(s): ${unsupported.map((tool) => tool.value).join(', ')}`);
     }
@@ -78,22 +75,19 @@ export async function installSkillsBatchViaSkillsCli(params: {
             const targetSkillDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
             const targetSkillPath = join(targetSkillDir, skillName);
             const localSkillPath = join(projectDir, '.agents', 'skills', skillName);
-
             if (targetSkillPath !== localSkillPath && existsSync(localSkillPath)) {
-                await cp(localSkillPath, targetSkillPath, { recursive: true, force: true });
+                await cp(localSkillPath, targetSkillPath, { force: true, recursive: true });
 
                 if (isGlobal) {
-                    await rm(localSkillPath, { recursive: true, force: true });
+                    await rm(localSkillPath, { force: true, recursive: true });
                 }
             }
         }
 
         const missing = selectedTools.filter((tool) => {
             const path = getExternalSkillPath(projectDir, tool, skillName, isGlobal);
-
             return !path || !existsSync(path);
         });
-
         if (missing.length > 0) {
             throw new Error(`External skill '${skillName}' missing after install for: ${missing.map((tool) => tool.value).join(', ')}`);
         }
@@ -101,13 +95,11 @@ export async function installSkillsBatchViaSkillsCli(params: {
 
     if (isGlobal) {
         const globalAgentsDir = join(projectDir, '.agents');
-
         if (existsSync(globalAgentsDir)) {
             const skillsDir = join(globalAgentsDir, 'skills');
             const remainingSkills = existsSync(skillsDir) ? await readdir(skillsDir) : [];
-
             if (remainingSkills.length === 0) {
-                await rm(globalAgentsDir, { recursive: true, force: true });
+                await rm(globalAgentsDir, { force: true, recursive: true });
             }
         }
 
@@ -116,19 +108,19 @@ export async function installSkillsBatchViaSkillsCli(params: {
 }
 
 export async function installSkillViaSkillsCli(params: {
-    projectDir: string;
     source: string;
     skillName: string;
+    projectDir: string;
     selectedTools: AgentToolOption[];
-    cliVersion?: string;
     isGlobal?: boolean;
+    cliVersion?: string;
 }): Promise<void> {
     await installSkillsBatchViaSkillsCli({
-        projectDir: params.projectDir,
         source: params.source,
+        isGlobal: params.isGlobal,
+        projectDir: params.projectDir,
+        cliVersion: params.cliVersion,
         skillNames: [params.skillName],
         selectedTools: params.selectedTools,
-        cliVersion: params.cliVersion,
-        isGlobal: params.isGlobal,
     });
 }

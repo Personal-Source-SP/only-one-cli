@@ -27,26 +27,23 @@ export async function readSkillsLockfile(projectDir: string, isGlobal = false): 
                 result.skills[sName] = {
                     name: sName,
                     source: rec.remote.source,
-                    sourceType: rec.remote.sourceType,
                     branch: rec.remote.branch,
-                    skillPath: rec.remote.skillPath,
-                    computedHash: rec.remote.computedHash,
                     installedAt: rec.installedAt,
+                    skillPath: rec.remote.skillPath,
+                    sourceType: rec.remote.sourceType,
+                    computedHash: rec.remote.computedHash,
                     updatedAt: rec.remote.updatedAt || rec.updatedAt,
                 };
             }
         }
     }
 
-    // Transparent fallback: if installed.json has no remote skills, check if legacy skills-lock.json exists
     if (Object.keys(result.skills).length === 0 && !isGlobal) {
         const legacyPath = join(projectDir, ONLY_ONE_DIR_NAME, 'skills-lock.json');
-
         if (existsSync(legacyPath)) {
             try {
                 const content = await readFile(legacyPath, 'utf-8');
-                const legacy = JSON.parse(content) as SkillsLockfile;
-
+                const legacy: SkillsLockfile = JSON.parse(content);
                 if (legacy.skills) {
                     return legacy;
                 }
@@ -69,16 +66,16 @@ export async function saveSkillToLockfile(projectDir: string, skillName: string,
 
     const existing = installedLock.installed.skills[skillName];
     installedLock.installed.skills[skillName] = {
+        updatedAt: now,
         version: existing?.version || '0.0.1',
         installedAt: existing?.installedAt || meta.installedAt || now,
-        updatedAt: now,
         remote: {
+            updatedAt: now,
             source: meta.source,
-            sourceType: meta.sourceType,
             branch: meta.branch,
             skillPath: meta.skillPath,
+            sourceType: meta.sourceType,
             computedHash: meta.computedHash,
-            updatedAt: now,
         },
     };
     installedLock.updatedAt = now;

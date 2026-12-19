@@ -24,7 +24,6 @@ export function bumpDecimalVersion(currentVersion: string): string {
 
     const trimmed = currentVersion.trim();
     const match = trimmed.match(DECIMAL_VERSION_REGEX);
-
     if (!match) {
         throw new Error(`Invalid decimal version format: "${currentVersion}". Expected "X.Y.Z" (e.g. 0.0.1).`);
     }
@@ -58,14 +57,12 @@ export function bumpDecimalVersion(currentVersion: string): string {
 export function compareDecimalVersions(v1: string, v2: string): number {
     const m1 = (v1 || '').trim().match(DECIMAL_VERSION_REGEX);
     const m2 = (v2 || '').trim().match(DECIMAL_VERSION_REGEX);
-
     if (!m1 || !m2) {
         throw new Error(`Cannot compare invalid decimal versions: "${v1}" vs "${v2}"`);
     }
 
     const [maj1, min1, pat1] = [Number(m1[1]), Number(m1[2]), Number(m1[3])];
     const [maj2, min2, pat2] = [Number(m2[1]), Number(m2[2]), Number(m2[3])];
-
     if (maj1 !== maj2) return maj1 > maj2 ? 1 : -1;
 
     if (min1 !== min2) return min1 > min2 ? 1 : -1;

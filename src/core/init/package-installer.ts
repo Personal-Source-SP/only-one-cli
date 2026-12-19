@@ -3,19 +3,19 @@ import type { ProgramDeps } from '@/cli/deps.js';
 import type { PackageManifest } from './types.js';
 
 export interface PackageActionResult {
+    failed: string[];
+    skipped: string[];
     installed: string[];
     actionRequired: string[];
-    skipped: string[];
-    failed: string[];
 }
 
 export interface ExecutePackageActionsOptions {
     deps: ProgramDeps;
     projectDir: string;
-    packageManifests: PackageManifest[];
     selectedPackageIds: string[];
+    packageManifests: PackageManifest[];
     overwriteList?: string[];
-    execFileAsync?: (file: string, args: string[], options: any) => Promise<{ stdout: string; stderr: string }>;
+    execFileAsync?: (file: string, args: string[], options: any) => Promise<{ stderr: string; stdout: string }>;
 }
 
 export const executePackageActions = async (
@@ -63,7 +63,7 @@ export const executePackageActions = async (
         }
 
         try {
-            await runExecFile('npm', args, { cwd: projectDir, timeout: 120000, shell: true });
+            await runExecFile('npm', args, { shell: true, cwd: projectDir, timeout: 120000 });
             installed.push(pkg.id);
             deps.stdout(`    ✓ Installed ${pkg.id}`);
         } catch (error) {
@@ -74,6 +74,6 @@ export const executePackageActions = async (
 
     return {
         installedPackages: installed,
-        summary: { installed, actionRequired, skipped, failed },
+        summary: { failed, skipped, installed, actionRequired },
     };
 };

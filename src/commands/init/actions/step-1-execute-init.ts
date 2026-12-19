@@ -13,19 +13,18 @@ export const executeInitStep = async (
 ): Promise<void> => {
     const isJson = Boolean(command.parent?.opts()?.json);
     const result = await executeInitCommand(deps, {
+        path,
         command,
         json: isJson,
-        path,
         options: {
-            tool: options.tool,
             ide: options.ide,
+            tool: options.tool,
             step: options.step,
             skip: options.skip,
             combo: options.combo,
             noIgnore: options.ignore === false,
         },
     });
-
     if (!result) return;
 
     printInitResult(deps, isJson, result);

@@ -13,7 +13,7 @@ describe('skill-presence', () => {
             expect(hasStructureAgentSkills(projectDir, ['cursor'])).toBe(false);
             expect(getMissingStructureTools(projectDir, ['cursor'])).toEqual(['cursor']);
         } finally {
-            await rm(projectDir, { recursive: true, force: true });
+            await rm(projectDir, { force: true, recursive: true });
         }
     });
 
@@ -29,7 +29,7 @@ describe('skill-presence', () => {
             expect(hasStructureAgentSkills(projectDir, ['cursor'])).toBe(true);
             expect(getMissingStructureTools(projectDir, ['cursor'])).toEqual([]);
         } finally {
-            await rm(projectDir, { recursive: true, force: true });
+            await rm(projectDir, { force: true, recursive: true });
         }
     });
 });

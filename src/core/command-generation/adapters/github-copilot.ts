@@ -16,9 +16,17 @@ export const githubCopilotCommandAdapter: ToolCommandAdapter = {
         return join('.github', 'prompts', `opsx-${commandId}.prompt.md`);
     },
 
+    formatFile(content: CommandContent): string {
+        return `---
+description: ${content.description}
+---
+
+${content.body}
+`;
+    },
+
     getInvokeLabel(commandId: string): string {
         const filePath = this.getFilePath(commandId);
-
         if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
             return filePath;
         }
@@ -28,14 +36,5 @@ export const githubCopilotCommandAdapter: ToolCommandAdapter = {
         }
 
         return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
-    formatFile(content: CommandContent): string {
-        return `---
-description: ${content.description}
----
-
-${content.body}
-`;
     },
 };

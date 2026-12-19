@@ -15,10 +15,10 @@ describe('Subagent IDE-Aware Tool Mapper & Validator', () => {
             {
                 id: 'bad-scout',
                 version: '0.0.1',
-                description: 'Invalid tool test',
                 sourceFile: 'bad-scout.md',
-                supportedTargets: [AllowedToolId.Antigravity],
+                description: 'Invalid tool test',
                 tools: ['read_file', 'search_files'],
+                supportedTargets: [AllowedToolId.Antigravity],
             },
         ]);
         expect(report.valid).toBe(false);

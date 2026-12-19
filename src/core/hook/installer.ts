@@ -7,14 +7,14 @@ import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 export interface InstallHooksOptions {
     projectDir: string;
-    isGlobal?: boolean;
     homeDir?: string;
     tools?: string[];
+    isGlobal?: boolean;
 }
 
 export interface InstallHooksResult {
-    installedFiles: string[];
     agentsHooksDir: string;
+    installedFiles: string[];
     configsCreated: string[];
 }
 
@@ -22,7 +22,6 @@ const MANAGED_MARKERS = ['pre-tool-dispatcher.mjs', 'post-stop-dispatcher.mjs'];
 
 function isManagedEntry(entry: unknown): boolean {
     const serialized = JSON.stringify(entry || '');
-
     return MANAGED_MARKERS.some((marker) => serialized.includes(marker));
 }
 
@@ -30,7 +29,6 @@ async function readJsonSafe(filePath: string): Promise<Record<string, unknown>> 
     if (!existsSync(filePath)) return {};
 
     const raw = await readFile(filePath, 'utf-8');
-
     if (!raw.trim()) return {};
 
     try {
@@ -48,8 +46,8 @@ function mergeHooksSection(
     stripOnly = false,
 ): Record<string, unknown> {
     const next: Record<string, unknown> = { ...existing };
-    const existingHooks = (existing.hooks && typeof existing.hooks === 'object' ? { ...existing.hooks } : {}) as Record<string, unknown[]>;
-    const incomingHooks = (incoming.hooks && typeof incoming.hooks === 'object' ? incoming.hooks : {}) as Record<string, unknown[]>;
+    const existingHooks: Record<string, unknown[]> = existing.hooks && typeof existing.hooks === 'object' ? { ...existing.hooks } : {};
+    const incomingHooks: Record<string, unknown[]> = incoming.hooks && typeof incoming.hooks === 'object' ? incoming.hooks : {};
     const eventKeys = new Set([...Object.keys(existingHooks), ...Object.keys(incomingHooks)]);
 
     for (const eventKey of eventKeys) {
@@ -95,7 +93,6 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
         }
     };
 
-    // 1. Antigravity hooks & config
     if (tools.includes('antigravity')) {
         const agyHooksDir = isGlobal ? join(homeDir, '.gemini', 'config', 'hooks') : join(projectDir, '.gemini', 'hooks');
         await copyScriptsTo(agyHooksDir);
@@ -108,7 +105,7 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
             await mkdir(dirname(destJson), { recursive: true });
             const rawContent = await readFile(srcJson, 'utf-8');
             const commandPrefix = isGlobal ? '~/.gemini/config/hooks/' : '.gemini/hooks/';
-            const incoming = JSON.parse(rawContent.replaceAll('.agents/hooks/', commandPrefix)) as Record<string, unknown>;
+            const incoming: Record<string, unknown> = JSON.parse(rawContent.replaceAll('.agents/hooks/', commandPrefix));
             const existing = await readJsonSafe(destJson);
             const merged = mergeHooksSection(existing, incoming);
             await writeFile(destJson, `${JSON.stringify(merged, null, 2)}\n`, 'utf-8');
@@ -116,7 +113,6 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
         }
     }
 
-    // 2. Claude Code hooks & config
     if (tools.includes('claude')) {
         const claudeHooksDir = isGlobal ? join(homeDir, '.claude', 'hooks') : join(projectDir, '.claude', 'hooks');
         await copyScriptsTo(claudeHooksDir);
@@ -136,7 +132,7 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
                 : rawContent
                       .replaceAll('$CLAUDE_PROJECT_DIR/.agents/hooks/', '.claude/hooks/')
                       .replaceAll('.agents/hooks/', '.claude/hooks/');
-            const incoming = JSON.parse(customized) as Record<string, unknown>;
+            const incoming: Record<string, unknown> = JSON.parse(customized);
             const existing = await readJsonSafe(destClaude);
             const merged = mergeHooksSection(existing, incoming);
             await writeFile(destClaude, `${JSON.stringify(merged, null, 2)}\n`, 'utf-8');
@@ -146,8 +142,8 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
 
     return {
         installedFiles,
-        agentsHooksDir: primaryHooksDir,
         configsCreated,
+        agentsHooksDir: primaryHooksDir,
     };
 }
 

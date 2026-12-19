@@ -6,17 +6,16 @@ export const runInitMcpStep = async (deps: ProgramDeps, names?: string, options?
     const manifests = await loadMcpManifestsStep(deps);
 
     const selectedTargetAdapters = await selectAllowedMcpTargets({
-        automatic: !options?.ide && !deps.prompts?.checkbox,
-        emptyMessage: 'Select at least one target IDE',
+        prompts: deps.prompts,
         explicit: options?.ide,
         message: 'Select IDEs for global MCP config',
-        prompts: deps.prompts,
+        emptyMessage: 'Select at least one target IDE',
+        automatic: !options?.ide && !deps.prompts?.checkbox,
     });
     const selectedIdeIds = selectedTargetAdapters.map((adapter) => adapter.id);
     const primaryTarget = selectedTargetAdapters[0];
 
     const { selectedMcpIds, selectedManifests, allExisting } = await selectMcpsStep(deps, names, manifests, primaryTarget);
-
     if (!selectedMcpIds?.length) {
         deps.stdout('No MCP servers selected. Exiting.');
 

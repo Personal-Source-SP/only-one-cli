@@ -12,23 +12,23 @@ import { COLORS } from '@/constants/index.js';
 import { applyLinterSync, inspectLinterSync, type LinterGroup, type LinterSeverity } from '@/core/linter/sync.js';
 
 export interface SetupCommandOptions {
+    mcp?: string;
+    rule?: string;
+    tool?: string;
+    yes?: boolean;
     combo?: string;
     skill?: string;
-    rule?: string;
-    mcp?: string;
+    json?: boolean;
+    prune?: boolean;
+    force?: boolean;
     package?: string;
     configs?: string;
-    linter?: string | boolean;
-    severity?: LinterSeverity;
     update?: boolean;
-    prune?: boolean;
-    tool?: string;
     global?: boolean;
-    force?: boolean;
     ignore?: boolean;
     dryRun?: boolean;
-    yes?: boolean;
-    json?: boolean;
+    linter?: string | boolean;
+    severity?: LinterSeverity;
 }
 
 function splitCsv(value?: string): string[] {
@@ -39,7 +39,7 @@ function splitCsv(value?: string): string[] {
 }
 
 function resolveMode(options: SetupCommandOptions): { mode: string; targets: string[] } {
-    if (options.update) return { mode: 'update', targets: [] };
+    if (options.update) return { targets: [], mode: 'update' };
 
     if (options.combo) return { mode: 'combo', targets: splitCsv(options.combo) };
 
@@ -55,11 +55,10 @@ function resolveMode(options: SetupCommandOptions): { mode: string; targets: str
 
     if (options.linter) {
         const targets = typeof options.linter === 'string' ? splitCsv(options.linter) : [];
-
-        return { mode: 'linter', targets };
+        return { targets, mode: 'linter' };
     }
 
-    return { mode: 'init', targets: [] };
+    return { targets: [], mode: 'init' };
 }
 
 export function createSetupCommand(deps: ProgramDeps): Command {
@@ -105,9 +104,9 @@ export function createSetupCommand(deps: ProgramDeps): Command {
 
             if (mode === 'linter') {
                 const linterOpts = {
-                    stacks: targets.length > 0 ? (targets as LinterGroup[]) : undefined,
                     severity: options.severity,
                     prune: Boolean(options.prune),
+                    stacks: targets.length > 0 ? (targets as LinterGroup[]) : undefined,
                 };
 
                 if (options.dryRun) {
@@ -136,13 +135,13 @@ export function createSetupCommand(deps: ProgramDeps): Command {
             }
 
             const proposal = {
-                dryRun: Boolean(options.dryRun),
                 mode,
-                targets,
                 tools,
                 scope,
+                targets,
                 force: Boolean(options.force),
                 prune: Boolean(options.prune),
+                dryRun: Boolean(options.dryRun),
                 path: pathArg ?? deps.cwd ?? process.cwd(),
             };
 

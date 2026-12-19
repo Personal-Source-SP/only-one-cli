@@ -19,9 +19,9 @@ import { memberOrderingRule } from '../../../assets/devenv/linter/rules/typescri
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -115,19 +115,19 @@ describe('Consolidated ESLint Rules & Manifest', () => {
 
     it('validates upgraded global/architectural-boundaries', () => {
         tsRuleTester.run('architectural-boundaries', architecturalBoundariesRule, {
-            valid: [
-                { code: 'import { User } from "./user";', filename: '/app/domain/order.ts' },
-                {
-                    code: 'import type { Req } from "@/commands/run";',
-                    filename: '/app/src/core/service.ts',
-                    options: [{ allowTypeImports: true, boundaries: [{ layer: '/src/core/', cannotImportFrom: ['@/commands'] }] }],
-                },
-            ],
             invalid: [
                 {
-                    code: 'import { Db } from "/app/infra/db";',
                     filename: '/app/domain/user.ts',
+                    code: 'import { Db } from "/app/infra/db";',
                     errors: [{ messageId: 'forbiddenCrossImport' }],
+                },
+            ],
+            valid: [
+                { filename: '/app/domain/order.ts', code: 'import { User } from "./user";' },
+                {
+                    filename: '/app/src/core/service.ts',
+                    code: 'import type { Req } from "@/commands/run";',
+                    options: [{ allowTypeImports: true, boundaries: [{ layer: '/src/core/', cannotImportFrom: ['@/commands'] }] }],
                 },
             ],
         });
@@ -137,13 +137,13 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         tsRuleTester.run('member-ordering', memberOrderingRule, {
             valid: [
                 { code: 'interface User { id: string; bio?: string; }' },
-                { code: 'interface Skip { bio?: string; id: string; }', options: [{ ignoreInterfaces: ['Skip'] }] },
+                { options: [{ ignoreInterfaces: ['Skip'] }], code: 'interface Skip { bio?: string; id: string; }' },
             ],
             invalid: [
                 {
+                    errors: [{ messageId: 'invalidMemberOrder' }],
                     code: 'interface User { bio?: string; id: string; }',
                     output: 'interface User { id: string; bio?: string; }',
-                    errors: [{ messageId: 'invalidMemberOrder' }],
                 },
             ],
         });
@@ -159,17 +159,42 @@ describe('Consolidated ESLint Rules & Manifest', () => {
 
         try {
             tsRuleTester.run('nestjs-structure', nestjsStructureRule, {
+                invalid: [
+                    {
+                        code: 'export const X = 1;',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'requireConstantsSubfolder' }],
+                        filename: '/repo/src/modules/auth/constants/auth-error.ts',
+                    },
+                    {
+                        code: 'export class UserProfile {}',
+                        options: [{ requireBarrelIndex: false }],
+                        errors: [{ messageId: 'invalidModuleSubdir' }],
+                        filename: '/repo/src/modules/user/profiles/user.profile.ts',
+                    },
+                    {
+                        code: 'export const util = () => 1;',
+                        options: [{ requireBarrelIndex: false }],
+                        filename: '/repo/src/modules/user/utils/a.ts',
+                        errors: [{ messageId: 'invalidModuleSubdir' }],
+                    },
+                    {
+                        code: 'export enum Role { ADMIN }',
+                        errors: [{ messageId: 'missingBarrelIndex' }],
+                        filename: path.join(enumsWithoutIndex, 'role.enum.ts'),
+                    },
+                ],
                 valid: [
                     {
                         code: 'export const X = 1;',
-                        filename: '/repo/src/modules/auth/constants/errors/auth-error.ts',
                         options: [{ requireBarrelIndex: false }],
+                        filename: '/repo/src/modules/auth/constants/errors/auth-error.ts',
                     },
                     { code: 'export const X = 1;', filename: '/repo/src/modules/auth/constants/index.ts' },
                     {
                         code: 'export class UserProfile {}',
-                        filename: '/repo/src/modules/user/user.profile.ts',
                         options: [{ requireBarrelIndex: false }],
+                        filename: '/repo/src/modules/user/user.profile.ts',
                     },
                     {
                         code: 'export class UserDriver {}',
@@ -179,33 +204,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                     { code: 'export enum Role { ADMIN }', filename: path.join(enumsWithIndex, 'role.enum.ts') },
                     {
                         code: 'export enum Role { ADMIN }',
+                        options: [{ requireBarrelIndex: false }],
                         filename: path.join(enumsWithoutIndex, 'role.enum.ts'),
-                        options: [{ requireBarrelIndex: false }],
-                    },
-                ],
-                invalid: [
-                    {
-                        code: 'export const X = 1;',
-                        filename: '/repo/src/modules/auth/constants/auth-error.ts',
-                        options: [{ requireBarrelIndex: false }],
-                        errors: [{ messageId: 'requireConstantsSubfolder' }],
-                    },
-                    {
-                        code: 'export class UserProfile {}',
-                        filename: '/repo/src/modules/user/profiles/user.profile.ts',
-                        options: [{ requireBarrelIndex: false }],
-                        errors: [{ messageId: 'invalidModuleSubdir' }],
-                    },
-                    {
-                        code: 'export const util = () => 1;',
-                        filename: '/repo/src/modules/user/utils/a.ts',
-                        options: [{ requireBarrelIndex: false }],
-                        errors: [{ messageId: 'invalidModuleSubdir' }],
-                    },
-                    {
-                        code: 'export enum Role { ADMIN }',
-                        filename: path.join(enumsWithoutIndex, 'role.enum.ts'),
-                        errors: [{ messageId: 'missingBarrelIndex' }],
                     },
                 ],
             });
@@ -214,8 +214,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                 valid: [
                     {
                         code: 'export const x = 1;',
-                        filename: '/repo/src/utils/api/client.ts',
                         options: [{ requireBarrelIndex: false }],
+                        filename: '/repo/src/utils/api/client.ts',
                     },
                     {
                         code: 'export const useA = () => 1;',
@@ -225,9 +225,9 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                 ],
                 invalid: [
                     {
-                        code: 'export default function P() { return null; }',
                         filename: '/repo/src/pages/index.tsx',
                         errors: [{ messageId: 'forbidPagesRouter' }],
+                        code: 'export default function P() { return null; }',
                     },
                     {
                         code: 'export const x = 1;',
@@ -244,32 +244,32 @@ describe('Consolidated ESLint Rules & Manifest', () => {
                 ],
             });
         } finally {
-            fs.rmSync(tmpDir, { recursive: true, force: true });
+            fs.rmSync(tmpDir, { force: true, recursive: true });
         }
     });
 
     it('validates upgraded nestjs rules', () => {
         tsRuleTester.run('no-types-in-service', noTypesInServiceRule, {
-            valid: [{ code: 'interface Local { id: string; }', filename: 'user.service.spec.ts' }],
+            valid: [{ filename: 'user.service.spec.ts', code: 'interface Local { id: string; }' }],
             invalid: [
-                { code: 'interface Local { id: string; }', filename: 'user.controller.ts', errors: [{ messageId: 'noTypesInService' }] },
+                { filename: 'user.controller.ts', code: 'interface Local { id: string; }', errors: [{ messageId: 'noTypesInService' }] },
             ],
         });
 
         tsRuleTester.run('no-hardcoded-exception-string', noHardcodedExceptionStringRule, {
             valid: [
-                { code: 'throw new NotFoundException(AppError.NOT_FOUND);', filename: 'user.service.ts' },
-                { code: 'throw new AppException({ ...UserError.NOT_FOUND, detail: id });', filename: 'user.service.ts' },
+                { filename: 'user.service.ts', code: 'throw new NotFoundException(AppError.NOT_FOUND);' },
+                { filename: 'user.service.ts', code: 'throw new AppException({ ...UserError.NOT_FOUND, detail: id });' },
             ],
             invalid: [
                 {
-                    code: 'throw new NotFoundException("Missing");',
                     filename: 'user.service.ts',
                     errors: [{ messageId: 'hardcodedException' }],
+                    code: 'throw new NotFoundException("Missing");',
                 },
                 {
-                    code: 'throw new AppException({ code: "ERR" });',
                     filename: 'user.service.ts',
+                    code: 'throw new AppException({ code: "ERR" });',
                     errors: [{ messageId: 'inlineExceptionObject' }],
                 },
             ],
@@ -279,33 +279,33 @@ describe('Consolidated ESLint Rules & Manifest', () => {
     it('validates merged nestjs ordering and controller rules', () => {
         tsRuleTester.run('class-member-ordering', classMemberOrderingRule, {
             valid: [
-                { code: 'class S { constructor(private a: Svc, @InjectRepository(E) private r: Repo) {} }', filename: 'u.service.ts' },
-                { code: 'class E { @Column() id: string; @Column({ nullable: true }) note?: string; }', filename: 'u.entity.ts' },
-                { code: 'class S { pub() {} private priv() {} }', filename: 'u.service.ts' },
+                { filename: 'u.service.ts', code: 'class S { constructor(private a: Svc, @InjectRepository(E) private r: Repo) {} }' },
+                { filename: 'u.entity.ts', code: 'class E { @Column() id: string; @Column({ nullable: true }) note?: string; }' },
+                { filename: 'u.service.ts', code: 'class S { pub() {} private priv() {} }' },
                 {
-                    code: 'class S {\nprivate priv() {}\npub() {}\n}',
                     filename: 'u.service.ts',
                     options: [{ serviceMethodOrdering: false }],
+                    code: 'class S {\nprivate priv() {}\npub() {}\n}',
                 },
             ],
             invalid: [
                 {
-                    code: 'class S { constructor(@InjectRepository(E) private r: Repo, private a: Svc) {} }',
-                    output: 'class S { constructor(private a: Svc, @InjectRepository(E) private r: Repo) {} }',
                     filename: 'u.service.ts',
                     errors: [{ messageId: 'invalidConstructorDiOrder' }],
+                    code: 'class S { constructor(@InjectRepository(E) private r: Repo, private a: Svc) {} }',
+                    output: 'class S { constructor(private a: Svc, @InjectRepository(E) private r: Repo) {} }',
                 },
                 {
-                    code: 'class E {\n@Column({ nullable: true }) note?: string;\n@Column() id: string;\n}',
-                    output: 'class E {\n@Column() id: string;\n\n@Column({ nullable: true }) note?: string;\n}',
                     filename: 'u.entity.ts',
                     errors: [{ messageId: 'invalidEntityColumnOrder' }],
+                    code: 'class E {\n@Column({ nullable: true }) note?: string;\n@Column() id: string;\n}',
+                    output: 'class E {\n@Column() id: string;\n\n@Column({ nullable: true }) note?: string;\n}',
                 },
                 {
-                    code: 'class S {\nprivate priv() {}\npub() {}\n}',
-                    output: 'class S {\npub() {}\nprivate priv() {}\n}',
                     filename: 'u.service.ts',
                     errors: [{ messageId: 'invalidMethodOrder' }],
+                    code: 'class S {\nprivate priv() {}\npub() {}\n}',
+                    output: 'class S {\npub() {}\nprivate priv() {}\n}',
                 },
             ],
         });
@@ -313,26 +313,26 @@ describe('Consolidated ESLint Rules & Manifest', () => {
         tsRuleTester.run('controller-conventions', controllerConventionsRule, {
             valid: [
                 {
-                    code: 'class C {\n@Get({ summary: "ok", responseDto: Dto }) a() {}\n@Post({ summary: "ok", responseDto: Dto }) b() {}\n}',
                     filename: 'u.controller.ts',
+                    code: 'class C {\n@Get({ summary: "ok", responseDto: Dto }) a() {}\n@Post({ summary: "ok", responseDto: Dto }) b() {}\n}',
                 },
             ],
             invalid: [
                 {
-                    code: 'class C {\n@Post("b") b() {}\n@Get("a") a() {}\n}',
-                    output: 'class C {\n@Get("a") a() {}\n\n@Post("b") b() {}\n}',
                     filename: 'u.controller.ts',
                     options: [{ requireRestApiDecorator: false }],
                     errors: [{ messageId: 'invalidEndpointOrder' }],
+                    code: 'class C {\n@Post("b") b() {}\n@Get("a") a() {}\n}',
+                    output: 'class C {\n@Get("a") a() {}\n\n@Post("b") b() {}\n}',
                 },
                 {
-                    code: 'import { Get } from "@nestjs/common";',
                     filename: 'u.controller.ts',
+                    code: 'import { Get } from "@nestjs/common";',
                     errors: [{ messageId: 'forbidNestCommonHttpDecorator' }],
                 },
                 {
-                    code: 'class C { @Get("users") list() {} }',
                     filename: 'u.controller.ts',
+                    code: 'class C { @Get("users") list() {} }',
                     errors: [{ messageId: 'requireRestApiOptionsObject' }],
                 },
             ],

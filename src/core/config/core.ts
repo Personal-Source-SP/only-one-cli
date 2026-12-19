@@ -52,24 +52,21 @@ export const warnLegacyYamlCredentials = (warn: (message: string) => void = (mes
 export const stripLegacyCredentials = (
     config: OnlyOneConfig & { api_key?: string; api_key_env?: string },
 ): {
-    config: OnlyOneConfig;
     hadLegacy: boolean;
+    config: OnlyOneConfig;
 } => {
     const hadLegacy = Boolean(config.api_key) || Boolean(config.api_key_env);
-
     if (!hadLegacy) {
         return { config, hadLegacy: false };
     }
 
     const { api_key: _apiKey, api_key_env: _apiKeyEnv, ...rest } = config;
-
     return { config: rest, hadLegacy: true };
 };
 
 const parseConfigYaml = (raw: string): OnlyOneConfig => {
     const parsed = (yaml.load(raw) as (OnlyOneConfig & { api_key?: string; api_key_env?: string }) | null) ?? {};
     const { config, hadLegacy } = stripLegacyCredentials(parsed);
-
     if (hadLegacy) {
         warnLegacyYamlCredentials();
     }
@@ -80,7 +77,6 @@ const parseConfigYaml = (raw: string): OnlyOneConfig => {
 export const loadGlobalConfig = async (): Promise<OnlyOneConfig> => {
     try {
         const raw = await readFile(join(homedir(), '.onlyonecli', 'config.yaml'), 'utf-8');
-
         return parseConfigYaml(raw);
     } catch {
         return {};
@@ -91,7 +87,6 @@ export const loadConfig = async (cwd = process.cwd()): Promise<OnlyOneConfig> =>
     const globalConfig = await loadGlobalConfig();
     let localConfig: OnlyOneConfig = {};
     const localConfigPath = resolveLocalConfigPathForProject(cwd);
-
     if (localConfigPath) {
         try {
             const raw = await readFile(localConfigPath, 'utf-8');
@@ -139,12 +134,12 @@ export const loadConfig = async (cwd = process.cwd()): Promise<OnlyOneConfig> =>
 
 export const defaultSearchConfig = (): SearchConfig => {
     return {
-        interactive: true,
-        scope: 'per-project',
-        snippet_lines: 8,
-        structural: false,
         tags: [],
         top_k: 10,
+        snippet_lines: 8,
+        interactive: true,
+        structural: false,
+        scope: 'per-project',
     };
 };
 
@@ -191,12 +186,12 @@ export const resolveSearchConfig = (
     }
 
     return {
-        interactive,
-        scope,
-        snippetLines,
-        structural,
         tags,
         topK,
+        scope,
+        structural,
+        interactive,
+        snippetLines,
     };
 };
 
@@ -211,7 +206,7 @@ export const validateSearchConfig = (config: ResolvedSearchConfig): string[] => 
         errors.push('search.snippet_lines must be a non-negative integer');
     }
 
-    if (config.scope !== 'per-project' && config.scope !== 'cross-project') {
+    if (!['per-project', 'cross-project'].includes(config.scope)) {
         errors.push('search.scope must be per-project or cross-project');
     }
 
@@ -221,18 +216,18 @@ export const validateSearchConfig = (config: ResolvedSearchConfig): string[] => 
 export const resolveBulkConfig = (
     cliOptions: {
         depth?: string;
-        exclude?: string[];
         tag?: string[];
+        exclude?: string[];
         concurrency?: string;
     },
     config?: BulkConfig,
 ): ResolvedBulkConfig => {
     return {
-        depth: parseInt(cliOptions.depth ?? String(config?.depth ?? 3), 10),
-        concurrency: parseInt(cliOptions.concurrency ?? String(config?.concurrency ?? 1), 10),
-        exclude: [...(config?.exclude ?? []), ...(cliOptions.exclude ?? [])],
-        tags: [...(config?.tags ?? []), ...(cliOptions.tag ?? [])],
         repos: config?.repos ?? {},
+        tags: [...(config?.tags ?? []), ...(cliOptions.tag ?? [])],
+        depth: parseInt(cliOptions.depth ?? String(config?.depth ?? 3), 10),
+        exclude: [...(config?.exclude ?? []), ...(cliOptions.exclude ?? [])],
+        concurrency: parseInt(cliOptions.concurrency ?? String(config?.concurrency ?? 1), 10),
     };
 };
 
@@ -250,7 +245,6 @@ export const writeConfig = async (config: OnlyOneConfig, cwd = process.cwd(), op
     const outputDir = join(cwd, ONLY_ONE_DIR);
     await ensureIndexOutputDir(outputDir);
     const target = resolveLocalConfigPath(cwd);
-
     if (!options.force && (await exists(target))) {
         throw new Error(`${ONLY_ONE_DIR}/${ONLY_ONE_CONFIG_FILE} already exists; pass --force to overwrite`);
     }
@@ -260,7 +254,6 @@ export const writeConfig = async (config: OnlyOneConfig, cwd = process.cwd(), op
 
 export const persistConfigAgentTools = async (cwd: string, agentTools: string[]): Promise<void> => {
     const configPath = resolveLocalConfigPathForProject(cwd);
-
     if (!configPath) {
         throw new Error(`${ONLY_ONE_DIR}/${ONLY_ONE_CONFIG_FILE} not found`);
     }
@@ -272,19 +265,16 @@ export const persistConfigAgentTools = async (cwd: string, agentTools: string[])
 
 export const persistConfigProjectId = async (cwd: string, projectId: string): Promise<boolean> => {
     const configPath = resolveLocalConfigPathForProject(cwd);
-
     if (!configPath) {
         return false;
     }
 
     const normalizedProjectId = projectId.trim();
-
     if (!normalizedProjectId) {
         return false;
     }
 
     const config = parseConfigYaml(await readFile(configPath, 'utf-8'));
-
     if (config.project_id === normalizedProjectId) {
         return false;
     }
@@ -325,8 +315,7 @@ export const formatSearchSectionYaml = (search?: SearchConfig): string => {
 const dumpOnlyOneConfig = (config: OnlyOneConfig): string => {
     const serialized = serializeConfig(config);
     const { search, ...rest } = serialized;
-    const body = yaml.dump(rest, { lineWidth: -1, noRefs: true }).trimEnd();
-
+    const body = yaml.dump(rest, { noRefs: true, lineWidth: -1 }).trimEnd();
     return `${body}\n${formatSearchSectionYaml(search as SearchConfig)}\n`;
 };
 
@@ -353,7 +342,7 @@ export const parseIndexMode = (value?: string): IndexMode => {
         return 'local';
     }
 
-    if (value !== 'docker' && value !== 'local') {
+    if (!['docker', 'local'].includes(value)) {
         throw new Error(`Invalid index mode "${value}". Expected "docker" or "local".`);
     }
 
@@ -362,11 +351,11 @@ export const parseIndexMode = (value?: string): IndexMode => {
 
 export const resolveIndexMode = (config: OnlyOneConfig, cliOverride?: string): ResolvedIndexMode => {
     if (cliOverride) {
-        return { mode: parseIndexMode(cliOverride), source: 'cli' };
+        return { source: 'cli', mode: parseIndexMode(cliOverride) };
     }
 
-    if (config.index_mode === 'docker' || config.index_mode === 'local') {
-        return { mode: config.index_mode, source: 'config' };
+    if (['docker', 'local'].includes(config.index_mode)) {
+        return { source: 'config', mode: config.index_mode };
     }
 
     return { mode: 'local', source: 'default' };
@@ -386,12 +375,11 @@ export const resolveGlobals = async (
     env: Record<string, string | undefined>,
 ): Promise<ResolvedGlobals> => {
     const legacyProjectId = config.project && isUuidV4(config.project) ? config.project : undefined;
-
     return {
-        server: options.server ?? config.server ?? env.HYBRID_SERVER ?? 'http://localhost:3000',
         key: resolveApiKey(),
-        project: options.project ?? config.project_id ?? legacyProjectId ?? env.HYBRID_PROJECT,
         json: Boolean(options.json),
+        project: options.project ?? config.project_id ?? legacyProjectId ?? env.HYBRID_PROJECT,
+        server: options.server ?? config.server ?? env.HYBRID_SERVER ?? 'http://localhost:3000',
     };
 };
 

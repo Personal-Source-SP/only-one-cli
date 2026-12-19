@@ -20,25 +20,23 @@ export async function checkSkillFreshness(projectDir: string, skillName: string)
 
     if (!lockMeta && !manifest) {
         return {
-            skillName,
             source,
-            installedPath: '',
+            skillName,
             currentHash: '',
+            installedPath: '',
             state: 'not-installed',
         };
     }
 
-    // Check if installed in .agents/skills
     const agentSkillPath = join(projectDir, '.agents/skills', skillName, 'SKILL.md');
     const isInstalled = existsSync(agentSkillPath);
-
     if (!isInstalled && !lockMeta) {
         return {
-            skillName,
             source,
-            installedPath: agentSkillPath,
+            skillName,
             currentHash: '',
             state: 'not-installed',
+            installedPath: agentSkillPath,
         };
     }
 
@@ -46,9 +44,9 @@ export async function checkSkillFreshness(projectDir: string, skillName: string)
         return {
             skillName,
             source: 'local',
-            installedPath: agentSkillPath,
-            currentHash: 'local',
             state: 'up-to-date',
+            currentHash: 'local',
+            installedPath: agentSkillPath,
             lastUpdated: lockMeta?.updatedAt,
         };
     }
@@ -56,42 +54,39 @@ export async function checkSkillFreshness(projectDir: string, skillName: string)
     try {
         const { hash: remoteHash } = await fetchSkillContentFromGitHub(source, skillPath, branch);
 
-        // Check if locally modified
         if (isInstalled) {
             const localContent = await readFile(agentSkillPath, 'utf-8');
             const localFileHash = computeSha256(localContent);
-
             if (currentHash && localFileHash !== currentHash && localFileHash !== remoteHash) {
                 return {
-                    skillName,
                     source,
-                    installedPath: agentSkillPath,
-                    currentHash: localFileHash,
+                    skillName,
                     remoteHash,
                     state: 'local-modified',
+                    currentHash: localFileHash,
+                    installedPath: agentSkillPath,
                     lastUpdated: lockMeta?.updatedAt || lockMeta?.installedAt,
                 };
             }
         }
 
         const state = currentHash === remoteHash ? 'up-to-date' : 'update-available';
-
         return {
-            skillName,
-            source,
-            installedPath: agentSkillPath,
-            currentHash,
-            remoteHash,
             state,
+            source,
+            skillName,
+            remoteHash,
+            currentHash,
+            installedPath: agentSkillPath,
             lastUpdated: lockMeta?.updatedAt || lockMeta?.installedAt,
         };
     } catch {
         return {
-            skillName,
             source,
-            installedPath: agentSkillPath,
+            skillName,
             currentHash,
             state: 'offline',
+            installedPath: agentSkillPath,
             lastUpdated: lockMeta?.updatedAt || lockMeta?.installedAt,
         };
     }
@@ -101,7 +96,6 @@ export async function checkAllSkillsFreshness(projectDir: string): Promise<Skill
     const lock = await readSkillsLockfile(projectDir);
     const lockSkills = Object.keys(lock.skills);
 
-    // Also include any remote skills from manifest
     const allSkillNames = Array.from(new Set([...lockSkills, ...SKILLS.filter((s) => s.sourceType === 'github').map((s) => s.name)]));
 
     const reports: SkillStatusReport[] = [];

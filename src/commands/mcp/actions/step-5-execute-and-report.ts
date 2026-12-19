@@ -14,13 +14,13 @@ export const executeAndReportMcpStep = async (
     deps.stdout('\nSyncing MCP global configurations...');
 
     const response = await syncMcpGlobalConfig({
-        cwd: deps.cwd,
         homeDir,
-        ideIds: selectedIdeIds,
-        manifests: selectedManifests,
-        platform: process.platform,
-        write: deps.stdout,
+        cwd: deps.cwd,
         overwriteList,
+        write: deps.stdout,
+        ideIds: selectedIdeIds,
+        platform: process.platform,
+        manifests: selectedManifests,
     });
 
     deps.stdout('\n==================================================');

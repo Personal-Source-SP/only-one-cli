@@ -33,11 +33,11 @@ describe('promptAgentSkillSetup tool choices', () => {
 
         const stdout = vi.fn();
         const deps: ProgramDeps = {
+            stdout,
             isInteractive: true,
             prompts: {
                 confirm: vi.fn().mockResolvedValue(true),
             },
-            stdout,
         };
 
         await promptAgentSkillSetup(deps, {
@@ -45,7 +45,7 @@ describe('promptAgentSkillSetup tool choices', () => {
             skipOptInConfirm: true,
         });
 
-        const [{ choices }] = searchableMultiSelectMock.mock.calls[0] as [{ choices: Array<{ preSelected?: boolean; value: string }> }];
+        const [{ choices }] = searchableMultiSelectMock.mock.calls[0] as [{ choices: Array<{ value: string; preSelected?: boolean }> }];
 
         expect(choices.find((c) => c.value === 'cursor')?.preSelected).toBe(true);
         expect(choices.find((c) => c.value === 'claude')?.preSelected).toBe(false);

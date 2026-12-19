@@ -6,9 +6,9 @@ import { noRawUiPrimitivesRule } from '../../../../assets/devenv/linter/rules/de
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -17,20 +17,20 @@ describe('design-system/no-raw-ui-primitives', () => {
         tsRuleTester.run('no-raw-ui-primitives', noRawUiPrimitivesRule, {
             valid: [
                 {
-                    code: "import type { FormProps, TableColumnsType } from 'antd';",
                     filename: 'src/app/(root)/users/page.tsx',
+                    code: "import type { FormProps, TableColumnsType } from 'antd';",
                 },
                 {
-                    code: "import { type ButtonProps } from 'antd';",
                     filename: 'src/app/(root)/users/page.tsx',
+                    code: "import { type ButtonProps } from 'antd';",
                 },
                 {
                     code: "import { Button, Form } from 'antd';",
                     filename: 'src/components/custom-antd/CustomButton.tsx',
                 },
                 {
-                    code: "import { CustomForm } from '@components';",
                     filename: 'src/app/(root)/users/page.tsx',
+                    code: "import { CustomForm } from '@components';",
                 },
                 {
                     code: "import { Button } from 'antd';",
@@ -45,13 +45,13 @@ describe('design-system/no-raw-ui-primitives', () => {
                     errors: [{ messageId: 'unwrappedPrimitive', data: { name: 'Button', source: 'antd', wrapperDir: 'custom-antd' } }],
                 },
                 {
-                    code: "import { Form, type TableProps } from 'antd';",
                     filename: 'src/app/(root)/users/page.tsx',
+                    code: "import { Form, type TableProps } from 'antd';",
                     errors: [{ messageId: 'unwrappedPrimitive', data: { name: 'Form', source: 'antd', wrapperDir: 'custom-antd' } }],
                 },
                 {
-                    code: "import { Form, Table } from 'antd';",
                     filename: 'src/app/(root)/users/page.tsx',
+                    code: "import { Form, Table } from 'antd';",
                     options: [{ source: 'antd', primitives: { Form: 'CustomForm', Table: 'CustomTable' } }],
                     errors: [
                         { messageId: 'forbiddenPrimitive', data: { name: 'Form', source: 'antd', replacement: 'CustomForm' } },

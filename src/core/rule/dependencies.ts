@@ -13,9 +13,9 @@ export interface PreflightValidationResult {
 }
 
 export interface DependencyPlan {
-    packages: string[];
     mcps: string[];
     skills: string[];
+    packages: string[];
 }
 
 export const validateRuleDependenciesPreflight = (
@@ -28,20 +28,17 @@ export const validateRuleDependenciesPreflight = (
 ): PreflightValidationResult => {
     const errors: string[] = [];
 
-    // Check for Codex target explicitly
     if (targetIds.includes(AllowedToolId.Codex)) {
         errors.push(`Target 'codex' does not support rule installation. Valid rule targets: antigravity, claude, cursor`);
     }
 
     for (const ruleId of selectedRuleIds) {
         const rule = ruleManifests.find((r) => r.id === ruleId);
-
         if (!rule) {
             errors.push(`Unknown rule ID '${ruleId}'`);
             continue;
         }
 
-        // Verify target support for rule itself
         for (const targetId of targetIds) {
             if (!rule.supportedTargets.includes(targetId)) {
                 errors.push(
@@ -50,28 +47,22 @@ export const validateRuleDependenciesPreflight = (
             }
         }
 
-        // Validate package dependencies
         for (const pkgId of rule.requiredPackages || []) {
             const pkg = packageManifests.find((p) => p.id === pkgId);
-
             if (!pkg) {
                 errors.push(`Rule '${ruleId}' references unknown package dependency '${pkgId}'`);
             }
         }
 
-        // Validate MCP dependencies
         for (const mcpId of rule.requiredMcps || []) {
             const mcp = mcpManifests.find((m) => m.id === mcpId);
-
             if (!mcp) {
                 errors.push(`Rule '${ruleId}' references unknown MCP dependency '${mcpId}'`);
             }
         }
 
-        // Validate Skill dependencies
         for (const skillName of rule.requiredSkills || []) {
             const skill = skillManifests.find((s) => s.name === skillName);
-
             if (!skill) {
                 errors.push(`Rule '${ruleId}' references unknown Skill dependency '${skillName}'`);
             }
@@ -79,8 +70,8 @@ export const validateRuleDependenciesPreflight = (
     }
 
     return {
-        valid: errors.length === 0,
         errors,
+        valid: errors.length === 0,
     };
 };
 
@@ -91,7 +82,6 @@ export const buildDeduplicatedDependencyPlan = (selectedRuleIds: string[], ruleM
 
     for (const ruleId of selectedRuleIds) {
         const rule = ruleManifests.find((r) => r.id === ruleId);
-
         if (!rule) continue;
 
         (rule.requiredPackages || []).forEach((p) => packages.add(p));
@@ -100,8 +90,8 @@ export const buildDeduplicatedDependencyPlan = (selectedRuleIds: string[], ruleM
     }
 
     return {
-        packages: Array.from(packages),
         mcps: Array.from(mcps),
         skills: Array.from(skills),
+        packages: Array.from(packages),
     };
 };

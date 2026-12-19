@@ -20,11 +20,11 @@ export const executeAndReportSkillsStep = async (
     const results = await installSkills({
         deps,
         projectDir,
+        overwriteList,
         selectedTools: targetTools,
         skillNames: selectedSkills,
-        overwriteList,
-        noIgnore: options.ignore === false || Boolean(options.global),
         isGlobal: Boolean(options.global),
+        noIgnore: options.ignore === false || Boolean(options.global),
     });
 
     deps.stdout('\n==================================================');

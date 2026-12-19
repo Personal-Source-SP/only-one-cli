@@ -19,16 +19,16 @@ const rulesAssetsDir = join(resolvePackageRoot(import.meta.url), 'assets/agents/
 
 export interface ExistingRule {
     toolId: string;
-    toolName: string;
     ruleId: string;
-    destPath: string;
     exists: boolean;
+    toolName: string;
+    destPath: string;
 }
 
 export interface RuleInstallResult {
     toolId: string;
-    toolName: string;
     ruleId: string;
+    toolName: string;
     status: 'success' | 'installed_not_ready' | 'overwritten' | 'skipped' | 'failed';
     error?: string;
     details?: string;
@@ -48,7 +48,6 @@ export const checkExistingRules = async (
 
         for (const ruleId of ruleIds) {
             const manifest = ruleManifests.find((r) => r.id === ruleId);
-
             if (!manifest) continue;
 
             const filename = manifest.sourceFile;
@@ -56,11 +55,11 @@ export const checkExistingRules = async (
             const absoluteDestPath = join(targetRulesDir, filename);
             const exists = existsSync(absoluteDestPath);
             results.push({
-                toolId: target.id,
-                toolName: target.agent.name,
                 ruleId,
-                destPath: absoluteDestPath,
                 exists,
+                toolId: target.id,
+                destPath: absoluteDestPath,
+                toolName: target.agent.name,
             });
         }
     }
@@ -70,13 +69,13 @@ export const checkExistingRules = async (
 
 export interface InstallRulesRequest {
     deps: ProgramDeps;
+    ruleIds: string[];
     projectDir: string;
     selectedTargets: AllowedTarget[];
-    ruleIds: string[];
-    ruleManifests?: RuleManifest[];
-    overwriteList?: string[]; // array of "toolId:ruleId"
-    execFileAsync?: (file: string, args: string[], options: any) => Promise<{ stdout: string; stderr: string }>;
     isGlobal?: boolean;
+    overwriteList?: string[];
+    ruleManifests?: RuleManifest[];
+    execFileAsync?: (file: string, args: string[], options: any) => Promise<{ stderr: string; stdout: string }>;
 }
 
 export const installRules = async (
@@ -90,17 +89,13 @@ export const installRules = async (
     const { deps, projectDir, selectedTargets, ruleIds, ruleManifests = RULES, overwriteList = [], isGlobal = false } = request;
     const targetIds = selectedTargets.map((t) => t.id as AllowedToolId);
 
-    // 1. Preflight validation
     const validation = validateRuleDependenciesPreflight(ruleIds, targetIds, ruleManifests);
-
     if (!validation.valid) {
         throw new Error(`Rule preflight validation failed:\n${validation.errors.join('\n')}`);
     }
 
-    // 2. Build dependency plan
     const plan = buildDeduplicatedDependencyPlan(ruleIds, ruleManifests);
 
-    // 3. Execute package dependencies
     let installedPackages: string[] = [];
 
     if (plan.packages.length > 0 && !isGlobal) {
@@ -115,10 +110,8 @@ export const installRules = async (
         installedPackages = pkgResult.installedPackages;
     }
 
-    // 4. Pre-check existing rules
     const existingChecks = await checkExistingRules(projectDir, selectedTargets, ruleIds, ruleManifests, isGlobal);
 
-    // 5. Install rule files per target
     const results: RuleInstallResult[] = [];
 
     for (const target of selectedTargets) {
@@ -126,21 +119,18 @@ export const installRules = async (
 
         for (const ruleId of ruleIds) {
             const manifest = ruleManifests.find((r) => r.id === ruleId);
-
             if (!manifest) continue;
 
             const check = existingChecks.find((c) => c.toolId === target.id && c.ruleId === ruleId);
             const exists = check ? check.exists : false;
-
             if (exists) {
                 const identifier = `${target.id}:${ruleId}`;
-
                 if (!overwriteList.includes(identifier)) {
                     results.push({
-                        toolId: target.id,
-                        toolName: target.agent.name,
                         ruleId,
+                        toolId: target.id,
                         status: 'skipped',
+                        toolName: target.agent.name,
                     });
                     continue;
                 }
@@ -155,35 +145,32 @@ export const installRules = async (
                 await cp(srcPath, destPath, { force: true });
 
                 const status = exists ? 'overwritten' : 'success';
-
                 results.push({
-                    toolId: target.id,
-                    toolName: target.agent.name,
                     ruleId,
                     status,
+                    toolId: target.id,
+                    toolName: target.agent.name,
                 });
             } catch (error: any) {
                 results.push({
-                    toolId: target.id,
-                    toolName: target.agent.name,
                     ruleId,
                     status: 'failed',
+                    toolId: target.id,
+                    toolName: target.agent.name,
                     error: error instanceof Error ? error.message : String(error),
                 });
             }
         }
     }
 
-    const successfulRules = results.filter((r) => r.status === 'success' || r.status === 'overwritten');
-
+    const successfulRules = results.filter((r) => ['success', 'overwritten'].includes(r.status));
     if (successfulRules.length > 0) {
         const uniqueRuleIds = Array.from(new Set(successfulRules.map((r) => r.ruleId)));
         const entries = uniqueRuleIds.map((rId) => {
             const manifest = ruleManifests.find((m) => m.id === rId);
-
             return {
-                type: 'rules' as const,
                 id: rId,
+                type: 'rules' as const,
                 version: manifest?.version || '0.0.1',
             };
         });

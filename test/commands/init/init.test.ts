@@ -41,7 +41,7 @@ describe('init command', () => {
 
             expect(writes.join('\n')).toContain('Init complete');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -61,7 +61,7 @@ describe('init command', () => {
 
             expect(writes.join('\n')).toContain('Init complete');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -81,7 +81,7 @@ describe('init command', () => {
 
             expect(writes.join('\n')).toContain('Init complete');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -101,7 +101,7 @@ describe('init command', () => {
 
             expect(writes.join('\n')).toContain('Init complete');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -127,7 +127,7 @@ describe('init command', () => {
             expect(output).toContain('Installing ui-ux-pro-max-cli...');
             expect(output).toContain('Installed ui-ux-pro-max-cli');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -160,7 +160,7 @@ describe('init command', () => {
             const gitignoreContent = await import('node:fs/promises').then((fs) => fs.readFile(gitignorePath, 'utf-8'));
             expect(gitignoreContent).toContain('.cursor/');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -190,7 +190,7 @@ describe('init command', () => {
             const { existsSync } = await import('node:fs');
             expect(existsSync(gitignorePath)).toBe(false);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -220,7 +220,7 @@ describe('init command', () => {
             expect(gitignoreContent).not.toContain('.gitnexus/');
             expect(gitignoreContent).not.toContain('adr/');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -252,7 +252,7 @@ describe('init command', () => {
             expect(cursorConfig.mcpServers.github.command).toBe('npx');
             expect(cursorConfig.mcpServers.github.env.GITHUB_PERSONAL_ACCESS_TOKEN).toBe('');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -288,9 +288,9 @@ describe('init command', () => {
                 fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
                 prompts: {
                     checkbox: mockCheckbox,
+                    input: vi.fn().mockResolvedValue(''),
                     confirm: vi.fn().mockResolvedValue(true),
                     select: vi.fn().mockResolvedValue('custom'),
-                    input: vi.fn().mockResolvedValue(''),
                 },
                 stdout: (line) => writes.push(line),
             });
@@ -306,7 +306,7 @@ describe('init command', () => {
             expect(cursorConfig.mcpServers.github.command).toBe('existing-command');
             expect(cursorConfig.mcpServers.github.env.GITHUB_PERSONAL_ACCESS_TOKEN).toBe('existing-token');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -325,7 +325,7 @@ describe('init command', () => {
 
             await expect(program.parseAsync(['mcp', 'github', '--ide', 'invalid-ide'], { from: 'user' })).rejects.toThrow();
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

@@ -17,7 +17,7 @@ describe('Aggregate Evidence Module', () => {
 
     afterAll(() => {
         if (existsSync(testDir)) {
-            rmSync(testDir, { recursive: true, force: true });
+            rmSync(testDir, { force: true, recursive: true });
         }
     });
 
@@ -57,21 +57,21 @@ describe('Aggregate Evidence Module', () => {
         const report = generateEvidenceReport({
             taskSlug: testSlug,
             title: 'Test Verification Task',
+            plannedTestCases: [{ id: 'TC-01', module: 'core', status: 'PASS', description: 'Check login' }],
             testSuite: {
-                command: 'npm test',
-                status: 'PASS',
-                passed: 10,
                 failed: 0,
                 total: 10,
+                passed: 10,
+                status: 'PASS',
                 duration: '1.2s',
+                command: 'npm test',
             },
-            plannedTestCases: [{ id: 'TC-01', module: 'core', description: 'Check login', status: 'PASS' }],
             runtimeSanityChecks: [
                 {
-                    command: 'only-one --help',
                     exitCode: 0,
-                    outputSnippet: 'Usage: only-one [options]',
                     status: 'PASS',
+                    command: 'only-one --help',
+                    outputSnippet: 'Usage: only-one [options]',
                 },
             ],
         });
@@ -87,14 +87,14 @@ describe('Aggregate Evidence Module', () => {
             taskSlug: testSlug,
             title: 'Test Concept Traceability',
             testSuite: {
-                command: 'npm test',
-                status: 'PASS',
+                total: 5,
                 passed: 5,
                 failed: 0,
-                total: 5,
+                status: 'PASS',
                 duration: '0.8s',
+                command: 'npm test',
             },
-            conceptCriteria: [{ criterion: 'Tự động kiểm tra CLI', trials: 'Trial 1 [CLI]', evidence: 'Stdout: 0 errors', status: 'PASS' }],
+            conceptCriteria: [{ status: 'PASS', trials: 'Trial 1 [CLI]', evidence: 'Stdout: 0 errors', criterion: 'Tự động kiểm tra CLI' }],
         });
 
         expect(report).toContain('## 2. Concept Traceability & Acceptance Matrix');
@@ -115,7 +115,7 @@ describe('Aggregate Evidence Module', () => {
             const fromPlanPath = resolveTaskDir(join(tempRoot, 'only-one/tasks', tsFolder, 'plan.md'), tempRoot);
             expect(fromPlanPath.folderName).toBe(tsFolder);
         } finally {
-            rmSync(tempRoot, { recursive: true, force: true });
+            rmSync(tempRoot, { force: true, recursive: true });
         }
     });
 
@@ -124,19 +124,19 @@ describe('Aggregate Evidence Module', () => {
             taskSlug: testSlug,
             title: 'Token Metrics Task',
             testSuite: {
-                command: 'npm test',
-                status: 'PASS',
+                total: 4,
                 passed: 4,
                 failed: 0,
-                total: 4,
+                status: 'PASS',
                 duration: '0.5s',
+                command: 'npm test',
             },
             tokenUsage: {
-                source: 'estimated',
-                totalTokens: 12400,
-                mainAgentTokens: 9100,
-                subagentTokens: 3300,
                 toolCalls: 18,
+                totalTokens: 12400,
+                source: 'estimated',
+                subagentTokens: 3300,
+                mainAgentTokens: 9100,
             },
         });
 

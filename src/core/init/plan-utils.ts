@@ -11,11 +11,9 @@ export function deduplicatePlannedItems(items: PlannedItem[]): PlannedItem[] {
 
     for (const item of items) {
         const existing = map.get(item.key);
-
         if (!existing) {
             map.set(item.key, { ...item });
         } else {
-            // Promote to selected if any instance was explicitly selected
             const origin = existing.origin === 'selected' || item.origin === 'selected' ? 'selected' : 'auto-required';
             const reason = origin === 'selected' ? undefined : existing.reason || item.reason;
             map.set(item.key, {
@@ -27,11 +25,9 @@ export function deduplicatePlannedItems(items: PlannedItem[]): PlannedItem[] {
         }
     }
 
-    // Sort deterministically by CATEGORY_ORDER then key
     return Array.from(map.values()).sort((a, b) => {
         const catA = CATEGORY_ORDER.indexOf(a.category);
         const catB = CATEGORY_ORDER.indexOf(b.category);
-
         if (catA !== catB) return catA - catB;
 
         return a.key.localeCompare(b.key);
@@ -97,7 +93,6 @@ export function renderFinalReport(result: InitResult): string {
 
     for (const cat of CATEGORY_ORDER) {
         const catResults = result.results.filter((r) => r.item.category === cat);
-
         if (catResults.length === 0) continue;
 
         lines.push(`\n${cat.toUpperCase()}S:`);

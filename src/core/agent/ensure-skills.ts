@@ -9,17 +9,17 @@ import { getMissingStructureTools, hasStructureAgentSkills, hasStructureSkillFor
 import { getToolsWithSkillsDir } from './tools.js';
 
 export type EnsureStructureAgentSkillsRequest = {
-    force?: boolean;
-    noInstallSkill?: boolean;
     projectDir: string;
+    force?: boolean;
     toolsArg?: string;
     skillName?: string;
     commandId?: string;
+    noInstallSkill?: boolean;
 };
 
 export type EnsureStructureAgentSkillsResult =
-    | { ok: true; agentTools: string[]; setupRan: boolean }
-    | { ok: false; exitCode: number; message: string };
+    | { ok: true; setupRan: boolean; agentTools: string[] }
+    | { ok: false; message: string; exitCode: number };
 
 export const ensureStructureAgentSkills = async (
     deps: ProgramDeps,
@@ -29,7 +29,7 @@ export const ensureStructureAgentSkills = async (
     const commandId = request.commandId ?? STRUCTURE_COMMAND_ID;
 
     if (request.noInstallSkill) {
-        return { agentTools: [], ok: true, setupRan: false };
+        return { ok: true, agentTools: [], setupRan: false };
     }
 
     const checkHasSkills = (tools: string[]): boolean => hasStructureAgentSkills(request.projectDir, tools, skillName, commandId);
@@ -39,17 +39,16 @@ export const ensureStructureAgentSkills = async (
     if (request.toolsArg !== undefined) {
         try {
             const setup = await promptAgentSkillSetup(deps, {
-                force: request.force,
-                projectDir: request.projectDir,
-                skipOptInConfirm: true,
-                toolsArg: request.toolsArg,
                 skillName,
                 commandId,
+                force: request.force,
+                skipOptInConfirm: true,
+                toolsArg: request.toolsArg,
+                projectDir: request.projectDir,
             });
-
-            return { agentTools: setup.tools, ok: true, setupRan: setup.installRan };
+            return { ok: true, agentTools: setup.tools, setupRan: setup.installRan };
         } catch (error) {
-            return { exitCode: 1, message: formatAgentSkillSetupError(error), ok: false };
+            return { ok: false, exitCode: 1, message: formatAgentSkillSetupError(error) };
         }
     }
 
@@ -58,26 +57,23 @@ export const ensureStructureAgentSkills = async (
     const checkTools = configured.length ? configured : getToolsWithSkillsDir();
 
     if (configured.length && checkHasSkills(configured)) {
-        return { agentTools: configured, ok: true, setupRan: false };
+        return { ok: true, setupRan: false, agentTools: configured };
     }
 
     const missing = getMissingTools(checkTools);
-
     if (!missing.length) {
         const activeTools = configured.length
             ? configured
             : checkTools.filter((toolId) => hasStructureSkillForTool(request.projectDir, toolId, skillName, commandId));
-
-        return { agentTools: activeTools, ok: true, setupRan: false };
+        return { ok: true, setupRan: false, agentTools: activeTools };
     }
 
     if (!isPromptInteractive(deps)) {
         const names = (missing.length ? missing : checkTools).map(getAgentToolDisplayName).join(', ');
-
         return {
+            ok: false,
             exitCode: 1,
             message: `Structure agent skills missing for: ${names}. Run interactively or pass --tools to install.`,
-            ok: false,
         };
     }
 
@@ -86,36 +82,34 @@ export const ensureStructureAgentSkills = async (
 
     try {
         const setup = await promptAgentSkillSetup(deps, {
-            force: request.force,
-            preSelectedTools: missing.length ? missing : checkTools,
-            projectDir: request.projectDir,
             skillName,
             commandId,
+            force: request.force,
+            projectDir: request.projectDir,
+            preSelectedTools: missing.length ? missing : checkTools,
         });
-
         if (!setup.installRan || !setup.tools.length) {
             return {
+                ok: false,
                 exitCode: 1,
                 message:
                     'Structure skills not installed. Re-run with --no-install-skill to scaffold only, or accept install when prompted.',
-                ok: false,
             };
         }
 
         const stillMissing = getMissingTools(setup.tools);
-
         if (stillMissing.length) {
             return {
+                ok: false,
                 exitCode: 1,
                 message: `Install incomplete; still missing skills for: ${stillMissing.join(', ')}`,
-                ok: false,
             };
         }
 
-        return { agentTools: setup.tools, ok: true, setupRan: true };
+        return { ok: true, setupRan: true, agentTools: setup.tools };
     } catch (error) {
         if (error instanceof AgentSkillSetupError || error instanceof ResolveToolsArgError) {
-            return { exitCode: 1, message: formatAgentSkillSetupError(error), ok: false };
+            return { ok: false, exitCode: 1, message: formatAgentSkillSetupError(error) };
         }
 
         throw error;

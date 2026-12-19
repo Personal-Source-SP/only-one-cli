@@ -13,7 +13,6 @@ export interface RunIndexerOptions {
 
 export async function resolveIndexerMode(projectDir: string, modeOverride?: string): Promise<IndexMode> {
     const config = await loadConfig(projectDir);
-
     return resolveIndexMode(config, modeOverride).mode;
 }
 
@@ -21,6 +20,5 @@ export async function createManifest(projectDir: string, outputDir: string, proj
     await ensureIndexOutputDir(outputDir);
 
     const manifest = await buildManifestData(projectDir, outputDir, projectName);
-
     await writeFile(resolveManifestPath(outputDir), JSON.stringify(manifest, null, 2), 'utf-8');
 }

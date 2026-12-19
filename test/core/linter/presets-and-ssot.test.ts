@@ -9,9 +9,9 @@ import { memberOrderingRule } from '../../../assets/devenv/linter/rules/typescri
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
         parserOptions: { ecmaFeatures: { jsx: true } },
     },
 });
@@ -78,50 +78,50 @@ describe('Linter Stack Presets & SSOT Rules', () => {
     it('validates unified global/statement-spacing without oscillation', () => {
         tsRuleTester.run('statement-spacing', statementSpacingRule, {
             valid: [
-                { code: 'function f() {\nconst a = 1;\nreturn a;\n}', filename: 'src/a.ts' },
-                { code: 'function f() {\nconst user = getUser();\nif (!user) return;\n\nreturn user;\n}', filename: 'src/a.ts' },
-                { code: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}', filename: 'src/a.ts' },
-                { code: 'function f() {\ndoWork();\n\nreturn 1;\n}', filename: 'src/a.ts' },
-                { code: 'function f() {\nconst a = 1;\n\nreturn 2;\n}', filename: 'src/a.ts' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst a = 1;\nreturn a;\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst user = getUser();\nif (!user) return;\n\nreturn user;\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\ndoWork();\n\nreturn 1;\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst a = 1;\n\nreturn 2;\n}' },
                 {
-                    code: 'export function Page() {\nconst data = useData();\n\nreturn <div />;\n}',
                     filename: 'src/app/users/page.tsx',
+                    code: 'export function Page() {\nconst data = useData();\n\nreturn <div />;\n}',
                 },
                 {
-                    code: 'export function useUsers() {\nconst data = getData();\n\nreturn { data };\n}',
                     filename: 'src/app/users/hooks/useUsers.ts',
+                    code: 'export function useUsers() {\nconst data = getData();\n\nreturn { data };\n}',
                 },
             ],
             invalid: [
                 {
+                    filename: 'src/a.ts',
                     code: 'function f() {\nconst a = 1;\n\nreturn a;\n}',
                     output: 'function f() {\nconst a = 1;\nreturn a;\n}',
-                    filename: 'src/a.ts',
                     errors: [{ messageId: 'blankLineAfterDeclaration' }],
                 },
                 {
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'blankLineAfterDeclaration' }],
                     code: 'function f() {\nconst list = getList();\n\nlist.push(1);\n}',
                     output: 'function f() {\nconst list = getList();\nlist.push(1);\n}',
-                    filename: 'src/a.ts',
-                    errors: [{ messageId: 'blankLineAfterDeclaration' }],
                 },
                 {
-                    code: 'function f() {\nthis.loggerService.warn("dup");\n\nthrow new Error("dup");\n}',
-                    output: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}',
                     filename: 'src/a.ts',
                     errors: [{ messageId: 'blankLineAfterLogBeforeThrow' }],
+                    code: 'function f() {\nthis.loggerService.warn("dup");\n\nthrow new Error("dup");\n}',
+                    output: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}',
                 },
                 {
-                    code: 'function f() {\ndoWork();\nreturn 1;\n}',
-                    output: 'function f() {\ndoWork();\n\nreturn 1;\n}',
                     filename: 'src/a.ts',
                     errors: [{ messageId: 'missingBlankLine' }],
+                    code: 'function f() {\ndoWork();\nreturn 1;\n}',
+                    output: 'function f() {\ndoWork();\n\nreturn 1;\n}',
                 },
                 {
-                    code: 'function f(ok: boolean) {\ndoWork();\nif (ok) {\n    run();\n}\ndoNext();\n}',
-                    output: 'function f(ok: boolean) {\ndoWork();\n\nif (ok) {\n    run();\n}\n\ndoNext();\n}',
                     filename: 'src/a.ts',
                     errors: [{ messageId: 'missingBlankLine' }, { messageId: 'missingBlankLine' }],
+                    code: 'function f(ok: boolean) {\ndoWork();\nif (ok) {\n    run();\n}\ndoNext();\n}',
+                    output: 'function f(ok: boolean) {\ndoWork();\n\nif (ok) {\n    run();\n}\n\ndoNext();\n}',
                 },
             ],
         });
@@ -131,21 +131,21 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         tsRuleTester.run('member-ordering', memberOrderingRule, {
             valid: [
                 {
-                    code: 'type ICardProps = { id: string; name: string | null; note?: string; onClick: () => void; };',
                     options: [{ groupHandlers: true }],
+                    code: 'type ICardProps = { id: string; name: string | null; note?: string; onClick: () => void; };',
                 },
             ],
             invalid: [
                 {
-                    code: 'type ICardProps = { onClick: () => void; note?: string; id: string; };',
-                    output: 'type ICardProps = { id: string; note?: string; onClick: () => void; };',
                     options: [{ groupHandlers: true }],
                     errors: [{ messageId: 'invalidMemberOrder' }],
+                    code: 'type ICardProps = { onClick: () => void; note?: string; id: string; };',
+                    output: 'type ICardProps = { id: string; note?: string; onClick: () => void; };',
                 },
                 {
+                    errors: [{ messageId: 'invalidMemberOrder' }],
                     code: 'type IUser = { fullName: string | null; id: string; };',
                     output: 'type IUser = { id: string; fullName: string | null; };',
-                    errors: [{ messageId: 'invalidMemberOrder' }],
                 },
             ],
         });
@@ -155,16 +155,16 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         tsRuleTester.run('member-ordering', memberOrderingRule, {
             valid: [
                 {
-                    code: 'export function useUsers() {\n    return { veryLongKey: 1, id, fn: () => {} };\n}',
                     filename: 'src/app/users/hooks/useUsers.ts',
+                    code: 'export function useUsers() {\n    return { veryLongKey: 1, id, fn: () => {} };\n}',
                 },
             ],
             invalid: [
                 {
-                    code: 'const cfg = { fn: () => {}, age: 1, id };',
-                    output: 'const cfg = { id, age: 1, fn: () => {} };',
                     filename: 'src/app/users/hooks/useUsers.ts',
                     errors: [{ messageId: 'invalidMemberOrder' }],
+                    code: 'const cfg = { fn: () => {}, age: 1, id };',
+                    output: 'const cfg = { id, age: 1, fn: () => {} };',
                 },
             ],
         });

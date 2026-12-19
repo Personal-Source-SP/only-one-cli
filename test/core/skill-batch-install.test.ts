@@ -26,9 +26,9 @@ describe('installSkills repo-level batching and fallback', () => {
     let tempDir: string;
     const antigravity = AI_TOOLS.find((tool) => tool.value === 'antigravity')!;
     const deps = {
+        cwd: '',
         stdout: vi.fn(),
         stderr: vi.fn(),
-        cwd: '',
     } as unknown as ProgramDeps;
 
     beforeEach(async () => {
@@ -38,7 +38,7 @@ describe('installSkills repo-level batching and fallback', () => {
 
     afterEach(async () => {
         if (tempDir && existsSync(tempDir)) {
-            await rm(tempDir, { recursive: true, force: true });
+            await rm(tempDir, { force: true, recursive: true });
         }
     });
 
@@ -47,24 +47,24 @@ describe('installSkills repo-level batching and fallback', () => {
 
         const results = await installSkills({
             deps,
+            noIgnore: true,
             projectDir: tempDir,
             selectedTools: [antigravity],
             skillNames: ['database-migrations', 'postgres-patterns'],
-            noIgnore: true,
         });
 
         expect(installSkillsBatchViaSkillsCli).toHaveBeenCalledTimes(1);
         expect(installSkillsBatchViaSkillsCli).toHaveBeenCalledWith({
+            isGlobal: false,
             projectDir: tempDir,
+            selectedTools: [antigravity],
             source: 'affaan-m/everything-claude-code',
             skillNames: ['database-migrations', 'postgres-patterns'],
-            selectedTools: [antigravity],
-            isGlobal: false,
         });
         expect(installSkillViaSkillsCli).not.toHaveBeenCalled();
         expect(results).toEqual([
-            { toolId: 'antigravity', toolName: antigravity.name, skillName: 'database-migrations', status: 'success' },
-            { toolId: 'antigravity', toolName: antigravity.name, skillName: 'postgres-patterns', status: 'success' },
+            { status: 'success', toolId: 'antigravity', toolName: antigravity.name, skillName: 'database-migrations' },
+            { status: 'success', toolId: 'antigravity', toolName: antigravity.name, skillName: 'postgres-patterns' },
         ]);
     });
 
@@ -76,22 +76,22 @@ describe('installSkills repo-level batching and fallback', () => {
 
         const results = await installSkills({
             deps,
+            noIgnore: true,
             projectDir: tempDir,
             selectedTools: [antigravity],
             skillNames: ['database-migrations', 'postgres-patterns'],
-            noIgnore: true,
         });
 
         expect(installSkillsBatchViaSkillsCli).toHaveBeenCalledTimes(1);
         expect(installSkillsBatchViaSkillsCli).toHaveBeenCalledWith(
             expect.objectContaining({
-                source: 'affaan-m/everything-claude-code',
                 skillNames: ['postgres-patterns'],
+                source: 'affaan-m/everything-claude-code',
             }),
         );
         expect(results).toEqual([
-            { toolId: 'antigravity', toolName: antigravity.name, skillName: 'database-migrations', status: 'skipped' },
-            { toolId: 'antigravity', toolName: antigravity.name, skillName: 'postgres-patterns', status: 'success' },
+            { status: 'skipped', toolId: 'antigravity', toolName: antigravity.name, skillName: 'database-migrations' },
+            { status: 'success', toolId: 'antigravity', toolName: antigravity.name, skillName: 'postgres-patterns' },
         ]);
     });
 
@@ -105,21 +105,21 @@ describe('installSkills repo-level batching and fallback', () => {
 
         const results = await installSkills({
             deps,
+            noIgnore: true,
             projectDir: tempDir,
             selectedTools: [antigravity],
             skillNames: ['database-migrations', 'postgres-patterns'],
-            noIgnore: true,
         });
 
         expect(installSkillsBatchViaSkillsCli).toHaveBeenCalledTimes(1);
         expect(installSkillViaSkillsCli).toHaveBeenCalledTimes(2);
         expect(results).toEqual([
-            { toolId: 'antigravity', toolName: antigravity.name, skillName: 'database-migrations', status: 'success' },
+            { status: 'success', toolId: 'antigravity', toolName: antigravity.name, skillName: 'database-migrations' },
             {
+                status: 'failed',
                 toolId: 'antigravity',
                 toolName: antigravity.name,
                 skillName: 'postgres-patterns',
-                status: 'failed',
                 error: 'Skill missing upstream',
             },
         ]);
@@ -130,16 +130,16 @@ describe('installSkills repo-level batching and fallback', () => {
 
         const results = await installSkills({
             deps,
+            noIgnore: true,
             projectDir: tempDir,
             selectedTools: [antigravity],
             skillNames: ['search-first'],
-            noIgnore: true,
         });
 
         expect(installSkillsBatchViaSkillsCli).toHaveBeenCalledTimes(1);
         expect(installSkillViaSkillsCli).not.toHaveBeenCalled();
         expect(results).toEqual([
-            { toolId: 'antigravity', toolName: antigravity.name, skillName: 'search-first', status: 'failed', error: 'Network offline' },
+            { status: 'failed', toolId: 'antigravity', error: 'Network offline', skillName: 'search-first', toolName: antigravity.name },
         ]);
     });
 });

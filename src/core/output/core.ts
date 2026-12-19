@@ -44,7 +44,6 @@ export const printJson = (value: unknown, write: (line: string) => void): void =
 
 export const printProjects = (value: unknown, write: (line: string) => void): void => {
     const projects = Array.isArray(value) ? value : [];
-
     if (!projects.length) {
         write('No projects found.');
 
@@ -57,12 +56,11 @@ export const printProjects = (value: unknown, write: (line: string) => void): vo
 };
 
 export const printProjectStatus = (value: unknown, write: (line: string) => void): void => {
-    const project = value as Record<string, unknown>;
+    const project: Record<string, unknown> = value;
     write(`Project: ${project.name ?? project.id ?? '-'}`);
     write(`Status: ${project.status ?? '-'}`);
     write(`Files: ${project.fileCount ?? project.file_count ?? 0}`);
-    const indexingJob = project.indexingJob as Record<string, unknown> | undefined;
-
+    const indexingJob: Record<string, unknown> | undefined = project.indexingJob;
     if (indexingJob?.id) {
         write(`Indexing job: ${indexingJob.id}`);
     }
@@ -74,7 +72,6 @@ export const printProjectStatus = (value: unknown, write: (line: string) => void
 
 export const printJobs = (value: unknown, write: (line: string) => void): void => {
     const jobs = Array.isArray(value) ? value : value && typeof value === 'object' ? [value] : [];
-
     if (!jobs.length) {
         write('No jobs found.');
 
@@ -89,16 +86,15 @@ export const printJobs = (value: unknown, write: (line: string) => void): void =
 };
 
 export const printSearchResults = (value: unknown, write: (line: string) => void, query = ''): void => {
-    const response = value as {
+    const response: {
         results?: Array<Record<string, unknown>>;
         total?: number;
         structural?: {
             processes?: Array<Record<string, unknown>>;
             error?: { code: string; message: string };
         };
-    };
+    } = value;
     const results = response.results ?? [];
-
     if (!results.length) {
         write(query ? `No results for "${query}".` : 'No results found.');
     } else {
@@ -124,13 +120,12 @@ export const printStructuralError = (error: { code: string; message: string }, w
 };
 
 export const hasQueryBodyError = (value: unknown): boolean => {
-    const payload = value as { error?: { code?: string; message?: string } };
-
+    const payload: { error?: { code?: string; message?: string } } = value;
     return Boolean(payload.error?.code && payload.error?.message);
 };
 
 export const printImpact = (value: unknown, write: (line: string) => void): void => {
-    const impact = value as {
+    const impact: {
         target?: { id?: string; name?: string; type?: string; filePath?: string };
         risk?: string;
         impactedCount?: number;
@@ -149,22 +144,19 @@ export const printImpact = (value: unknown, write: (line: string) => void): void
             Array<{ depth?: number; id?: string; name?: string; filePath?: string; relationType?: string; confidence?: number }>
         >;
         error?: { code: string; message: string };
-    };
-
+    } = value;
     if (impact.error) {
         write(`${impact.error.code}: ${impact.error.message}`);
 
         return;
     }
 
-    // Target
     if (impact.target) {
         const t = impact.target;
         write(`Target: ${t.name ?? '-'} [${t.type ?? '-'}]`);
         write(`  File: ${t.filePath ?? '-'}`);
     }
 
-    // Summary
     write('');
     const summary = impact.summary ?? {};
     write(`Risk:             ${impact.risk ?? 'UNKNOWN'}`);
@@ -173,9 +165,7 @@ export const printImpact = (value: unknown, write: (line: string) => void): void
     write(`Flows affected:   ${summary.processes_affected ?? 0}`);
     write(`Modules affected: ${summary.modules_affected ?? 0}`);
 
-    // Affected processes
     const processes = impact.affected_processes ?? [];
-
     if (processes.length) {
         write('');
         write('Affected Flows:');
@@ -186,9 +176,7 @@ export const printImpact = (value: unknown, write: (line: string) => void): void
         }
     }
 
-    // Affected modules
     const modules = impact.affected_modules ?? [];
-
     if (modules.length) {
         write('');
         write('Affected Modules:');
@@ -198,10 +186,8 @@ export const printImpact = (value: unknown, write: (line: string) => void): void
         }
     }
 
-    // By depth
     const byDepth = impact.byDepth ?? {};
     const depthKeys = Object.keys(byDepth).sort((a, b) => Number(a) - Number(b));
-
     if (depthKeys.length) {
         write('');
         write('Call Chain (by depth):');
@@ -218,11 +204,11 @@ export const printImpact = (value: unknown, write: (line: string) => void): void
     }
 };
 
-type CallGraphNode = { uid?: string; id?: string; name?: string; filePath?: string; kind?: string };
-type CallGraphProcess = { id?: string; name?: string; step_index?: number; step_count?: number };
+type CallGraphNode = { id?: string; uid?: string; kind?: string; name?: string; filePath?: string };
+type CallGraphProcess = { id?: string; name?: string; step_count?: number; step_index?: number };
 
 export const printCallGraph = (value: unknown, write: (line: string) => void): void => {
-    const graph = value as {
+    const graph: {
         root?: { uid?: string; name?: string; kind?: string; filePath?: string; startLine?: number; endLine?: number };
         direction?: string;
         nodes?: CallGraphNode[];
@@ -240,17 +226,14 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
             processes?: CallGraphProcess[];
         };
         error?: { code: string; message: string };
-    };
-
+    } = value;
     if (graph.error) {
         write(`${graph.error.code}: ${graph.error.message}`);
 
         return;
     }
 
-    // Root symbol
     const root = graph.root;
-
     if (root) {
         write(`Symbol: ${root.name ?? '-'} [${root.kind ?? '-'}]`);
 
@@ -262,16 +245,13 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
 
     write(`Direction: ${graph.direction ?? '-'}`);
 
-    // Graph summary
     const uniqueNodes = graph.nodes?.length ?? 0;
     const totalEdges = graph.edges?.length ?? 0;
     write('');
     write(`Nodes: ${uniqueNodes}   Edges: ${totalEdges}`);
 
-    // Incoming callers (deduplicated by uid)
     const incomingCalls = graph.raw?.incoming?.calls ?? [];
     const uniqueCallers = dedupByUid(incomingCalls);
-
     if (uniqueCallers.length) {
         write('');
         write(`Callers (${uniqueCallers.length}):`);
@@ -282,9 +262,7 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
         }
     }
 
-    // Owning class
     const ownerClass = graph.raw?.incoming?.has_method ?? [];
-
     if (ownerClass.length) {
         write('');
         write('Defined in:');
@@ -295,10 +273,8 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
         }
     }
 
-    // Outgoing calls (deduplicated)
     const outgoingCalls = graph.raw?.outgoing?.calls ?? [];
     const uniqueCallees = dedupByUid(outgoingCalls);
-
     if (uniqueCallees.length) {
         write('');
         write(`Calls (${uniqueCallees.length}):`);
@@ -309,10 +285,8 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
         }
     }
 
-    // Property accesses (deduplicated)
     const accesses = graph.raw?.outgoing?.accesses ?? [];
     const uniqueAccesses = dedupByUid(accesses);
-
     if (uniqueAccesses.length) {
         write('');
         write(`Accesses (${uniqueAccesses.length}):`);
@@ -322,9 +296,7 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
         }
     }
 
-    // Related execution processes
     const processes = graph.raw?.processes ?? [];
-
     if (processes.length) {
         write('');
         write(`Execution Flows (${processes.length}):`);
@@ -337,10 +309,8 @@ export const printCallGraph = (value: unknown, write: (line: string) => void): v
 
 const dedupByUid = (nodes: CallGraphNode[]): CallGraphNode[] => {
     const seen = new Set<string>();
-
     return nodes.filter((n) => {
         const key = n.uid ?? n.id ?? n.name ?? '';
-
         if (seen.has(key)) return false;
 
         seen.add(key);
@@ -354,7 +324,7 @@ const formatScore = (value: unknown): string => {
 };
 
 const printStructuralSearch = (
-    structural: { processes?: Array<Record<string, unknown>>; error?: { code: string; message: string } } | undefined,
+    structural: { error?: { code: string; message: string }; processes?: Array<Record<string, unknown>> } | undefined,
     write: (line: string) => void,
 ): void => {
     if (!structural) return;

@@ -4,7 +4,7 @@ import { statSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const MAX_ARCHIVE_SIZE = 100 * 1024 * 1024; // 100MB
+const MAX_ARCHIVE_SIZE = 100 * 1024 * 1024;
 
 export interface ArchiveResult {
     zipPath: string;
@@ -13,15 +13,13 @@ export interface ArchiveResult {
 
 export function createArchive(repoPath: string): ArchiveResult {
     const zipPath = join(tmpdir(), `only-one-${randomUUID()}.zip`);
-
     execFileSync('git', ['archive', '--format=zip', 'HEAD', `--output=${zipPath}`], {
         cwd: repoPath,
         stdio: 'pipe',
-        timeout: 120_000, // 2 minute timeout
+        timeout: 120_000,
     });
 
     const sizeBytes = statSync(zipPath).size;
-
     return { zipPath, sizeBytes };
 }
 

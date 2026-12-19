@@ -1,12 +1,12 @@
 import * as toml from '@iarna/toml';
 
+import { isRecord } from '@/utils/index.js';
+
 export type McpConfigCodec = {
     extension: string;
-    parse: (content: string, path: string) => Record<string, unknown>;
     stringify: (config: Record<string, unknown>) => string;
+    parse: (content: string, path: string) => Record<string, unknown>;
 };
-
-import { isRecord } from '@/utils/index.js';
 
 const parseObject = (value: unknown, path: string, format: string): Record<string, unknown> => {
     if (!isRecord(value)) {
@@ -18,6 +18,7 @@ const parseObject = (value: unknown, path: string, format: string): Record<strin
 
 const jsonCodec: McpConfigCodec = {
     extension: 'json',
+    stringify: (config) => `${JSON.stringify(config, null, 4)}\n`,
     parse: (content, path) => {
         try {
             return parseObject(JSON.parse(content), path, 'JSON');
@@ -27,11 +28,11 @@ const jsonCodec: McpConfigCodec = {
             throw new Error(`Malformed JSON MCP configuration at '${path}': ${error instanceof Error ? error.message : String(error)}`);
         }
     },
-    stringify: (config) => `${JSON.stringify(config, null, 4)}\n`,
 };
 
 const tomlCodec: McpConfigCodec = {
     extension: 'toml',
+    stringify: (config) => toml.stringify(config as toml.JsonMap),
     parse: (content, path) => {
         try {
             return parseObject(toml.parse(content), path, 'TOML');
@@ -41,7 +42,6 @@ const tomlCodec: McpConfigCodec = {
             throw new Error(`Malformed TOML MCP configuration at '${path}': ${error instanceof Error ? error.message : String(error)}`);
         }
     },
-    stringify: (config) => toml.stringify(config as toml.JsonMap),
 };
 
 export { jsonCodec, tomlCodec };

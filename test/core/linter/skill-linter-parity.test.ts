@@ -45,7 +45,7 @@ describe('Skill <-> Linter Parity & Structure Validators', () => {
             expect(issues.some((i) => i.includes('src/rogue-dir'))).toBe(true);
             expect(issues.some((i) => i.includes('profiles'))).toBe(true);
         } finally {
-            fs.rmSync(tmp, { recursive: true, force: true });
+            fs.rmSync(tmp, { force: true, recursive: true });
         }
     });
 
@@ -68,7 +68,7 @@ describe('Skill <-> Linter Parity & Structure Validators', () => {
             expect(issues.some((i) => i.includes('hooks.ts'))).toBe(true);
             expect(issues.some((i) => i.includes('tests/flat.test.ts'))).toBe(true);
         } finally {
-            fs.rmSync(tmp, { recursive: true, force: true });
+            fs.rmSync(tmp, { force: true, recursive: true });
         }
     });
 });

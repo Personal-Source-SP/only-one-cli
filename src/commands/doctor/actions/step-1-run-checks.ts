@@ -29,7 +29,6 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     const isWindows = process.platform === 'win32';
     const home = homedir();
 
-    // 1. Môi trường: Node.js, npm, nvm, git
     const gitRes = await checkGit();
     results.push({ ...gitRes, category: 'Environment' });
 
@@ -38,24 +37,24 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
 
     try {
         const npmVersion = execFileSync('npm', ['--version'], {
-            encoding: 'utf-8',
             shell: isWindows,
+            encoding: 'utf-8',
             stdio: ['ignore', 'pipe', 'ignore'],
         }).trim();
         results.push({
-            category: 'Environment',
-            name: 'npm',
             ok: true,
-            detail: npmVersion,
+            name: 'npm',
             required: true,
+            detail: npmVersion,
+            category: 'Environment',
         });
     } catch {
         results.push({
-            category: 'Environment',
-            name: 'npm',
             ok: false,
-            detail: 'not found',
+            name: 'npm',
             required: true,
+            detail: 'not found',
+            category: 'Environment',
             remediation: 'Install Node.js & npm from https://nodejs.org/',
         });
     }
@@ -63,8 +62,8 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     try {
         const nvmOutput = isWindows
             ? execFileSync('nvm', ['version'], {
-                  encoding: 'utf-8',
                   shell: true,
+                  encoding: 'utf-8',
                   stdio: ['ignore', 'pipe', 'ignore'],
               }).trim()
             : execFileSync('bash', ['-c', 'source ~/.nvm/nvm.sh 2>/dev/null && nvm --version'], {
@@ -72,25 +71,24 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
                   stdio: ['ignore', 'pipe', 'ignore'],
               }).trim();
         results.push({
-            category: 'Environment',
             name: 'nvm',
-            ok: Boolean(nvmOutput),
-            detail: nvmOutput || 'not loaded in shell',
             required: false,
+            ok: Boolean(nvmOutput),
+            category: 'Environment',
+            detail: nvmOutput || 'not loaded in shell',
             remediation: nvmOutput ? undefined : 'Install or configure nvm (Node Version Manager)',
         });
     } catch {
         results.push({
-            category: 'Environment',
-            name: 'nvm',
             ok: false,
-            detail: 'not found',
+            name: 'nvm',
             required: false,
+            detail: 'not found',
+            category: 'Environment',
             remediation: 'Install nvm from https://github.com/nvm-sh/nvm',
         });
     }
 
-    // Target IDE resolution
     const rawTarget = options.targetEditorId || 'antigravity,claude';
     const selectedEditorIds = rawTarget
         .split(',')
@@ -107,32 +105,30 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         const editorDescriptor = target.vs || findVsEditor(target.id as any);
         const editorName = editorDescriptor?.name || target.id;
 
-        // 3. Setting Editor
         if (editorDescriptor) {
             const settingsPath = editorDescriptor.resolveSettingsPath(homedir(), process.platform as any);
 
             try {
                 await access(settingsPath);
                 results.push({
+                    ok: true,
+                    required: true,
+                    detail: settingsPath,
                     category: 'IDE Settings',
                     name: `${editorName} settings.json`,
-                    ok: true,
-                    detail: settingsPath,
-                    required: true,
                 });
             } catch {
                 results.push({
+                    ok: false,
+                    required: false,
                     category: 'IDE Settings',
                     name: `${editorName} settings.json`,
-                    ok: false,
                     detail: `Missing at ${settingsPath}`,
-                    required: false,
                     remediation: `Open ${editorName} to create initial settings or sync via only-one`,
                 });
             }
         }
 
-        // 7. Extensions: Check individually against VS_LIBRARY.extensions
         if (editorDescriptor && editorDescriptor.commandCandidates.length) {
             let installedExts: string[] = [];
 
@@ -143,11 +139,11 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
             for (const cmd of editorDescriptor.commandCandidates) {
                 try {
                     const extOutput = execFileSync(cmd, ['--list-extensions'], {
-                        encoding: 'utf-8',
                         env: cleanEnv,
                         shell: isWindows,
-                        stdio: ['ignore', 'pipe', 'pipe'],
+                        encoding: 'utf-8',
                         windowsHide: true,
+                        stdio: ['ignore', 'pipe', 'pipe'],
                     });
                     installedExts = extOutput
                         .split(/\r?\n/)
@@ -162,18 +158,17 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
             for (const extId of VS_LIBRARY.extensions) {
                 const isInstalled = installedExts.includes(extId.toLowerCase());
                 results.push({
+                    ok: isInstalled,
+                    required: false,
                     category: 'Extensions',
                     name: `extension: ${extId}`,
-                    ok: isInstalled,
                     detail: isInstalled ? 'Installed' : 'Missing',
-                    required: false,
                     remediation: isInstalled ? undefined : `Install extension ${extId} on ${editorName}`,
                 });
             }
         }
     }
 
-    // 4. Các MCP: Check using target IDE adapter global config + local mcp.json fallback
     let configuredMcps: string[] = [];
     const primaryMcpTarget = checkAllEditors
         ? 'antigravity'
@@ -184,7 +179,6 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     if (mcpAdapter) {
         try {
             const globalMcpPath = mcpAdapter.getConfigPath(homedir(), process.platform);
-
             if (existsSync(globalMcpPath)) {
                 const parsed = mcpAdapter.codec.parse(await readFile(globalMcpPath, 'utf-8'), globalMcpPath);
                 mcpServersObj = mcpAdapter.getMcpServers(parsed);
@@ -209,16 +203,15 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     for (const mcpManifest of MCPS) {
         const isConfigured = configuredMcps.includes(mcpManifest.id.toLowerCase());
         results.push({
+            required: false,
+            ok: isConfigured,
             category: 'MCP Servers',
             name: `MCP: ${mcpManifest.id}`,
-            ok: isConfigured,
             detail: isConfigured ? 'Configured in IDE/Workspace' : 'Not configured',
-            required: false,
             remediation: isConfigured ? undefined : `Configure MCP server '${mcpManifest.id}' via only-one`,
         });
     }
 
-    // 5. Skills: Check against SKILLS manifest (local workspace or global IDE config)
     const skillLocations = [
         { label: '.agents/skills', dir: join(cwd, '.agents', 'skills') },
         ...(checkAllEditors || selectedSet.has('antigravity')
@@ -231,35 +224,33 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     for (const skill of SKILLS) {
         const matchedLoc = skillLocations.find((loc) => existsSync(join(loc.dir, skill.name, 'SKILL.md')));
         const exists = Boolean(matchedLoc);
-
         results.push({
+            ok: exists,
+            required: false,
             category: 'Agent Skills',
             name: `skill: ${skill.name}`,
-            ok: exists,
             detail: matchedLoc ? matchedLoc.label : 'Missing',
-            required: false,
             remediation: exists ? undefined : `Sync skill '${skill.name}' via only-one setup --skill ${skill.name}`,
         });
     }
 
-    // Rules: Check AGENTS.md files + RULES manifest (local workspace or global IDE config)
     try {
         const rulesPath = join(cwd, '.agents', 'AGENTS.md');
         await access(rulesPath);
         results.push({
-            category: 'Agent Rules',
-            name: 'rules: .agents/AGENTS.md',
             ok: true,
-            detail: 'Present in project',
             required: false,
+            category: 'Agent Rules',
+            detail: 'Present in project',
+            name: 'rules: .agents/AGENTS.md',
         });
     } catch {
         results.push({
+            ok: false,
+            required: false,
             category: 'Agent Rules',
             name: 'rules: .agents/AGENTS.md',
-            ok: false,
             detail: 'Missing in project root',
-            required: false,
             remediation: 'Create .agents/AGENTS.md rules file',
         });
     }
@@ -276,18 +267,16 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
     for (const ruleManifest of RULES) {
         const matchedLoc = ruleLocations.find((loc) => existsSync(join(loc.dir, ruleManifest.sourceFile)));
         const exists = Boolean(matchedLoc);
-
         results.push({
+            ok: exists,
+            required: false,
             category: 'Agent Rules',
             name: `rule: ${ruleManifest.id}`,
-            ok: exists,
             detail: matchedLoc ? `${matchedLoc.label}/${ruleManifest.sourceFile}` : 'Missing',
-            required: false,
             remediation: exists ? undefined : `Install rule '${ruleManifest.id}' via only-one setup --rule ${ruleManifest.id}`,
         });
     }
 
-    // 6. Git, npm, docker ignore
     const ignoreFiles = [
         { name: '.gitignore', path: join(cwd, '.gitignore') },
         { name: '.npmignore', path: join(cwd, '.npmignore') },
@@ -298,25 +287,24 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         try {
             await access(ignoreFile.path);
             results.push({
-                category: 'Ignore Files',
-                name: ignoreFile.name,
                 ok: true,
-                detail: 'Present',
                 required: false,
+                detail: 'Present',
+                name: ignoreFile.name,
+                category: 'Ignore Files',
             });
         } catch {
             results.push({
-                category: 'Ignore Files',
-                name: ignoreFile.name,
                 ok: false,
-                detail: 'Missing',
                 required: false,
+                detail: 'Missing',
+                name: ignoreFile.name,
+                category: 'Ignore Files',
                 remediation: `Create ${ignoreFile.name} in project root if needed`,
             });
         }
     }
 
-    // 7. Agent Ecosystem Health (Skills drift/frontmatter, 15 Hooks, Sub-agents, Archive Lint) & Security Audit
     results.push(...(await runSkillsHealthChecks(cwd)));
     results.push(...(await runHooksHealthChecks(cwd)));
     results.push(...(await runSubagentsHealthChecks(cwd)));

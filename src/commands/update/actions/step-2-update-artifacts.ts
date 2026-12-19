@@ -13,14 +13,13 @@ export const updateArtifactsStep = async (
     isJsonOutput: boolean,
 ): Promise<void> => {
     const isGlobal = Boolean(options.global);
-    const result = await updateAgentArtifacts({ force: options.force, projectDir });
+    const result = await updateAgentArtifacts({ projectDir, force: options.force });
     const assetSync = await inspectAssetUpdates(projectDir, isGlobal);
 
     let assetUpdateResult = null;
     const itemsToUpdate = options.force
         ? assetSync.inspected.filter((i) => i.status !== 'removed')
         : [...assetSync.outdated, ...assetSync.missing];
-
     if (itemsToUpdate.length > 0) {
         assetUpdateResult = await applyAssetUpdates(projectDir, itemsToUpdate, isGlobal);
     }
@@ -38,13 +37,11 @@ export const updateArtifactsStep = async (
     }
 
     const lines = formatUpdateHumanLines(result);
-
     if (lines?.length) {
         deps.stdout(COLORS.success(lines[0]));
 
         for (let i = 1; i < lines.length; i++) {
             const line = lines[i];
-
             if (line.includes('skill:') || line.includes('command:')) {
                 deps.stdout(`  ${COLORS.primary(line.trim())}`);
             } else {

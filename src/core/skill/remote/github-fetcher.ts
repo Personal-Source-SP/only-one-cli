@@ -10,7 +10,7 @@ export async function fetchSkillContentFromGitHub(
     source: string,
     skillPath: string,
     branch = 'main',
-): Promise<{ content: string; hash: string }> {
+): Promise<{ hash: string; content: string }> {
     const rawUrl = `https://raw.githubusercontent.com/${source}/${branch}/${skillPath}`;
     const headers: Record<string, string> = {
         'User-Agent': 'only-one-cli',
@@ -21,15 +21,13 @@ export async function fetchSkillContentFromGitHub(
     }
 
     const res = await fetch(rawUrl, { headers });
-
     if (!res.ok) {
         throw new Error(`Failed to fetch skill from ${rawUrl}: ${res.statusText} (${res.status})`);
     }
 
     const content = await res.text();
     const hash = computeSha256(content);
-
-    return { content, hash };
+    return { hash, content };
 }
 
 export async function fetchGitHubRepoSkills(repo: string, branch = 'main'): Promise<GitHubSkillItem[]> {
@@ -44,13 +42,11 @@ export async function fetchGitHubRepoSkills(repo: string, branch = 'main'): Prom
     }
 
     const res = await fetch(url, { headers });
-
     if (!res.ok) {
         throw new Error(`Failed to fetch skills directory from ${repo}: ${res.statusText} (${res.status})`);
     }
 
-    const data = (await res.json()) as Array<{ name: string; path: string; type: string }>;
-
+    const data: Array<{ name: string; path: string; type: string }> = await res.json();
     return data
         .filter((item) => item.type === 'dir')
         .map((item) => ({

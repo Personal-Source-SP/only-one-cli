@@ -120,9 +120,15 @@ export const memberOrderingRule = {
                 ...(allowFix && sourceCode && items.every((p) => Array.isArray(p.range))
                     ? {
                           fix: (fixer) =>
-                              items.flatMap((item, idx) =>
-                                  item === sorted[idx].node ? [] : [fixer.replaceText(item, sourceCode.getText(sorted[idx].node))],
-                              ),
+                              items.flatMap((item, idx) => {
+                                  if (item === sorted[idx].node) return [];
+                                  const targetText = sourceCode.getText(item);
+                                  const srcText = sourceCode.getText(sorted[idx].node);
+                                  const targetSep = targetText.match(/[;,]\s*$/)?.[0] ?? '';
+                                  const srcCore = srcText.replace(/[;,]\s*$/, '');
+
+                                  return [fixer.replaceText(item, `${srcCore}${targetSep}`)];
+                              }),
                       }
                     : {}),
             });

@@ -19,14 +19,14 @@ export const executeAndReportComboStep = async (
 ): Promise<void> => {
     const results = await installCombo({
         deps,
+        combo,
         projectDir,
+        overwriteList,
         homeDir: homedir(),
         platform: process.platform,
         selectedTools: targetTools,
-        combo,
-        overwriteList,
-        noIgnore: options.ignore === false || Boolean(options.global),
         isGlobal: Boolean(options.global),
+        noIgnore: options.ignore === false || Boolean(options.global),
     });
 
     deps.stdout('\n==================================================');
@@ -46,14 +46,13 @@ export const executeAndReportComboStep = async (
         deps.stdout('\nRules:');
 
         for (const rule of results.rules) {
-            const statusColor =
-                rule.status === 'success' || rule.status === 'overwritten'
-                    ? COLORS.success
-                    : rule.status === 'skipped'
-                      ? COLORS.dim
-                      : rule.status === 'installed_not_ready'
-                        ? COLORS.warning
-                        : COLORS.error;
+            const statusColor = ['success', 'overwritten'].includes(rule.status)
+                ? COLORS.success
+                : rule.status === 'skipped'
+                  ? COLORS.dim
+                  : rule.status === 'installed_not_ready'
+                    ? COLORS.warning
+                    : COLORS.error;
             deps.stdout(
                 `  - ${COLORS.secondary(rule.ruleId)} in ${COLORS.primary(rule.toolName)}: ${statusColor(rule.status)}${rule.error ? ` (${rule.error})` : rule.details ? ` (${rule.details})` : ''}`,
             );
@@ -74,8 +73,11 @@ export const executeAndReportComboStep = async (
 
         for (const s of results.skills) {
             const toolName = targetTools.find((t) => t.value === s.toolId)?.name || s.toolId;
-            const statusColor =
-                s.status === 'success' || s.status === 'overwritten' ? COLORS.success : s.status === 'skipped' ? COLORS.dim : COLORS.error;
+            const statusColor = ['success', 'overwritten'].includes(s.status)
+                ? COLORS.success
+                : s.status === 'skipped'
+                  ? COLORS.dim
+                  : COLORS.error;
             deps.stdout(
                 `  - ${COLORS.secondary(s.skillName)} in ${COLORS.primary(toolName)}: ${statusColor(s.status)}${s.error ? ` (${s.error})` : ''}`,
             );

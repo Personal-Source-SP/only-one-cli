@@ -1,25 +1,25 @@
 export interface IndexVersionRow {
+    tags: string[];
     commitSha: string;
     createdAt: string;
     createdBy: string;
-    indexVersionId: string;
     isLatest: boolean;
     projectId: string;
     projectName: string;
-    tags: string[];
+    indexVersionId: string;
 }
 
 export interface BulkDryRunEntry {
     name: string;
     path: string;
-    tags: string[];
     skip: boolean;
+    tags: string[];
     excluded?: boolean;
 }
 
 export interface BulkSummaryStats {
+    failed: number;
     indexed: number;
     skipped: number;
     excluded: number;
-    failed: number;
 }

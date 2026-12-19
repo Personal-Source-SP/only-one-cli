@@ -45,6 +45,10 @@ import type {
     ToolsStepResult,
 } from './types.js';
 
+// ─── Package manifest helpers ─────────────────────────────────────────
+
+import { resolvePackageRoot } from '@/core/runtime/package-root.js';
+
 const execFileAsync = promisify(execFile);
 
 // ─── Combo manifests helper ──────────────────────────────────────────
@@ -52,10 +56,6 @@ const execFileAsync = promisify(execFile);
 const readComboManifests = async (): Promise<(ComboManifest & { id: string })[]> => {
     return COMBOS;
 };
-
-// ─── Package manifest helpers ─────────────────────────────────────────
-
-import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 const skillsDir = join(resolvePackageRoot(import.meta.url), 'assets/agents/skills');
 const configsDir = join(resolvePackageRoot(import.meta.url), 'assets/templates/configs');
@@ -73,7 +73,7 @@ const isPackageInstalled = async (pkg: PackageManifest, projectDir: string): Pro
 
             if (scope === 'global') args.push('-g');
 
-            await execFileAsync('npm', args, { cwd: projectDir, shell: true });
+            await execFileAsync('npm', args, { shell: true, cwd: projectDir });
 
             return true;
         } catch {
@@ -90,18 +90,15 @@ const npmInstall = async (name: string, scope: 'global' | 'local', projectDir: s
     if (scope === 'global') args.push('-g');
 
     try {
-        await execFileAsync('npm', args, { cwd: projectDir, timeout: 120000, shell: true });
+        await execFileAsync('npm', args, { shell: true, cwd: projectDir, timeout: 120000 });
 
         return true;
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
 
-        // error handled by caller
         throw new Error(`npm install failed for ${name}: ${message}`);
     }
 };
-
-// ─── Step 1: Tools ───────────────────────────────────────────────────
 
 export const executeToolsStep = async (
     deps: ProgramDeps,
@@ -109,7 +106,6 @@ export const executeToolsStep = async (
     selectedValuesOverride?: string[],
 ): Promise<ToolsStepResult | null> => {
     const tools = getAllowedAgentTargets().flatMap((target) => (target.agent ? [target.agent] : []));
-
     if (!tools.length) {
         deps.stdout('  No installable agent tools found');
 
@@ -130,19 +126,18 @@ export const executeToolsStep = async (
         const choices = tools.map((t) => {
             const configured = t.skillsDir ? existsSync(join(projectDir, t.skillsDir)) : false;
             const detected = t.detectionPaths ? t.detectionPaths.some((p) => existsSync(join(projectDir, p))) : false;
-
             return {
+                detected,
+                configured,
                 name: t.name,
                 value: t.value,
-                configured,
-                detected,
             };
         });
 
-        const selectCheckbox = (deps.prompts?.checkbox ?? searchableMultiSelect) as (config: any) => Promise<string[]>;
+        const selectCheckbox: (config: any) => Promise<string[]> = deps.prompts?.checkbox ?? searchableMultiSelect;
         selectedValues = await selectCheckbox({
-            message: 'Select agent tools to initialize:',
             choices,
+            message: 'Select agent tools to initialize:',
             validate: (selected: string[]) => {
                 if (!selected.length) return 'Select at least one tool';
 
@@ -154,11 +149,8 @@ export const executeToolsStep = async (
     if (!selectedValues.length) return null;
 
     const selectedTools = tools.filter((tool) => selectedValues.includes(tool.value));
-
     return { selectedTools };
 };
-
-// ─── Step 2: Packages ─────────────────────────────────────────────────
 
 export const executePackagesStep = async (
     deps: ProgramDeps,
@@ -166,7 +158,6 @@ export const executePackagesStep = async (
     selectedNamesOverride?: string[],
 ): Promise<PackagesStepResult | null> => {
     const manifests = await readPackageManifests();
-
     if (manifests.length === 0) {
         deps.stdout('  No packages available');
 
@@ -178,7 +169,6 @@ export const executePackagesStep = async (
     if (selectedNamesOverride) {
         for (const name of selectedNamesOverride) {
             const found = manifests.find((m) => m.id === name);
-
             if (!found) {
                 throw new Error(`Package '${name}' not found in assets/packages`);
             }
@@ -189,19 +179,18 @@ export const executePackagesStep = async (
         const choices = await Promise.all(
             manifests.map(async (pkg) => {
                 const configured = await isPackageInstalled(pkg, projectDir);
-
                 return {
-                    name: pkg.description ? `${pkg.id} — ${pkg.description}` : pkg.id,
-                    value: pkg.id,
                     configured,
+                    value: pkg.id,
+                    name: pkg.description ? `${pkg.id} — ${pkg.description}` : pkg.id,
                 };
             }),
         );
 
-        const selectCheckbox = (deps.prompts?.checkbox ?? searchableMultiSelect) as (config: any) => Promise<string[]>;
+        const selectCheckbox: (config: any) => Promise<string[]> = deps.prompts?.checkbox ?? searchableMultiSelect;
         selectedNames = await selectCheckbox({
-            message: 'Select packages to install:',
             choices,
+            message: 'Select packages to install:',
         });
     }
 
@@ -209,8 +198,6 @@ export const executePackagesStep = async (
 
     return { installedPackages: selectedNames };
 };
-
-// ─── Step 3: Skills ───────────────────────────────────────────────────
 
 export const executeSkillsStep = async (
     deps: ProgramDeps,
@@ -232,7 +219,6 @@ export const executeSkillsStep = async (
 
         try {
             const s = await stat(fullPath);
-
             if (s.isDirectory()) skillNames.push(name);
         } catch {
             // skip unreadable entries
@@ -268,15 +254,15 @@ export const executeSkillsStep = async (
 
             return {
                 name,
-                value: name,
                 configured,
+                value: name,
             };
         });
 
-        const selectCheckbox = (deps.prompts?.checkbox ?? searchableMultiSelect) as (config: any) => Promise<string[]>;
+        const selectCheckbox: (config: any) => Promise<string[]> = deps.prompts?.checkbox ?? searchableMultiSelect;
         selectedSkillNames = await selectCheckbox({
-            message: 'Select skills to install:',
             choices,
+            message: 'Select skills to install:',
         });
     }
 
@@ -310,18 +296,17 @@ export const executeConfigsStep = async (
         } else {
             const choices = Object.entries(CONFIGS).map(([name, config]) => {
                 const alreadyExists = existsSync(join(projectDir, name));
-
                 return {
-                    name: config.description ? `${name} — ${config.description}` : name,
                     value: name,
                     configured: alreadyExists,
+                    name: config.description ? `${name} — ${config.description}` : name,
                 };
             });
 
-            const selectCheckbox = (deps.prompts?.checkbox ?? searchableMultiSelect) as (config: any) => Promise<string[]>;
+            const selectCheckbox: (config: any) => Promise<string[]> = deps.prompts?.checkbox ?? searchableMultiSelect;
             selectedConfigNames = await selectCheckbox({
-                message: 'Select configuration templates to copy:',
                 choices,
+                message: 'Select configuration templates to copy:',
             });
         }
 
@@ -334,8 +319,6 @@ export const executeConfigsStep = async (
         return null;
     }
 };
-
-// ─── Orchestrator ─────────────────────────────────────────────────────
 
 export const executeInitCommand = async (originalDeps: ProgramDeps, request: InitCommandRequest): Promise<InitCommandResponse | null> => {
     try {
@@ -350,12 +333,11 @@ export const executeInitCommand = async (originalDeps: ProgramDeps, request: Ini
         const options = request.options;
 
         const selections = await promptInitSelections(deps, {
-            explicitTools: options.tools || options.tool || options.ide || options.target,
             explicitCombo: options.combo,
-            explicitPackages: options.packages,
             explicitSkills: options.skills,
+            explicitPackages: options.packages,
+            explicitTools: options.tools || options.tool || options.ide || options.target,
         });
-
         if (!selections) {
             deps.stdout('\nInitialization cancelled. No changes were made.');
 
@@ -364,26 +346,22 @@ export const executeInitCommand = async (originalDeps: ProgramDeps, request: Ini
 
         const ignoreTargets = await selectIgnoreTargets(deps);
 
-        // Build aggregate plan (pure planning, zero side effects)
         const plan = await buildInitPlan({
             projectDir,
             selections,
         });
 
-        // Print Pre-execution summary
         if (!isJson) {
             const summaryText = renderPreExecutionSummary(plan);
             deps.stdout(`\n${summaryText}\n`);
         }
 
-        // Final confirmation
         if (deps.prompts?.checkbox) {
             const confirmFn = deps.prompts?.confirm ?? confirm;
             const proceed = await confirmFn({
-                message: 'Proceed with the above initialization plan?',
                 default: true,
+                message: 'Proceed with the above initialization plan?',
             });
-
             if (!proceed) {
                 deps.stdout('\nInitialization cancelled. No changes were made.');
 
@@ -391,7 +369,6 @@ export const executeInitCommand = async (originalDeps: ProgramDeps, request: Ini
             }
         }
 
-        // Execute frozen plan
         if (!isJson) {
             deps.stdout('\nExecuting initialization plan...');
         }
@@ -410,30 +387,29 @@ export const executeInitCommand = async (originalDeps: ProgramDeps, request: Ini
         }
 
         const installedPackages = result.results
-            .filter((r) => r.item.category === 'package' && (r.status === 'installed' || r.status === 'overwritten'))
+            .filter((r) => r.item.category === 'package' && ['installed', 'overwritten'].includes(r.status))
             .map((r) => r.item.name);
         const installedSkills = result.results
-            .filter((r) => r.item.category === 'skill' && (r.status === 'installed' || r.status === 'overwritten'))
+            .filter((r) => r.item.category === 'skill' && ['installed', 'overwritten'].includes(r.status))
             .map((r) => r.item.name);
         const selectedConfigs = result.results
-            .filter((r) => r.item.category === 'config' && (r.status === 'installed' || r.status === 'overwritten'))
+            .filter((r) => r.item.category === 'config' && ['installed', 'overwritten'].includes(r.status))
             .map((r) => r.item.name);
         const selectedMcps = result.results
-            .filter((r) => r.item.category === 'mcp' && (r.status === 'installed' || r.status === 'overwritten'))
+            .filter((r) => r.item.category === 'mcp' && ['installed', 'overwritten'].includes(r.status))
             .map((r) => r.item.name);
-
         return {
             projectDir,
+            mcpStep: { selectedMcps },
+            skillsStep: { installedSkills },
+            configsStep: { selectedConfigs },
+            packagesStep: { installedPackages },
             toolsStep: {
                 selectedTools: getAllowedAgentTargets()
                     .filter((t) => plan.selectedTools.includes(t.id))
                     .map((t) => t.agent!)
                     .filter(Boolean),
             },
-            packagesStep: { installedPackages },
-            skillsStep: { installedSkills },
-            configsStep: { selectedConfigs },
-            mcpStep: { selectedMcps },
         };
     } catch (error: any) {
         if (error?.name === 'ExitPromptError' || error?.message?.includes('force closed')) {
@@ -452,17 +428,15 @@ export const executeInitCommand = async (originalDeps: ProgramDeps, request: Ini
     }
 };
 
-// ─── Result printer ───────────────────────────────────────────────────
-
 export const printInitResult = (deps: ProgramDeps, parentJson: boolean, result: InitCommandResponse): void => {
     if (parentJson) {
         printJson(
             {
-                tools: result.toolsStep?.selectedTools.map((t) => t.value),
-                packages: result.packagesStep?.installedPackages,
+                mcps: result.mcpStep?.selectedMcps,
                 skills: result.skillsStep?.installedSkills,
                 configs: result.configsStep?.selectedConfigs,
-                mcps: result.mcpStep?.selectedMcps,
+                packages: result.packagesStep?.installedPackages,
+                tools: result.toolsStep?.selectedTools.map((t) => t.value),
             },
             deps.stdout,
         );
@@ -493,12 +467,10 @@ export const printInitResult = (deps: ProgramDeps, parentJson: boolean, result: 
     }
 
     const projectDir = result.projectDir;
-
     if (projectDir) {
         const activeTools = getAllowedAgentTargets()
             .flatMap((target) => (target.agent ? [target.agent] : []))
             .filter((t) => t.skillsDir && existsSync(join(projectDir, t.skillsDir)));
-
         if (activeTools.length > 0) {
             deps.stdout('\n==================================================');
             deps.stdout('                READINESS REPORT');
@@ -523,20 +495,18 @@ export const printInitResult = (deps: ProgramDeps, parentJson: boolean, result: 
                 if (mcpId === 'github') secretKey = 'GITHUB_PERSONAL_ACCESS_TOKEN';
 
                 return {
-                    id: wf.name,
                     mcpId,
                     secretKey,
                     usageNote,
+                    id: wf.name,
                 };
             });
 
             for (const workflow of workflows) {
                 const commandPaths = activeTools.map((tool) => {
                     const adapter = CommandAdapterRegistry.get(tool.value);
-
                     return adapter ? join(projectDir, normalizeStructureCommandPath(adapter.getFilePath(workflow.id), workflow.id)) : '';
                 });
-
                 if (!commandPaths.some((path) => path && existsSync(path))) continue;
 
                 deps.stdout(`\n  ${workflow.id} workflow:`);
@@ -546,24 +516,21 @@ export const printInitResult = (deps: ProgramDeps, parentJson: boolean, result: 
 
                 if (workflow.mcpId) {
                     const configuredIdes: string[] = [];
-                    const incompleteIdes: { name: string; path: string }[] = [];
+                    const incompleteIdes: { path: string; name: string }[] = [];
 
                     for (const adapter of [cursorMcpAdapter, antigravityMcpAdapter]) {
                         try {
                             const path = adapter.getConfigPath(homedir(), process.platform);
-
                             if (existsSync(path)) {
-                                const config = parseJsoncObject(readFileSync(path, 'utf8')) as any;
-                                const mcpConfig = config?.mcpServers?.[workflow.mcpId] as any;
-
+                                const config: any = parseJsoncObject(readFileSync(path, 'utf8'));
+                                const mcpConfig: any = config?.mcpServers?.[workflow.mcpId];
                                 if (mcpConfig) {
                                     configuredIdes.push(adapter.name);
 
                                     if (workflow.secretKey) {
                                         const credentialValue = mcpConfig.env?.[workflow.secretKey];
-
                                         if (credentialValue === undefined || credentialValue === '') {
-                                            incompleteIdes.push({ name: adapter.name, path });
+                                            incompleteIdes.push({ path, name: adapter.name });
                                         }
                                     }
                                 }

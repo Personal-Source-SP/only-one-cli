@@ -29,9 +29,8 @@ vi.mock('node:child_process', () => ({
 
 describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5.3)', () => {
     it('skill command prompts agent target first, then skills with checked defaults', async () => {
-        const checkboxCalls: Array<{ message: string; choices: any[] }> = [];
+        const checkboxCalls: Array<{ choices: any[]; message: string }> = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: () => {},
             prompts: {
                 checkbox: async (opts) => {
                     checkboxCalls.push({ message: opts.message, choices: opts.choices });
@@ -43,9 +42,10 @@ describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5
                     return [];
                 },
             },
+            stdout: () => {},
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createSkillCommand(deps as ProgramDeps);
@@ -56,14 +56,13 @@ describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5
         expect(checkboxCalls[1].message).toContain('Select custom skills to add');
         expect(checkboxCalls[1].choices.every((c) => c.checked)).toBe(true);
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 
     it('mcp command prompts target IDE first, then MCP servers with checked defaults', async () => {
-        const checkboxCalls: Array<{ message: string; choices: any[] }> = [];
+        const checkboxCalls: Array<{ choices: any[]; message: string }> = [];
         const deps: Partial<ProgramDeps> = {
             cwd: testProjectDir,
-            stdout: () => {},
             env: { HOME: testProjectDir },
             prompts: {
                 checkbox: async (opts) => {
@@ -76,9 +75,10 @@ describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5
                     return [];
                 },
             },
+            stdout: () => {},
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createMcpCommand(deps as ProgramDeps);
@@ -88,14 +88,13 @@ describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5
         expect(checkboxCalls[0].message).toContain('Select target IDEs');
         expect(checkboxCalls[1].message).toContain('Select MCP servers');
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 
     it('combo command prompts agent target first, then combo choices', async () => {
-        const checkboxCalls: Array<{ message: string; choices: any[] }> = [];
+        const checkboxCalls: Array<{ choices: any[]; message: string }> = [];
         const deps: Partial<ProgramDeps> = {
             cwd: testProjectDir,
-            stdout: () => {},
             env: { HOME: testProjectDir },
             prompts: {
                 checkbox: async (opts) => {
@@ -110,9 +109,10 @@ describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5
                     return [];
                 },
             },
+            stdout: () => {},
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createComboCommand(deps as ProgramDeps);
@@ -122,6 +122,6 @@ describe('Regression & Integration for Agent-First Selections (Tasks 5.1, 5.2, 5
         expect(checkboxCalls[0].message).toContain('Select target IDEs/Tools');
         expect(checkboxCalls[1].message).toContain('Select combos to install');
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 });

@@ -11,7 +11,6 @@ export const loadComboManifestsStep = async (
     assertProjectDirectory(projectDir);
 
     const availableCombos = await readComboManifests();
-
     if (!availableCombos?.length) {
         deps.stdout(COLORS.warning('No predefined combos available in assets/combos.'));
     }

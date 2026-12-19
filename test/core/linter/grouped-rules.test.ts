@@ -13,9 +13,9 @@ import { noTrivialAssertionsRule } from '../../../assets/devenv/linter/rules/tes
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
         parserOptions: { ecmaFeatures: { jsx: true } },
     },
 });
@@ -23,87 +23,87 @@ const tsRuleTester = new RuleTester({
 describe('Grouped ESLint v9 Custom Rules', () => {
     it('validates tests/no-trivial-assertions', () => {
         tsRuleTester.run('no-trivial-assertions', noTrivialAssertionsRule, {
-            valid: [{ code: 'expect(user.id).toBe("u-1");', filename: 'user.test.ts' }],
+            valid: [{ filename: 'user.test.ts', code: 'expect(user.id).toBe("u-1");' }],
             invalid: [
-                { code: 'expect(res).toBeDefined();', filename: 'user.test.ts', errors: [{ messageId: 'trivialAssertion' }] },
-                { code: 'expect(ok).toBe(true);', filename: 'user.spec.ts', errors: [{ messageId: 'trivialAssertion' }] },
+                { filename: 'user.test.ts', code: 'expect(res).toBeDefined();', errors: [{ messageId: 'trivialAssertion' }] },
+                { filename: 'user.spec.ts', code: 'expect(ok).toBe(true);', errors: [{ messageId: 'trivialAssertion' }] },
             ],
         });
     });
 
     it('validates clean-code/async-safety (*Async must be awaited)', () => {
         tsRuleTester.run('async-safety', asyncSafetyRule, {
+            invalid: [{ code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] }],
             valid: [
                 { code: 'async function f() { const res = await loadAsync(); return res; }' },
                 { code: 'async function f() { return await load(); }' },
             ],
-            invalid: [{ code: 'function f() { loadAsync(); }', errors: [{ messageId: 'missingAwait' }] }],
         });
     });
 
     it('validates nestjs rules', () => {
         tsRuleTester.run('layer-boundaries-controller', layerBoundariesRule, {
-            valid: [{ code: 'import { UserService } from "./user.service";', filename: 'user.controller.ts' }],
+            valid: [{ filename: 'user.controller.ts', code: 'import { UserService } from "./user.service";' }],
             invalid: [
                 {
-                    code: 'import { EntityManager } from "@mikro-orm/core";',
                     filename: 'user.controller.ts',
+                    code: 'import { EntityManager } from "@mikro-orm/core";',
                     errors: [{ messageId: 'noDbInController' }, { messageId: 'noDbInController' }],
                 },
             ],
         });
 
         tsRuleTester.run('layer-boundaries-service', layerBoundariesRule, {
-            valid: [{ code: 'import { Injectable } from "@nestjs/common";', filename: 'user.service.ts' }],
+            valid: [{ filename: 'user.service.ts', code: 'import { Injectable } from "@nestjs/common";' }],
             invalid: [
                 {
-                    code: 'import { Body } from "@nestjs/common";',
                     filename: 'user.service.ts',
                     errors: [{ messageId: 'noHttpInService' }],
+                    code: 'import { Body } from "@nestjs/common";',
                 },
             ],
         });
 
         tsRuleTester.run('no-types-in-service', noTypesInServiceRule, {
-            valid: [{ code: 'export class UserService {}', filename: 'user.service.ts' }],
+            valid: [{ filename: 'user.service.ts', code: 'export class UserService {}' }],
             invalid: [
                 {
-                    code: 'export interface LocalDto { id: string; }',
                     filename: 'user.service.ts',
                     errors: [{ messageId: 'noTypesInService' }],
+                    code: 'export interface LocalDto { id: string; }',
                 },
             ],
         });
 
         tsRuleTester.run('layer-boundaries-dto', layerBoundariesRule, {
-            valid: [{ code: 'import { IsString } from "class-validator";', filename: 'dtos/create-user.dto.ts' }],
+            valid: [{ filename: 'dtos/create-user.dto.ts', code: 'import { IsString } from "class-validator";' }],
             invalid: [
                 {
-                    code: 'import { User } from "../entities/user.entity";',
                     filename: 'dtos/create-user.dto.ts',
                     errors: [{ messageId: 'noDbCouplingInDto' }],
+                    code: 'import { User } from "../entities/user.entity";',
                 },
             ],
         });
 
         tsRuleTester.run('no-hardcoded-exception-string', noHardcodedExceptionStringRule, {
-            valid: [{ code: 'throw new NotFoundException(AppError.USER_NOT_FOUND);', filename: 'user.service.ts' }],
+            valid: [{ filename: 'user.service.ts', code: 'throw new NotFoundException(AppError.USER_NOT_FOUND);' }],
             invalid: [
                 {
-                    code: 'throw new NotFoundException("User not found");',
                     filename: 'user.service.ts',
                     errors: [{ messageId: 'hardcodedException' }],
+                    code: 'throw new NotFoundException("User not found");',
                 },
             ],
         });
 
         tsRuleTester.run('layer-boundaries-shared', layerBoundariesRule, {
-            valid: [{ code: 'export const formatDate = (d: Date) => d.toISOString();', filename: 'src/shared/date.ts' }],
+            valid: [{ filename: 'src/shared/date.ts', code: 'export const formatDate = (d: Date) => d.toISOString();' }],
             invalid: [
                 {
-                    code: 'import { UserService } from "../modules/user/user.service";',
                     filename: 'src/shared/helper.ts',
                     errors: [{ messageId: 'noEntityInShared' }],
+                    code: 'import { UserService } from "../modules/user/user.service";',
                 },
             ],
         });
@@ -111,50 +111,50 @@ describe('Grouped ESLint v9 Custom Rules', () => {
 
     it('validates nextjs rules', () => {
         tsRuleTester.run('type-conventions', typeConventionsRule, {
-            valid: [
-                { code: 'interface ICardProps { title: string; }', filename: 'Card.tsx' },
-                { code: 'export type User = { profile: UserProfile };', filename: 'src/types/user.ts' },
-                { code: 'interface IButtonProps { label: string; }', filename: 'Button.tsx' },
-                {
-                    code: 'type ICardProps = { title: string };',
-                    filename: 'Card.tsx',
-                    options: [{ propsMustBeInterface: false }],
-                },
-            ],
             invalid: [
                 {
-                    code: 'type ICardProps = { title: string };',
                     filename: 'Card.tsx',
                     errors: [{ messageId: 'useInterface' }],
+                    code: 'type ICardProps = { title: string };',
                 },
                 {
-                    code: 'interface OrderRecord { id: string; }',
                     filename: 'OrderCard.tsx',
+                    code: 'interface OrderRecord { id: string; }',
                     errors: [{ messageId: 'noDomainTypesInTsx' }],
+                },
+            ],
+            valid: [
+                { filename: 'Card.tsx', code: 'interface ICardProps { title: string; }' },
+                { filename: 'src/types/user.ts', code: 'export type User = { profile: UserProfile };' },
+                { filename: 'Button.tsx', code: 'interface IButtonProps { label: string; }' },
+                {
+                    filename: 'Card.tsx',
+                    options: [{ propsMustBeInterface: false }],
+                    code: 'type ICardProps = { title: string };',
                 },
             ],
         });
 
         tsRuleTester.run('no-raw-fetch-in-ui', noRawFetchInUiRule, {
-            valid: [{ code: 'const { data } = useUsers();', filename: 'components/UserList.tsx' }],
+            valid: [{ filename: 'components/UserList.tsx', code: 'const { data } = useUsers();' }],
             invalid: [
                 {
-                    code: 'async function load() { return fetch("/api/users"); }',
                     filename: 'components/UserList.tsx',
                     errors: [{ messageId: 'noRawFetchInUi' }],
+                    code: 'async function load() { return fetch("/api/users"); }',
                 },
             ],
         });
 
         tsRuleTester.run('client-boundary', clientBoundaryRule, {
             valid: [
-                { code: '"use client";\nimport { useState } from "react";\nexport const W = () => useState(0);', filename: 'Widget.tsx' },
+                { filename: 'Widget.tsx', code: '"use client";\nimport { useState } from "react";\nexport const W = () => useState(0);' },
             ],
             invalid: [
                 {
-                    code: '"use client";\nimport fs from "node:fs";\nexport function Bad() { return <button onClick={() => {}}>x</button>; }',
                     filename: 'Widget.tsx',
                     errors: [{ messageId: 'noServerImportInClient' }],
+                    code: '"use client";\nimport fs from "node:fs";\nexport function Bad() { return <button onClick={() => {}}>x</button>; }',
                 },
             ],
         });

@@ -13,12 +13,12 @@ export const confirmComboOverwriteStep = async (
     force = false,
 ): Promise<string[]> => {
     const checks = await checkExistingComboComponents({
+        combo,
+        isGlobal,
         projectDir,
         homeDir: homedir(),
         platform: process.platform,
         selectedTools: targetTools,
-        combo,
-        isGlobal,
     });
 
     const alreadyExisting = checks.filter((c) => c.exists);
@@ -33,9 +33,9 @@ export const confirmComboOverwriteStep = async (
         overwriteList = await deps.prompts.checkbox({
             message: `The following components in combo '${combo.name}' already exist. Select which ones you want to overwrite/reinstall:`,
             choices: alreadyExisting.map((c) => ({
-                name: c.isOutdated && c.versionDiff ? `${c.label} [UPDATE: ${c.versionDiff}]` : c.label,
                 value: c.id,
                 checked: Boolean(c.isOutdated),
+                name: c.isOutdated && c.versionDiff ? `${c.label} [UPDATE: ${c.versionDiff}]` : c.label,
             })),
         });
     }

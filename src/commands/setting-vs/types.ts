@@ -1,5 +1,5 @@
 export interface SettingVsCommandOptions {
-    editors?: string;
     force?: boolean;
+    editors?: string;
     settings?: string;
 }

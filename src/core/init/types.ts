@@ -1,17 +1,17 @@
 import type { AgentToolOption } from '@/core/agent/tools.js';
 
 export interface InitCommandOptions {
+    ide?: string;
     step?: string;
     skip?: string;
-    combo?: string;
-    noIgnore?: boolean;
-    tools?: string;
-    packages?: string;
-    skills?: string;
-    configs?: string;
-    target?: string;
     tool?: string;
-    ide?: string;
+    combo?: string;
+    tools?: string;
+    skills?: string;
+    target?: string;
+    configs?: string;
+    packages?: string;
+    noIgnore?: boolean;
 }
 
 export interface ToolsStepResult {
@@ -33,10 +33,10 @@ export interface ConfigsStepResult {
 }
 
 export interface InitCommandRequest {
-    command: import('commander').Command;
-    json?: boolean;
-    path?: string;
     options: InitCommandOptions;
+    command: import('commander').Command;
+    path?: string;
+    json?: boolean;
 }
 
 export interface McpStepResult {
@@ -44,18 +44,18 @@ export interface McpStepResult {
 }
 
 export interface InitCommandResponse {
+    projectDir?: string;
+    mcpStep?: McpStepResult;
     toolsStep?: ToolsStepResult;
-    packagesStep?: PackagesStepResult;
     skillsStep?: SkillsStepResult;
     configsStep?: ConfigsStepResult;
-    mcpStep?: McpStepResult;
-    projectDir?: string;
+    packagesStep?: PackagesStepResult;
 }
 
 export interface ComboManifest {
     name: string;
-    description?: string;
-    packages?: string[];
     skills?: string[];
     configs?: string[];
+    packages?: string[];
+    description?: string;
 }

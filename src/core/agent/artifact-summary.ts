@@ -18,30 +18,29 @@ export const buildAgentArtifactSummaries = (
         const commandPath = resolveStructureCommandPath(projectDir, toolId, commandId);
         const commandAdapter = CommandAdapterRegistry.get(toolId);
         const invokeLabel = commandAdapter?.getInvokeLabel(commandId) ?? `${toolId} skill:${skillName}`;
-
         return {
-            commandInstalled: commandPath ? existsSync(commandPath) : false,
-            commandOverwritten: false,
-            commandPath,
-            commandSkipped: !commandAdapter,
-            invokeLabel,
-            skillInstalled: existsSync(skillPath),
-            skillOverwritten: false,
-            skillPath,
             toolId,
+            skillPath,
+            commandPath,
+            invokeLabel,
+            skillOverwritten: false,
+            commandOverwritten: false,
+            commandSkipped: !commandAdapter,
+            skillInstalled: existsSync(skillPath),
+            commandInstalled: commandPath ? existsSync(commandPath) : false,
         };
     });
 
 export const formatAgentToolInstruction = (toolId: string, invokeLabel: string): string[] => {
     const lines: string[] = [];
 
-    if (toolId === 'cursor' || toolId === 'windsurf') {
+    if (['cursor', 'windsurf'].includes(toolId)) {
         lines.push('    Type the slash command in your chat window:');
         lines.push(`      ${invokeLabel}`);
     } else if (toolId === 'claude') {
         lines.push('    Run the command in Claude Code chat:');
         lines.push(`      /${basename(invokeLabel, '.md')}`);
-    } else if (toolId === 'cline' || toolId === 'roocode') {
+    } else if (['cline', 'roocode'].includes(toolId)) {
         lines.push('    Tag the command/instruction file in your chat:');
         lines.push(`      @${invokeLabel}`);
     } else {

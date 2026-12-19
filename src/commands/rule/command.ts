@@ -26,7 +26,6 @@ export function createRuleCommand(deps: ProgramDeps): Command {
         .action(async (pathArg: string | undefined, idsArg: string | undefined, options: RuleCommandOptions) => {
             const targetDir = options.global ? homedir() : pathArg;
             const { projectDir, rules } = loadRuleManifestsStep(deps, targetDir);
-
             if (!rules?.length) {
                 return;
             }
@@ -44,7 +43,6 @@ export function createRuleCommand(deps: ProgramDeps): Command {
                 agentName,
                 Boolean(options.global),
             );
-
             if (!selectedRuleIds?.length) {
                 deps.stdout('No rules selected. Exiting.');
 
@@ -64,6 +62,5 @@ export function createRuleCommand(deps: ProgramDeps): Command {
                 Boolean(options.global),
             );
         });
-
     return cmd;
 }

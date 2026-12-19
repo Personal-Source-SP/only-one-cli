@@ -14,8 +14,8 @@ import { executePackageActions } from './package-installer.js';
 import type { ExecutedItemResult, InitPlan, InitResult } from './plan-types.js';
 
 export interface ExecutePlanOptions {
-    deps: ProgramDeps;
     plan: InitPlan;
+    deps: ProgramDeps;
     noIgnore?: boolean;
 }
 
@@ -29,19 +29,17 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
     let skippedCount = 0;
     let failedCount = 0;
 
-    // 1. Packages
     const pkgItems = plan.items.filter((i) => i.category === 'package');
-
     if (pkgItems.length > 0) {
         const selectedPackageIds = pkgItems.map((i) => i.name);
         const overwriteList = pkgItems.filter((i) => i.state === 'existing').map((i) => i.name);
 
         const pkgRes = await executePackageActions({
             deps,
-            projectDir: plan.projectDir,
-            packageManifests: PACKAGES,
-            selectedPackageIds,
             overwriteList,
+            selectedPackageIds,
+            packageManifests: PACKAGES,
+            projectDir: plan.projectDir,
         });
 
         for (const item of pkgItems) {
@@ -60,7 +58,6 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         }
     }
 
-    // 2. Configs
     const { mkdir, cp } = await import('node:fs/promises');
     const { resolvePackageRoot } = await import('@/core/runtime/package-root.js');
     const configItems = plan.items.filter((i) => i.category === 'config');
@@ -69,14 +66,13 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         try {
             const srcRel = item.meta?.src;
             const destRel = item.meta?.dest;
-
             if (!srcRel || !destRel) continue;
 
             const packageRoot = resolvePackageRoot(import.meta.url);
             const absSrc = join(packageRoot, 'assets', srcRel);
             const absDest = join(plan.projectDir, destRel);
             await mkdir(dirname(absDest), { recursive: true });
-            await cp(absSrc, absDest, { recursive: true, force: true });
+            await cp(absSrc, absDest, { force: true, recursive: true });
 
             results.push({ item, status: item.state === 'existing' ? 'overwritten' : 'installed' });
 
@@ -88,9 +84,7 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         }
     }
 
-    // 3. MCPs
     const mcpItems = plan.items.filter((i) => i.category === 'mcp');
-
     if (mcpItems.length > 0) {
         const ideIds = Array.from(new Set(mcpItems.map((i) => i.target!).filter(Boolean)));
         const mcpNames = Array.from(new Set(mcpItems.map((i) => i.name)));
@@ -99,19 +93,18 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         const selectedManifests = manifests.filter((m) => mcpNames.includes(m.id));
 
         const syncRes = await syncMcpGlobalConfig({
-            cwd: plan.projectDir,
-            homeDir: homedir(),
             ideIds,
-            manifests: selectedManifests,
-            platform: process.platform,
-            write: () => {},
             overwriteList,
+            homeDir: homedir(),
+            cwd: plan.projectDir,
+            platform: process.platform,
+            manifests: selectedManifests,
+            write: () => {},
         });
 
         for (const item of mcpItems) {
             const ideResult = syncRes.results.find((r) => r.ideId === item.target);
             const mcpEntry = ideResult?.results.find((m) => m.id === item.name);
-
             if (mcpEntry) {
                 const status =
                     mcpEntry.status === 'added' || (mcpEntry.status as string) === 'reconfigured'
@@ -134,9 +127,7 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         }
     }
 
-    // 4. Skills
     const skillItems = plan.items.filter((i) => i.category === 'skill');
-
     if (skillItems.length > 0) {
         const allowedTargets = getAllowedAgentTargets();
         const toolsForSkills = allowedTargets
@@ -147,16 +138,15 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
 
         const installRes = await installSkills({
             deps,
-            projectDir: plan.projectDir,
-            selectedTools: toolsForSkills,
+            noIgnore,
             skillNames,
             overwriteList,
-            noIgnore,
+            projectDir: plan.projectDir,
+            selectedTools: toolsForSkills,
         });
 
         for (const item of skillItems) {
             const res = installRes.find((r) => r.toolId === item.target && r.skillName === item.name);
-
             if (res) {
                 const status =
                     res.status === 'success'
@@ -179,9 +169,7 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         }
     }
 
-    // 7. Rules
     const ruleItems = plan.items.filter((i) => i.category === 'rule');
-
     if (ruleItems.length > 0) {
         const allowedTargets = getAllowedAgentTargets();
 
@@ -190,9 +178,9 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
                 const targets = allowedTargets.filter((t) => t.id === item.target);
                 await installRules({
                     deps,
-                    projectDir: plan.projectDir,
-                    selectedTargets: targets,
                     ruleIds: [item.name],
+                    selectedTargets: targets,
+                    projectDir: plan.projectDir,
                 });
                 results.push({ item, status: 'installed' });
                 installedCount++;
@@ -203,7 +191,6 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         }
     }
 
-    // 8. .gitignore update
     if (!noIgnore && plan.selectedTools.length > 0) {
         await updateGitignore(plan.projectDir);
     }
@@ -212,11 +199,11 @@ export async function executeInitPlan(options: ExecutePlanOptions): Promise<Init
         plan,
         results,
         summary: {
+            failedCount,
+            skippedCount,
             installedCount,
             overwrittenCount,
             actionRequiredCount,
-            skippedCount,
-            failedCount,
         },
     };
 }

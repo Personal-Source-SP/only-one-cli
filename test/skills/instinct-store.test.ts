@@ -19,23 +19,23 @@ describe('Project-Scoped Instincts Store (Continuous Learning v2)', () => {
     });
 
     afterEach(() => {
-        rmSync(storeDir, { recursive: true, force: true });
+        rmSync(storeDir, { force: true, recursive: true });
     });
 
     it('cô lập instincts theo project hash và tăng confidence khi lặp bằng chứng', () => {
         upsertInstinct(
             'repo-a',
-            { id: 'prefer-pure-fn', trigger: 'writing helper', action: 'Use pure functions', evidence: 'obs1' },
+            { evidence: 'obs1', id: 'prefer-pure-fn', trigger: 'writing helper', action: 'Use pure functions' },
             storeDir,
         );
         upsertInstinct(
             'repo-a',
-            { id: 'prefer-pure-fn', trigger: 'writing helper', action: 'Use pure functions', evidence: 'obs2' },
+            { evidence: 'obs2', id: 'prefer-pure-fn', trigger: 'writing helper', action: 'Use pure functions' },
             storeDir,
         );
         const updated = upsertInstinct(
             'repo-a',
-            { id: 'prefer-pure-fn', trigger: 'writing helper', action: 'Use pure functions', evidence: 'obs3' },
+            { evidence: 'obs3', id: 'prefer-pure-fn', trigger: 'writing helper', action: 'Use pure functions' },
             storeDir,
         );
 
@@ -45,8 +45,8 @@ describe('Project-Scoped Instincts Store (Continuous Learning v2)', () => {
     });
 
     it('tìm ứng viên promote khi xuất hiện ở >= 2 repo và thăng hạng lên global', () => {
-        upsertInstinct('repo-a', { id: 'validate-boundary', trigger: 'API input', action: 'Validate DTO', evidence: 'e1' }, storeDir);
-        upsertInstinct('repo-b', { id: 'validate-boundary', trigger: 'API input', action: 'Validate DTO', evidence: 'e2' }, storeDir);
+        upsertInstinct('repo-a', { evidence: 'e1', trigger: 'API input', action: 'Validate DTO', id: 'validate-boundary' }, storeDir);
+        upsertInstinct('repo-b', { evidence: 'e2', trigger: 'API input', action: 'Validate DTO', id: 'validate-boundary' }, storeDir);
 
         const candidates = findPromotionCandidates(storeDir);
         expect(candidates.map((c) => c.id)).toContain('validate-boundary');
@@ -57,7 +57,7 @@ describe('Project-Scoped Instincts Store (Continuous Learning v2)', () => {
 
     it('xóa sạch instincts chưa duyệt quá hạn TTL 30 ngày', () => {
         const oldDate = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString();
-        upsertInstinct('repo-a', { id: 'stale-rule', trigger: 'old', action: 'old action', evidence: 'e0', updatedAt: oldDate }, storeDir);
+        upsertInstinct('repo-a', { trigger: 'old', evidence: 'e0', id: 'stale-rule', updatedAt: oldDate, action: 'old action' }, storeDir);
         const pruned = pruneStaleInstincts(storeDir, 30);
         expect(pruned.removedCount).toBe(1);
         expect(listProjectInstincts('repo-a', storeDir)).toHaveLength(0);

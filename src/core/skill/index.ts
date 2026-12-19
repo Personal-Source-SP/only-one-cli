@@ -23,10 +23,10 @@ const skillsDir = join(resolvePackageRoot(import.meta.url), 'assets/agents/skill
 
 export interface ExistingSkill {
     toolId: string;
-    toolName: string;
-    skillName: string;
-    destPath: string;
     exists: boolean;
+    toolName: string;
+    destPath: string;
+    skillName: string;
 }
 
 export interface SkillInstallResult {
@@ -38,9 +38,9 @@ export interface SkillInstallResult {
 }
 
 interface SkillsShBatchItem {
+    exists: boolean;
     skillName: string;
     manifest: SkillManifest;
-    exists: boolean;
 }
 
 export const checkExistingSkills = async (
@@ -59,11 +59,11 @@ export const checkExistingSkills = async (
             const destPath = join(toolSkillsDir, skillName);
             const exists = existsSync(join(destPath, 'SKILL.md'));
             results.push({
+                exists,
+                destPath,
+                skillName,
                 toolId: tool.value,
                 toolName: tool.name,
-                skillName,
-                destPath,
-                exists,
             });
         }
     }
@@ -74,11 +74,11 @@ export const checkExistingSkills = async (
 export const installSkills = async (request: {
     deps: ProgramDeps;
     projectDir: string;
-    selectedTools: AgentToolOption[];
     skillNames: string[];
-    overwriteList?: string[]; // array of "toolId:skillName"
+    selectedTools: AgentToolOption[];
     noIgnore?: boolean;
     isGlobal?: boolean;
+    overwriteList?: string[];
 }): Promise<SkillInstallResult[]> => {
     const { deps, projectDir, selectedTools, skillNames, overwriteList = [], noIgnore = false, isGlobal = false } = request;
     const results: SkillInstallResult[] = [];
@@ -94,26 +94,23 @@ export const installSkills = async (request: {
         for (const skillName of skillNames) {
             const check = existingChecks.find((c) => c.toolId === tool.value && c.skillName === skillName);
             const exists = check ? check.exists : false;
-
             if (exists) {
                 const identifier = `${tool.value}:${skillName}`;
-
                 if (!overwriteList.includes(identifier)) {
                     results.push({
-                        toolId: tool.value,
-                        toolName: tool.name,
                         skillName,
                         status: 'skipped',
+                        toolId: tool.value,
+                        toolName: tool.name,
                     });
                     continue;
                 }
             }
 
             const manifest = SKILLS.find((s) => s.name === skillName || s.aliases?.includes(skillName));
-
             if (manifest?.sourceType === 'skills.sh' && manifest.source) {
                 const batch = skillsShBatches.get(manifest.source) ?? [];
-                batch.push({ skillName, manifest, exists });
+                batch.push({ exists, manifest, skillName });
                 skillsShBatches.set(manifest.source, batch);
                 continue;
             }
@@ -126,7 +123,6 @@ export const installSkills = async (request: {
                 await mkdir(destPath, { recursive: true });
 
                 if (manifest?.sourceType === 'github' && manifest.source && manifest.skillPath) {
-                    // Fetch remote skill from GitHub (legacy fallback)
                     const { content, hash } = await fetchSkillContentFromGitHub(manifest.source, manifest.skillPath);
                     await writeFile(join(destPath, 'SKILL.md'), content, 'utf-8');
                     await saveSkillToLockfile(
@@ -134,34 +130,33 @@ export const installSkills = async (request: {
                         skillName,
                         {
                             name: skillName,
-                            description: manifest.description,
-                            source: manifest.source,
-                            sourceType: 'github',
-                            skillPath: manifest.skillPath,
                             computedHash: hash,
+                            sourceType: 'github',
+                            source: manifest.source,
+                            skillPath: manifest.skillPath,
+                            description: manifest.description,
                         },
                         isGlobal,
                     );
                 } else if (existsSync(srcPath)) {
-                    // Copy local built-in skill
-                    await cp(srcPath, destPath, { recursive: true, force: true });
+                    await cp(srcPath, destPath, { force: true, recursive: true });
                     await rewriteInstalledSkillMd(destPath, formatSkillsRootForIde(toolSkillsDir, projectDir, isGlobal));
                 } else {
                     throw new Error(`Skill source not found for '${skillName}'`);
                 }
 
                 results.push({
+                    skillName,
                     toolId: tool.value,
                     toolName: tool.name,
-                    skillName,
                     status: exists ? 'overwritten' : 'success',
                 });
             } catch (error: any) {
                 results.push({
-                    toolId: tool.value,
-                    toolName: tool.name,
                     skillName,
                     status: 'failed',
+                    toolId: tool.value,
+                    toolName: tool.name,
                     error: error instanceof Error ? error.message : String(error),
                 });
             }
@@ -176,11 +171,11 @@ export const installSkills = async (request: {
                 }
 
                 await installSkillsBatchViaSkillsCli({
-                    projectDir,
                     source,
-                    skillNames: batchItems.map((item) => item.manifest.name),
-                    selectedTools: [tool],
                     isGlobal,
+                    projectDir,
+                    selectedTools: [tool],
+                    skillNames: batchItems.map((item) => item.manifest.name),
                 });
 
                 for (const item of batchItems) {
@@ -188,11 +183,11 @@ export const installSkills = async (request: {
                         projectDir,
                         item.skillName,
                         {
-                            name: item.skillName,
-                            description: item.manifest.description,
                             source,
+                            name: item.skillName,
                             sourceType: 'skills.sh',
                             computedHash: 'skills.sh-managed',
+                            description: item.manifest.description,
                         },
                         isGlobal,
                     );
@@ -207,10 +202,10 @@ export const installSkills = async (request: {
                 if (batchItems.length === 1) {
                     const [singleItem] = batchItems;
                     results.push({
+                        status: 'failed',
                         toolId: tool.value,
                         toolName: tool.name,
                         skillName: singleItem.skillName,
-                        status: 'failed',
                         error: batchError instanceof Error ? batchError.message : String(batchError),
                     });
                     continue;
@@ -219,21 +214,21 @@ export const installSkills = async (request: {
                 for (const item of batchItems) {
                     try {
                         await installSkillViaSkillsCli({
-                            projectDir,
                             source,
-                            skillName: item.manifest.name,
-                            selectedTools: [tool],
                             isGlobal,
+                            projectDir,
+                            selectedTools: [tool],
+                            skillName: item.manifest.name,
                         });
                         await saveSkillToLockfile(
                             projectDir,
                             item.skillName,
                             {
-                                name: item.skillName,
-                                description: item.manifest.description,
                                 source,
+                                name: item.skillName,
                                 sourceType: 'skills.sh',
                                 computedHash: 'skills.sh-managed',
+                                description: item.manifest.description,
                             },
                             isGlobal,
                         );
@@ -245,10 +240,10 @@ export const installSkills = async (request: {
                         });
                     } catch (itemError: any) {
                         results.push({
+                            status: 'failed',
                             toolId: tool.value,
                             toolName: tool.name,
                             skillName: item.skillName,
-                            status: 'failed',
                             error: itemError instanceof Error ? itemError.message : String(itemError),
                         });
                     }
@@ -265,25 +260,23 @@ export const installSkills = async (request: {
         }
     }
 
-    const successfulSkills = results.filter((r) => r.status === 'success' || r.status === 'overwritten');
-
+    const successfulSkills = results.filter((r) => ['success', 'overwritten'].includes(r.status));
     if (successfulSkills.length > 0) {
         const uniqueSkillNames = Array.from(new Set(successfulSkills.map((s) => s.skillName)));
         const entries = uniqueSkillNames.map((sName) => {
             const manifest = SKILLS.find((m) => m.name === sName);
-
             return {
-                type: 'skills' as const,
                 id: sName,
+                type: 'skills' as const,
                 version: manifest?.version || '0.0.1',
             };
         });
         await recordInstalledAssetsBatch(projectDir, entries, isGlobal);
         await syncSkillCommandShims({
-            projectDir,
-            toolIds: selectedTools.map((t) => t.value),
-            skillNames: uniqueSkillNames,
             isGlobal,
+            projectDir,
+            skillNames: uniqueSkillNames,
+            toolIds: selectedTools.map((t) => t.value),
         });
     }
 

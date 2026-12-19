@@ -15,17 +15,17 @@ import { normalizeStructureCommandPath, resolveStructureSkillPath } from './comm
 import { getAgentToolById } from './tools.js';
 
 export type InstallFileResult = {
+    path: string;
     installed: boolean;
     overwritten: boolean;
-    path: string;
 };
 
 export type PerToolInstallResult = {
-    command: InstallFileResult | null;
-    commandSkipped: boolean;
-    invokeLabel: string;
-    skill: InstallFileResult;
     toolId: string;
+    invokeLabel: string;
+    commandSkipped: boolean;
+    skill: InstallFileResult;
+    command: InstallFileResult | null;
 };
 
 export type InstallAgentArtifactsResult = {
@@ -33,24 +33,23 @@ export type InstallAgentArtifactsResult = {
 };
 
 export type InstallAgentArtifactsOptions = {
+    tools: string[];
     cliVersion: string;
     force?: boolean;
-    tools: string[];
     skillName?: string;
     commandId?: string;
 };
 
 const writeTextFile = async (filePath: string, content: string, force: boolean): Promise<InstallFileResult> => {
     const existed = existsSync(filePath);
-
     if (existed && !force) {
-        return { installed: false, overwritten: false, path: filePath };
+        return { path: filePath, installed: false, overwritten: false };
     }
 
     await mkdir(dirname(filePath), { recursive: true });
     await writeFile(filePath, content, 'utf-8');
 
-    return { installed: true, overwritten: existed, path: filePath };
+    return { path: filePath, installed: true, overwritten: existed };
 };
 
 const installForTool = async (
@@ -62,7 +61,6 @@ const installForTool = async (
     commandId: string = STRUCTURE_COMMAND_ID,
 ): Promise<PerToolInstallResult> => {
     const tool = getAgentToolById(toolId);
-
     if (!tool?.skillsDir) {
         throw new Error(`Unknown or non-installable tool '${toolId}'`);
     }
@@ -87,8 +85,7 @@ const installForTool = async (
     }
 
     const invokeLabel = commandAdapter ? commandAdapter.getInvokeLabel(commandId) : `${tool.skillsDir}/skills/${skillName}`;
-
-    return { command, commandSkipped, invokeLabel, skill, toolId };
+    return { skill, toolId, command, invokeLabel, commandSkipped };
 };
 
 export const installAgentArtifacts = async (

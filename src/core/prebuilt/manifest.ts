@@ -10,13 +10,13 @@ import { listStructureRelativePaths } from '@/core/structure/paths.js';
 const execFileAsync = promisify(execFile);
 
 export interface ManifestData {
-    artifactChecksum: string;
     commitSha: string;
     createdAt: string;
     fileCount: number;
-    indexVersionId?: string;
     projectName: string;
     schemaVersion: string;
+    artifactChecksum: string;
+    indexVersionId?: string;
     structuralFiles?: string[];
 }
 
@@ -26,7 +26,7 @@ export async function countFiles(dir: string): Promise<number> {
     if (!existsSync(dir)) return 0;
 
     let count = 0;
-    const entries = await readdir(dir, { withFileTypes: true, recursive: true });
+    const entries = await readdir(dir, { recursive: true, withFileTypes: true });
 
     for (const entry of entries) {
         if (entry.isFile()) count++;
@@ -41,7 +41,6 @@ export async function getCommitSha(dir: string): Promise<string> {
             cwd: dir,
             timeout: 5000,
         });
-
         return stdout.trim();
     } catch {
         return 'unknown';
@@ -67,7 +66,6 @@ async function collectFiles(root: string): Promise<string[]> {
             }
         }
     };
-
     await walk(root);
 
     return files.sort();
@@ -96,7 +94,6 @@ export async function buildManifestData(projectDir: string, outputDir: string, p
     const [commitSha, artifactChecksum] = await Promise.all([getCommitSha(projectDir), computeArtifactChecksum(outputDir)]);
 
     const structuralFiles = listStructureRelativePaths(outputDir);
-
     return {
         artifactChecksum,
         commitSha,
@@ -110,7 +107,6 @@ export async function buildManifestData(projectDir: string, outputDir: string, p
 
 export async function readManifestFile(manifestPath: string): Promise<Record<string, unknown>> {
     const raw = await readFile(manifestPath, 'utf-8');
-
     return JSON.parse(raw) as Record<string, unknown>;
 }
 
@@ -126,14 +122,12 @@ export const extractUploadIndexVersionId = (response: unknown): string | null =>
         return null;
     }
 
-    const payload = response as Record<string, unknown>;
+    const payload: Record<string, unknown> = response;
     const indexVersionId = payload.indexVersionId;
-
     if (typeof indexVersionId !== 'string') {
         return null;
     }
 
     const normalized = indexVersionId.trim();
-
     return normalized.length ? normalized : null;
 };

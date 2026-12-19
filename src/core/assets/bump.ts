@@ -7,38 +7,37 @@ import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 import { bumpDecimalVersion, DEFAULT_ASSET_VERSION } from './version.js';
 
 export interface BumpAssetResult {
-    assetType: string;
     id: string;
+    filePath: string;
+    assetType: string;
     oldVersion: string;
     newVersion: string;
-    filePath: string;
 }
 
 export function normalizeAssetType(typeInput: string): string {
     const lower = typeInput.toLowerCase().trim();
     const map: Record<string, string> = {
-        workflow: 'workflows',
-        workflows: 'workflows',
-        skill: 'skills',
-        skills: 'skills',
-        rule: 'rules',
-        rules: 'rules',
+        vs: 'vs',
+        git: 'git',
         mcp: 'mcps',
         mcps: 'mcps',
-        package: 'packages',
-        packages: 'packages',
+        rule: 'rules',
+        rules: 'rules',
+        skill: 'skills',
         combo: 'combos',
+        skills: 'skills',
         combos: 'combos',
-        git: 'git',
-        vs: 'vs',
         config: 'configs',
         configs: 'configs',
+        package: 'packages',
+        packages: 'packages',
+        workflow: 'workflows',
         subagent: 'subagents',
+        workflows: 'workflows',
         subagents: 'subagents',
     };
 
     const matched = map[lower];
-
     if (!matched) {
         throw new Error(
             `Unknown asset type: "${typeInput}". Supported types: workflows, skills, rules, mcps, packages, combos, git, vs, configs, subagents.`,
@@ -52,7 +51,6 @@ export function resolveAssetManifestFilePath(normalizedType: string, customRoot?
     const root = customRoot || resolvePackageRoot(import.meta.url);
 
     const agentPath = join(root, 'assets/agents', normalizedType, 'index.ts');
-
     if (existsSync(agentPath)) {
         return agentPath;
     }
@@ -74,11 +72,9 @@ export async function bumpAssetManifestVersion(
 
     const content = await readFile(filePath, 'utf-8');
 
-    // For VS_LIBRARY (singleton manifest)
     if (assetType === 'vs') {
         const vsRegex = /version:\s*'([^']+)'/;
         const match = content.match(vsRegex);
-
         if (!match) {
             throw new Error(`Could not find version declaration in ${filePath}`);
         }
@@ -88,16 +84,12 @@ export async function bumpAssetManifestVersion(
         const updated = content.replace(vsRegex, `version: '${newVersion}'`);
         await writeFile(filePath, updated, 'utf-8');
 
-        return { assetType, id: 'vs_library', oldVersion, newVersion, filePath };
+        return { filePath, assetType, oldVersion, newVersion, id: 'vs_library' };
     }
 
-    // Pattern to match asset block:
-    // Look for (name: 'id' | id: 'id') followed by other properties within braces
-    // Or version before/after name/id
     const blockRegex = new RegExp(`({[^{}]*?(?:name|id):\\s*['"]${escapeRegex(id)}['"][^{}]*?})`, 's');
 
     const match = content.match(blockRegex);
-
     if (!match) {
         throw new Error(`Asset "${id}" not found in manifest file: ${filePath}. Please verify the asset name/id.`);
     }
@@ -114,7 +106,6 @@ export async function bumpAssetManifestVersion(
         newVersion = bumpDecimalVersion(oldVersion);
         updatedBlock = matchedBlock.replace(/version:\s*['"][^'"]+['"]/, `version: '${newVersion}'`);
     } else {
-        // If version property wasn't there yet, insert it right after the identifier
         updatedBlock = matchedBlock.replace(/((?:name|id):\s*['"][^'"]+['"],?)/, `$1\n        version: '${newVersion}',`);
     }
 
@@ -122,11 +113,11 @@ export async function bumpAssetManifestVersion(
     await writeFile(filePath, updatedContent, 'utf-8');
 
     return {
-        assetType,
         id,
+        filePath,
+        assetType,
         oldVersion,
         newVersion,
-        filePath,
     };
 }
 

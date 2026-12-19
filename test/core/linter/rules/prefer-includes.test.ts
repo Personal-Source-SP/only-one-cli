@@ -6,9 +6,9 @@ import { preferIncludesRule } from '../../../../assets/devenv/linter/rules/clean
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -21,25 +21,25 @@ describe('clean-code/prefer-includes', () => {
                 "if (status === 'idle' || status === null) return null;",
                 "if (getStatus() === 'idle' || getStatus() === 'completed') return null;",
                 {
-                    code: "if (status === 'idle' || status === 'completed') return null;",
                     options: [{ minCount: 3 }],
+                    code: "if (status === 'idle' || status === 'completed') return null;",
                 },
             ],
             invalid: [
                 {
-                    code: "if (status === 'idle' || status === 'completed') return null;",
+                    errors: [{ messageId: 'preferIncludes' }],
                     output: "if (['idle', 'completed'].includes(status)) return null;",
-                    errors: [{ messageId: 'preferIncludes' }],
+                    code: "if (status === 'idle' || status === 'completed') return null;",
                 },
                 {
-                    code: "if (status !== 'idle' && status !== 'completed' && status !== 'syncing') return null;",
+                    errors: [{ messageId: 'preferIncludes' }],
                     output: "if (!['idle', 'completed', 'syncing'].includes(status)) return null;",
-                    errors: [{ messageId: 'preferIncludes' }],
+                    code: "if (status !== 'idle' && status !== 'completed' && status !== 'syncing') return null;",
                 },
                 {
-                    code: "const ok = item.state === 'a' || 'b' === item.state;",
-                    output: "const ok = ['a', 'b'].includes(item.state);",
                     errors: [{ messageId: 'preferIncludes' }],
+                    output: "const ok = ['a', 'b'].includes(item.state);",
+                    code: "const ok = item.state === 'a' || 'b' === item.state;",
                 },
             ],
         });

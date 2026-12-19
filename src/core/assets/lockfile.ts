@@ -14,7 +14,6 @@ export const ONLY_ONE_LOCKFILE_NAME = 'installed.json';
  */
 export function resolveInstalledLockfilePath(projectDir: string, isGlobal = false): string {
     const dirName = isGlobal ? ONLY_ONE_GLOBAL_DIR_NAME : ONLY_ONE_DIR_NAME;
-
     return join(projectDir, dirName, ONLY_ONE_LOCKFILE_NAME);
 }
 
@@ -24,21 +23,19 @@ export function resolveInstalledLockfilePath(projectDir: string, isGlobal = fals
  */
 export async function readInstalledLockfile(projectDir: string, isGlobal = false): Promise<OnlyOneInstalledState> {
     const lockPath = resolveInstalledLockfilePath(projectDir, isGlobal);
-
     if (!existsSync(lockPath)) {
         return {
+            installed: {},
             schemaVersion: 1,
             updatedAt: new Date().toISOString(),
-            installed: {},
         };
     }
 
     try {
         const raw = await readFile(lockPath, 'utf-8');
-        const parsed = JSON.parse(raw) as OnlyOneInstalledState;
+        const parsed: OnlyOneInstalledState = JSON.parse(raw);
         const installed = parsed.installed || {};
         const legacyWorkflows = (installed as any).workflows;
-
         if (legacyWorkflows && typeof legacyWorkflows === 'object') {
             installed.skills = installed.skills || {};
 
@@ -53,15 +50,15 @@ export async function readInstalledLockfile(projectDir: string, isGlobal = false
         }
 
         return {
+            installed,
             schemaVersion: 1,
             updatedAt: parsed.updatedAt || new Date().toISOString(),
-            installed,
         };
     } catch {
         return {
+            installed: {},
             schemaVersion: 1,
             updatedAt: new Date().toISOString(),
-            installed: {},
         };
     }
 }
@@ -71,7 +68,7 @@ export async function readInstalledLockfile(projectDir: string, isGlobal = false
  */
 export async function recordInstalledAssetsBatch(
     projectDir: string,
-    entries: Array<{ type: AssetType; id: string; version: string; files?: string[] }>,
+    entries: Array<{ id: string; type: AssetType; version: string; files?: string[] }>,
     isGlobal = false,
 ): Promise<void> {
     if (!entries.length) {
@@ -86,14 +83,14 @@ export async function recordInstalledAssetsBatch(
             state.installed[entry.type] = {};
         }
 
-        const bucket = state.installed[entry.type] as Record<string, InstalledAssetRecord>;
+        const bucket: Record<string, InstalledAssetRecord> = state.installed[entry.type];
         const existing = bucket[entry.id];
 
         bucket[entry.id] = {
-            version: entry.version,
-            installedAt: existing?.installedAt || now,
             updatedAt: now,
+            version: entry.version,
             files: entry.files || existing?.files,
+            installedAt: existing?.installedAt || now,
         };
     }
 
@@ -109,7 +106,6 @@ export async function recordInstalledAssetsBatch(
  */
 export async function removeInstalledAsset(projectDir: string, type: AssetType, id: string, isGlobal = false): Promise<void> {
     const state = await readInstalledLockfile(projectDir, isGlobal);
-
     if (state.installed[type] && state.installed[type]![id]) {
         delete state.installed[type]![id];
         state.updatedAt = new Date().toISOString();

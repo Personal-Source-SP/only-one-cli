@@ -12,9 +12,9 @@ export const reportDoctorResultsStep = (deps: ProgramDeps, checks: CheckResult[]
         deps.stdout(
             JSON.stringify(
                 {
-                    ok: !hasFailure,
-                    summary: { total: checks.length, passed, failed, requiredFailed },
                     checks,
+                    ok: !hasFailure,
+                    summary: { passed, failed, requiredFailed, total: checks.length },
                 },
                 null,
                 2,
@@ -26,10 +26,8 @@ export const reportDoctorResultsStep = (deps: ProgramDeps, checks: CheckResult[]
         return;
     }
 
-    // Group items by category
     const categorized = checks.reduce<Record<string, CheckResult[]>>((acc, item) => {
         const cat = item.category || 'General';
-
         if (!acc[cat]) acc[cat] = [];
 
         acc[cat].push(item);
@@ -40,7 +38,6 @@ export const reportDoctorResultsStep = (deps: ProgramDeps, checks: CheckResult[]
     for (const [category, items] of Object.entries(categorized)) {
         deps.stdout(`\n${COLORS.cli.header(`[ ${category} ]`)}`);
 
-        // Sort items inside category: ok (true) first, missing (false) last
         const sortedItems = [...items].sort((a, b) => (a.ok === b.ok ? 0 : a.ok ? -1 : 1));
 
         for (const check of sortedItems) {

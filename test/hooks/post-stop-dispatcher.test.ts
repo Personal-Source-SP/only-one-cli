@@ -15,7 +15,7 @@ describe('PostToolUse, Failure & Batch Stop Dispatcher (4 Hooks)', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
     });
 
     it('theo dõi readFiles, editedFiles và đếm/reset lỗi MCP', () => {
@@ -25,11 +25,11 @@ describe('PostToolUse, Failure & Batch Stop Dispatcher (4 Hooks)', () => {
         expect(state.readFiles).toContain('src/a.ts');
         expect(state.editedFiles).toContain('src/a.ts');
 
-        state = handlePostToolUseFailure(normalizeHookPayload({ tool_name: 'mcp__github__create_pr', tool_input: {} }), state);
-        state = handlePostToolUseFailure(normalizeHookPayload({ tool_name: 'mcp__github__create_pr', tool_input: {} }), state);
+        state = handlePostToolUseFailure(normalizeHookPayload({ tool_input: {}, tool_name: 'mcp__github__create_pr' }), state);
+        state = handlePostToolUseFailure(normalizeHookPayload({ tool_input: {}, tool_name: 'mcp__github__create_pr' }), state);
         expect(state.mcpFailures.github).toBe(2);
 
-        state = handlePostToolUse(normalizeHookPayload({ tool_name: 'mcp__github__create_pr', tool_input: {} }), state);
+        state = handlePostToolUse(normalizeHookPayload({ tool_input: {}, tool_name: 'mcp__github__create_pr' }), state);
         expect(state.mcpFailures.github).toBe(0);
     });
 
@@ -40,8 +40,8 @@ describe('PostToolUse, Failure & Batch Stop Dispatcher (4 Hooks)', () => {
         writeFileSync(testFile, 'console.log("allowed in test");\n', 'utf8');
 
         const res = evaluateStopBatch(
-            { readFiles: [], editedFiles: [prodFile, testFile], mcpFailures: {} },
-            { cwd: tempDir, env: {}, skipExternalTools: true },
+            { readFiles: [], mcpFailures: {}, editedFiles: [prodFile, testFile] },
+            { env: {}, cwd: tempDir, skipExternalTools: true },
         );
         expect(res.warnings.some((w: string) => w.includes('service.ts'))).toBe(true);
         expect(res.warnings.some((w: string) => w.includes('service.test.ts'))).toBe(false);
@@ -68,7 +68,7 @@ describe('PostToolUse, Failure & Batch Stop Dispatcher (4 Hooks)', () => {
         const targetFile = join(tempDir, 'unformatted.ts');
         writeFileSync(targetFile, rawContent, 'utf8');
 
-        evaluateStopBatch({ readFiles: [], editedFiles: [targetFile], mcpFailures: {} }, { cwd: tempDir, env: {} });
+        evaluateStopBatch({ readFiles: [], mcpFailures: {}, editedFiles: [targetFile] }, { env: {}, cwd: tempDir });
         expect(readFileSync(targetFile, 'utf8')).toBe(rawContent);
     });
 });

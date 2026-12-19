@@ -16,20 +16,6 @@ export const iflowCommandAdapter: ToolCommandAdapter = {
         return join('.iflow', 'commands', `opsx-${commandId}.md`);
     },
 
-    getInvokeLabel(commandId: string): string {
-        const filePath = this.getFilePath(commandId);
-
-        if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
-            return filePath;
-        }
-
-        if (this.toolId === 'cursor') {
-            return `/${commandId}`;
-        }
-
-        return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
     formatFile(content: CommandContent): string {
         return `---
 name: /opsx-${content.id}
@@ -40,5 +26,18 @@ description: ${content.description}
 
 ${content.body}
 `;
+    },
+
+    getInvokeLabel(commandId: string): string {
+        const filePath = this.getFilePath(commandId);
+        if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
+            return filePath;
+        }
+
+        if (this.toolId === 'cursor') {
+            return `/${commandId}`;
+        }
+
+        return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
     },
 };

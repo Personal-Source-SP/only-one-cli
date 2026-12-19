@@ -6,36 +6,36 @@ export interface BulkRepoConfig {
 
 export interface BulkConfig {
     depth?: number;
-    concurrency?: number;
-    exclude?: string[];
     tags?: string[];
+    exclude?: string[];
+    concurrency?: number;
     repos?: Record<string, BulkRepoConfig>;
 }
 
 export type SearchScope = 'cross-project' | 'per-project';
 
 export interface SearchConfig {
-    interactive?: boolean;
-    scope?: SearchScope;
-    snippet_lines?: number;
-    structural?: boolean;
-    tags?: string[];
     top_k?: number;
+    tags?: string[];
+    scope?: SearchScope;
+    structural?: boolean;
+    interactive?: boolean;
+    snippet_lines?: number;
 }
 
 export interface OnlyOneConfig {
-    agent_tools?: string[];
     server?: string;
     project?: string;
-    project_id?: string;
-    project_name?: string;
+    bulk?: BulkConfig;
     include?: string[];
     exclude?: string[];
+    project_id?: string;
+    project_name?: string;
     incremental?: boolean;
-    index_mode?: IndexMode;
-    bulk?: BulkConfig;
     organization?: string;
     search?: SearchConfig;
+    agent_tools?: string[];
+    index_mode?: IndexMode;
     git_access_token?: string;
 }
 
@@ -49,42 +49,42 @@ export interface ResolvedIndexMode {
 }
 
 export interface GlobalOptions {
+    json?: boolean;
     server?: string;
     project?: string;
-    json?: boolean;
 }
 
 export interface ResolvedGlobals {
+    json: boolean;
     server: string;
     key?: string;
     project?: string;
-    json: boolean;
 }
 
 export interface ResolvedBulkConfig {
     depth: number;
-    concurrency: number;
-    exclude: string[];
     tags: string[];
+    exclude: string[];
+    concurrency: number;
     repos: Record<string, BulkRepoConfig>;
 }
 
 export interface ResolvedSearchConfig {
-    interactive: boolean;
-    scope: SearchScope;
-    snippetLines: number;
-    structural: boolean;
-    tags: string[];
     topK: number;
+    tags: string[];
+    scope: SearchScope;
+    structural: boolean;
+    interactive: boolean;
+    snippetLines: number;
 }
 
 export interface SearchCliOptions {
-    crossProject?: boolean;
-    interactive?: boolean;
+    topK?: string;
     once?: boolean;
     scope?: string;
-    snippetLines?: string;
-    structural?: boolean;
     tag?: string[];
-    topK?: string;
+    structural?: boolean;
+    interactive?: boolean;
+    snippetLines?: string;
+    crossProject?: boolean;
 }

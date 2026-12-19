@@ -14,7 +14,7 @@ afterEach(async () => {
     while (tempDirs.length > 0) {
         const dir = tempDirs.pop();
 
-        if (dir) await fs.rm(dir, { recursive: true, force: true });
+        if (dir) await fs.rm(dir, { force: true, recursive: true });
     }
 });
 
@@ -53,11 +53,11 @@ describe('ESLint Skills & Rule Authoring Contract', () => {
         const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'only-one-scaffold-rule-'));
         tempDirs.push(tmpDir);
         const outPath = await scaffoldLinterRule({
-            ruleSlug: 'sample-test-rule',
-            description: 'Sample test stack rule',
-            astNode: 'CallExpression',
             stack: 'tests',
             targetDir: tmpDir,
+            astNode: 'CallExpression',
+            ruleSlug: 'sample-test-rule',
+            description: 'Sample test stack rule',
         });
         expect(outPath.replace(/\\/g, '/')).toContain('/tests/sample-test-rule.js');
         await expect(fs.access(outPath)).resolves.toBeUndefined();

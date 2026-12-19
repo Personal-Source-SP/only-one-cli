@@ -33,7 +33,6 @@ export function createSettingVsCommand(deps: ProgramDeps): Command {
                 `  - ${COLORS.dim('Modifies the global user settings.json of the selected editor applications on your OS.')}\n` +
                 `  - ${COLORS.dim('For chat-driven IDE setup with approval gates, invoke /only-one-ide-setup.')}`,
         );
-
     cmd.action(async (settingsArg?: string | SettingVsCommandOptions, rawOptions?: SettingVsCommandOptions) => {
         const options: SettingVsCommandOptions = typeof settingsArg === 'object' && settingsArg !== null ? settingsArg : (rawOptions ?? {});
         const settingsStr = typeof settingsArg === 'string' ? settingsArg : undefined;

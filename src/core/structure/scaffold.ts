@@ -9,11 +9,11 @@ import { resolveStructureBlueprintPath, resolveStructureBlueprintRelative, resol
 import { isExplicitBlueprintFileOutput } from './paths.js';
 
 export type StructureScaffoldResult = {
-    blueprintPath: string;
     created: boolean;
     outputDir: string;
-    relativeBlueprintPath: string;
+    blueprintPath: string;
     relativeOutputDir: string;
+    relativeBlueprintPath: string;
     usesDefaultOrganization: boolean;
 };
 
@@ -24,9 +24,9 @@ export const scaffoldStructureOutput = async (projectDir: string, output?: strin
             ? resolveIndexOutputDir(projectDir, dirname(output))
             : resolveIndexOutputDir(projectDir, output);
     const blueprintPath = resolveStructureBlueprintPath(projectDir, {
-        organization: config.organization,
         output,
         project: config.project,
+        organization: config.organization,
     });
     const existed = existsSync(outputDir);
 
@@ -34,11 +34,11 @@ export const scaffoldStructureOutput = async (projectDir: string, output?: strin
     await mkdir(dirname(blueprintPath), { recursive: true });
 
     return {
+        outputDir,
         blueprintPath,
         created: !existed,
-        outputDir,
-        relativeBlueprintPath: resolveStructureBlueprintRelative(projectDir, blueprintPath),
-        relativeOutputDir: resolveStructureOutputDirLabel(projectDir, output),
         usesDefaultOrganization: !config.organization?.trim(),
+        relativeOutputDir: resolveStructureOutputDirLabel(projectDir, output),
+        relativeBlueprintPath: resolveStructureBlueprintRelative(projectDir, blueprintPath),
     };
 };

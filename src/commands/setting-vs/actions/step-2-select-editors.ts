@@ -7,10 +7,9 @@ import type { SettingVsCommandOptions } from '../types.js';
 export const selectEditorsStep = async (deps: ProgramDeps, options: SettingVsCommandOptions): Promise<VsEditorId[]> => {
     const editor = await selectSingleAllowedVsSettingsTarget({
         automatic: false,
+        prompts: deps.prompts,
         explicit: options.editors,
         message: 'Select editors to sync settings',
-        prompts: deps.prompts,
     });
-
     return [editor.id];
 };

@@ -11,9 +11,9 @@ import { clientBoundaryRule } from '../../../../assets/devenv/linter/rules/nextj
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
         parserOptions: { ecmaFeatures: { jsx: true } },
     },
 });
@@ -22,31 +22,31 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
     it('validates nestjs/layer-boundaries across controller, service, dto, and shared', () => {
         tsRuleTester.run('layer-boundaries', layerBoundariesRule, {
             valid: [
-                { code: 'import { UserService } from "./user.service";', filename: 'user.controller.ts' },
-                { code: 'import { Injectable } from "@nestjs/common";', filename: 'user.service.ts' },
-                { code: 'import { IsString } from "class-validator";', filename: 'dtos/create-user.dto.ts' },
-                { code: 'import { USER_ERR } from "@/modules/user/constants/errors";', filename: 'src/shared/helper.ts' },
+                { filename: 'user.controller.ts', code: 'import { UserService } from "./user.service";' },
+                { filename: 'user.service.ts', code: 'import { Injectable } from "@nestjs/common";' },
+                { filename: 'dtos/create-user.dto.ts', code: 'import { IsString } from "class-validator";' },
+                { filename: 'src/shared/helper.ts', code: 'import { USER_ERR } from "@/modules/user/constants/errors";' },
             ],
             invalid: [
                 {
-                    code: 'import { Repository } from "typeorm";',
                     filename: 'user.controller.ts',
+                    code: 'import { Repository } from "typeorm";',
                     errors: [{ messageId: 'noDbInController' }, { messageId: 'noDbInController' }],
                 },
                 {
-                    code: 'import { Body } from "@nestjs/common";',
                     filename: 'user.service.ts',
                     errors: [{ messageId: 'noHttpInService' }],
+                    code: 'import { Body } from "@nestjs/common";',
                 },
                 {
-                    code: 'import { User } from "../entities/user.entity";',
                     filename: 'dtos/create-user.dto.ts',
                     errors: [{ messageId: 'noDbCouplingInDto' }],
+                    code: 'import { User } from "../entities/user.entity";',
                 },
                 {
-                    code: 'import { UserService } from "../modules/user/user.service";',
                     filename: 'src/shared/helper.ts',
                     errors: [{ messageId: 'noEntityInShared' }],
+                    code: 'import { UserService } from "../modules/user/user.service";',
                 },
             ],
         });
@@ -56,33 +56,33 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
         tsRuleTester.run('controller-conventions', controllerConventionsRule, {
             valid: [
                 {
-                    code: 'class C {\n@Get({ summary: "ok", responseDto: Dto }) a() { return this.svc.list(); }\n@Post({ summary: "ok", responseDto: Dto }) b() { return new Dto(); }\n}',
                     filename: 'u.controller.ts',
+                    code: 'class C {\n@Get({ summary: "ok", responseDto: Dto }) a() { return this.svc.list(); }\n@Post({ summary: "ok", responseDto: Dto }) b() { return new Dto(); }\n}',
                 },
             ],
             invalid: [
                 {
-                    code: 'class C {\n@Post("b") b() {}\n@Get("a") a() {}\n}',
-                    output: 'class C {\n@Get("a") a() {}\n\n@Post("b") b() {}\n}',
                     filename: 'u.controller.ts',
                     options: [{ requireRestApiDecorator: false }],
                     errors: [{ messageId: 'invalidEndpointOrder' }],
+                    code: 'class C {\n@Post("b") b() {}\n@Get("a") a() {}\n}',
+                    output: 'class C {\n@Get("a") a() {}\n\n@Post("b") b() {}\n}',
                 },
                 {
-                    code: 'import { Get } from "@nestjs/common";',
                     filename: 'u.controller.ts',
+                    code: 'import { Get } from "@nestjs/common";',
                     errors: [{ messageId: 'forbidNestCommonHttpDecorator' }],
                 },
                 {
-                    code: 'class C { get() { return { id: 1 }; } }',
                     filename: 'u.controller.ts',
+                    code: 'class C { get() { return { id: 1 }; } }',
                     errors: [{ messageId: 'forbidObjectLiteralReturn' }],
                 },
                 {
-                    code: 'class C { get() { return { statusCode: 200, data: [] }; } }',
                     filename: 'u.controller.ts',
                     options: [{ requireDtoResponse: false }],
                     errors: [{ messageId: 'forbidManualResponseWrapper' }],
+                    code: 'class C { get() { return { statusCode: 200, data: [] }; } }',
                 },
             ],
         });
@@ -92,8 +92,8 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
         tsRuleTester.run('profile-conventions', profileConventionsRule, {
             valid: [
                 {
-                    code: 'import { AutomapperProfile } from "@automapper/nestjs";\nexport class UserProfile extends AutomapperProfile {}',
                     filename: 'src/modules/user/user.profile.ts',
+                    code: 'import { AutomapperProfile } from "@automapper/nestjs";\nexport class UserProfile extends AutomapperProfile {}',
                 },
             ],
             invalid: [
@@ -103,9 +103,9 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
                     errors: [{ messageId: 'mustExtendAutomapperProfile' }],
                 },
                 {
-                    code: 'import { AutomapperProfile } from "@automapper/nestjs";\nimport { Repository } from "typeorm";\nexport class UserProfile extends AutomapperProfile {}',
-                    filename: 'src/modules/user/user.profile.ts',
                     errors: [{ messageId: 'noDbInProfile' }],
+                    filename: 'src/modules/user/user.profile.ts',
+                    code: 'import { AutomapperProfile } from "@automapper/nestjs";\nimport { Repository } from "typeorm";\nexport class UserProfile extends AutomapperProfile {}',
                 },
             ],
         });
@@ -115,16 +115,16 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
         tsRuleTester.run('blueprint-base-classes', blueprintBaseClassesRule, {
             valid: [
                 {
-                    code: '@Access("USER")\nexport class UserController extends BaseController {}',
                     filename: 'src/modules/user/controllers/user.controller.ts',
+                    code: '@Access("USER")\nexport class UserController extends BaseController {}',
                 },
                 {
-                    code: 'export class UserService extends BaseService {}',
                     filename: 'src/modules/user/services/user.service.ts',
+                    code: 'export class UserService extends BaseService {}',
                 },
                 {
-                    code: 'export class UserEntity extends AbstractEntity {}',
                     filename: 'src/modules/user/entities/user.entity.ts',
+                    code: 'export class UserEntity extends AbstractEntity {}',
                 },
             ],
             invalid: [
@@ -135,13 +135,13 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
                 },
                 {
                     code: 'export class UserService {}',
-                    filename: 'src/modules/user/services/user.service.ts',
                     errors: [{ messageId: 'mustExtendBaseClass' }],
+                    filename: 'src/modules/user/services/user.service.ts',
                 },
                 {
                     code: 'export class UserEntity {}',
-                    filename: 'src/modules/user/entities/user.entity.ts',
                     errors: [{ messageId: 'mustExtendBaseClass' }],
+                    filename: 'src/modules/user/entities/user.entity.ts',
                 },
             ],
         });
@@ -151,20 +151,20 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
         tsRuleTester.run('client-boundary', clientBoundaryRule, {
             valid: [
                 {
-                    code: "'use client';\nimport { useState } from 'react';\nexport function Counter() { const [n] = useState(0); return <div>{n}</div>; }",
                     filename: 'src/components/Counter.tsx',
+                    code: "'use client';\nimport { useState } from 'react';\nexport function Counter() { const [n] = useState(0); return <div>{n}</div>; }",
                 },
             ],
             invalid: [
                 {
-                    code: '"use client";\nimport fs from "node:fs";\nexport function Bad() { return <button onClick={() => {}}>x</button>; }',
                     filename: 'src/components/Bad.tsx',
                     errors: [{ messageId: 'noServerImportInClient' }],
+                    code: '"use client";\nimport fs from "node:fs";\nexport function Bad() { return <button onClick={() => {}}>x</button>; }',
                 },
                 {
-                    code: "'use client';\nexport function StaticCard() { return <div>Hello</div>; }",
                     filename: 'src/components/StaticCard.tsx',
                     errors: [{ messageId: 'unnecessaryUseClient' }],
+                    code: "'use client';\nexport function StaticCard() { return <div>Hello</div>; }",
                 },
             ],
         });
@@ -175,16 +175,16 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
             valid: [
                 { code: 'export const STATUS = "ACTIVE";', filename: '/repo/src/app/users/constants/status.ts' },
                 {
-                    code: 'export default function Page() { return <div />; }',
                     filename: '/repo/src/app/users/page.tsx',
+                    code: 'export default function Page() { return <div />; }',
                 },
             ],
             invalid: [
-                { code: 'export const COLS = [];', filename: '/repo/src/app/users/columns/user.ts', errors: [{ messageId: 'columns' }] },
+                { code: 'export const COLS = [];', errors: [{ messageId: 'columns' }], filename: '/repo/src/app/users/columns/user.ts' },
                 {
                     code: 'export const x = 1;',
-                    filename: '/repo/src/app/(root)/users/helpers/foo.ts',
                     errors: [{ messageId: 'invalidRouteSubdir' }],
+                    filename: '/repo/src/app/(root)/users/helpers/foo.ts',
                 },
                 {
                     code: 'export const helper = () => 1;',
@@ -192,9 +192,9 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
                     errors: [{ messageId: 'forbiddenNamedExport' }],
                 },
                 {
-                    code: '"use client";\nimport { UsersView } from "./components";\nexport default function Page() { return <UsersView />; }',
-                    filename: '/repo/src/app/users/page.tsx',
                     errors: [{ messageId: 'wrapper' }],
+                    filename: '/repo/src/app/users/page.tsx',
+                    code: '"use client";\nimport { UsersView } from "./components";\nexport default function Page() { return <UsersView />; }',
                 },
             ],
         });

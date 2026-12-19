@@ -58,9 +58,9 @@ const adapters: ToolCommandAdapter[] = [
 const commandAdapters = new Map<string, ToolCommandAdapter>(adapters.map((a) => [a.toolId, a]));
 
 export const CommandAdapterRegistry = {
-    get: (toolId: string): ToolCommandAdapter | undefined => commandAdapters.get(toolId),
-    has: (toolId: string): boolean => commandAdapters.has(toolId),
     list: (): string[] => [...commandAdapters.keys()],
+    has: (toolId: string): boolean => commandAdapters.has(toolId),
+    get: (toolId: string): ToolCommandAdapter | undefined => commandAdapters.get(toolId),
 };
 
 export const getSupportedCommandToolIds = (): string[] => CommandAdapterRegistry.list();

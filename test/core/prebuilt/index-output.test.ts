@@ -18,7 +18,7 @@ describe('index-output', () => {
         try {
             expect(resolveIndexOutputDir(cwd)).toBe(join(cwd, ONLY_ONE_DIR));
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -30,7 +30,7 @@ describe('index-output', () => {
             expect(resolveManifestPath(join(cwd, ONLY_ONE_DIR))).toBe(join(cwd, ONLY_ONE_DIR, 'manifest.json'));
             expect(resolveLocalConfigPath(cwd)).toBe(join(cwd, ONLY_ONE_DIR, ONLY_ONE_CONFIG_FILE));
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

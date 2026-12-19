@@ -33,7 +33,6 @@ export function createExtensionsVsCommand(deps: ProgramDeps): Command {
                 `  - ${COLORS.dim('Requires the corresponding editor CLI tool (e.g. `code` or `cursor`) to be installed and available in the system PATH.')}\n` +
                 `  - ${COLORS.dim('For chat-driven IDE setup with approval gates, invoke /only-one-ide-setup.')}`,
         );
-
     cmd.action(async (extensionsArg?: string | ExtensionsVsCommandOptions, rawOptions?: ExtensionsVsCommandOptions) => {
         const options: ExtensionsVsCommandOptions =
             typeof extensionsArg === 'object' && extensionsArg !== null ? extensionsArg : (rawOptions ?? {});

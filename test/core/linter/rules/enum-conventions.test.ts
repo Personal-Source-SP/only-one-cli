@@ -6,9 +6,9 @@ import { enumConventionsRule } from '../../../../assets/devenv/linter/rules/nest
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -17,29 +17,29 @@ describe('nestjs/enum-conventions', () => {
         tsRuleTester.run('enum-conventions', enumConventionsRule, {
             valid: [
                 {
-                    code: "export enum UserRole { Admin = 'ADMIN', User = 'USER' }",
                     filename: 'src/modules/users/enums/user-role.enum.ts',
+                    code: "export enum UserRole { Admin = 'ADMIN', User = 'USER' }",
                 },
                 {
-                    code: 'export const X = 1; export enum A { One = 1 }',
                     filename: 'src/utils/misc.ts',
+                    code: 'export const X = 1; export enum A { One = 1 }',
                 },
             ],
             invalid: [
                 {
                     code: 'export enum UserRole { Admin }',
-                    filename: 'src/modules/users/enums/user-role.enum.ts',
                     errors: [{ messageId: 'nonStringEnumMember' }],
+                    filename: 'src/modules/users/enums/user-role.enum.ts',
                 },
                 {
                     code: 'export enum UserRole { Admin = 1 }',
-                    filename: 'src/modules/users/enums/user-role.enum.ts',
                     errors: [{ messageId: 'nonStringEnumMember' }],
+                    filename: 'src/modules/users/enums/user-role.enum.ts',
                 },
                 {
-                    code: "export const MAX = 5;\nexport enum UserRole { Admin = 'ADMIN' }",
-                    filename: 'src/modules/users/enums/user-role.enum.ts',
                     errors: [{ messageId: 'nonEnumExport' }],
+                    filename: 'src/modules/users/enums/user-role.enum.ts',
+                    code: "export const MAX = 5;\nexport enum UserRole { Admin = 'ADMIN' }",
                 },
             ],
         });

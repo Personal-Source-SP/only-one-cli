@@ -71,17 +71,17 @@ ${codeEcho}
 
     describe('buildAstGrepCommand', () => {
         it('should build correct ast-grep command with pattern and path', () => {
-            const cmd = buildAstGrepCommand({ pattern: 'useAuth()', targetPath: 'src/' });
+            const cmd = buildAstGrepCommand({ targetPath: 'src/', pattern: 'useAuth()' });
             expect(cmd).toBe("ast-grep scan -p 'useAuth()' src/");
         });
 
         it('should include language flag when specified', () => {
-            const cmd = buildAstGrepCommand({ pattern: 'class $NAME', targetPath: 'src/', lang: 'typescript' });
+            const cmd = buildAstGrepCommand({ targetPath: 'src/', lang: 'typescript', pattern: 'class $NAME' });
             expect(cmd).toBe("ast-grep scan -p 'class $NAME' --lang typescript src/");
         });
 
         it('should support PowerShell safe quoting and git grep fallback command', () => {
-            const psCmd = buildAstGrepCommand({ pattern: 'class $NAME', targetPath: 'src/', shell: 'powershell' });
+            const psCmd = buildAstGrepCommand({ targetPath: 'src/', shell: 'powershell', pattern: 'class $NAME' });
             expect(psCmd).toContain('ast-grep scan -p');
             expect(psCmd).toContain("'class $NAME'");
             const fallback = buildFallbackGrepCommand('useAuth', 'src/');

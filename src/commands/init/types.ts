@@ -1,6 +1,6 @@
 export interface InitCommandOptions {
-    tool?: string;
     ide?: string;
+    tool?: string;
     step?: string;
     skip?: string;
     combo?: string;

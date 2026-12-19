@@ -30,7 +30,6 @@ export function createInitCommand(deps: ProgramDeps): Command {
         .action(async (path: string | undefined, options: InitCommandOptions, command) => {
             await executeInitStep(deps, path, options, command);
         });
-
     cmd.command('package')
         .description('📦 Install dependency packages only')
         .helpOption('-h, --help', 'display help for command')
@@ -49,7 +48,7 @@ export function createInitCommand(deps: ProgramDeps): Command {
         .action(async (path: string | undefined, names: string | undefined, options: { target?: string; ignore?: boolean }, command) => {
             await executeInitSubcommandStep(
                 deps,
-                { path, step: 'packages', packages: names, target: options.target, ignore: options.ignore },
+                { path, packages: names, step: 'packages', target: options.target, ignore: options.ignore },
                 command,
             );
         });
@@ -69,7 +68,7 @@ export function createInitCommand(deps: ProgramDeps): Command {
                 `  - ${COLORS.dim('Merges skill definitions into the workspace without altering other configurations.')}`,
         )
         .action(async (path: string | undefined, names: string | undefined, options: { ignore?: boolean }, command) => {
-            await executeInitSubcommandStep(deps, { path, step: 'skills', skills: names, ignore: options.ignore }, command);
+            await executeInitSubcommandStep(deps, { path, skills: names, step: 'skills', ignore: options.ignore }, command);
         });
 
     cmd.command('configs')
@@ -87,7 +86,7 @@ export function createInitCommand(deps: ProgramDeps): Command {
                 `  - ${COLORS.dim('Useful when you want to reset or pull the latest config boilerplate.')}`,
         )
         .action(async (path: string | undefined, names: string | undefined, options: { ignore?: boolean }, command) => {
-            await executeInitSubcommandStep(deps, { path, step: 'configs', configs: names, ignore: options.ignore }, command);
+            await executeInitSubcommandStep(deps, { path, configs: names, step: 'configs', ignore: options.ignore }, command);
         });
 
     cmd.command('combo')

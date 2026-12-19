@@ -21,7 +21,7 @@ afterEach(async () => {
     while (tempDirs.length > 0) {
         const dir = tempDirs.pop();
 
-        if (dir) await fs.rm(dir, { recursive: true, force: true });
+        if (dir) await fs.rm(dir, { force: true, recursive: true });
     }
 });
 
@@ -41,7 +41,7 @@ describe('Linter Sync Engine', () => {
     it('emits eslintWarning and parserWarning when eslint or typescript-eslint is missing', async () => {
         const dir = await createTempProject({
             dependencies: { '@nestjs/core': '^11.0.0' },
-            devDependencies: { typescript: '^5.0.0', eslint: '^8.57.0' },
+            devDependencies: { eslint: '^8.57.0', typescript: '^5.0.0' },
         });
 
         const proposal = await inspectLinterSync(dir);
@@ -59,7 +59,7 @@ describe('Linter Sync Engine', () => {
             devDependencies: { 'typescript-eslint': '^8.0.0' },
         });
 
-        const result = await applyLinterSync(dir, { stacks: ['clean-code', 'imports', 'nestjs'], severity: 'error' });
+        const result = await applyLinterSync(dir, { severity: 'error', stacks: ['clean-code', 'imports', 'nestjs'] });
         expect(result.copiedFiles.some((f) => f.includes('rules/clean-code/async-safety.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('rules/nestjs/layer-boundaries.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('presets/clean-code.js'))).toBe(true);
@@ -83,9 +83,9 @@ describe('Linter Sync Engine', () => {
 
     it('prunes orphaned linter rules from disk and lockfile when prune is enabled', async () => {
         const dir = await createTempProject({ dependencies: { '@nestjs/core': '^11.0.0' } });
-        await applyLinterSync(dir, { stacks: ['clean-code', 'nestjs'], severity: 'warn' });
+        await applyLinterSync(dir, { severity: 'warn', stacks: ['clean-code', 'nestjs'] });
 
-        const res = await applyLinterSync(dir, { stacks: ['clean-code'], prune: true });
+        const res = await applyLinterSync(dir, { prune: true, stacks: ['clean-code'] });
         expect(res.prunedIds).toContain('nestjs/layer-boundaries');
 
         const lockfile = await readInstalledLockfile(dir);
@@ -118,8 +118,8 @@ describe('Linter Sync Engine', () => {
         const proposal = await inspectLinterSync(dir);
         expect(proposal.hasCustomConfig).toBe(false);
         expect(proposal.untrackedLocalRules).toEqual([
-            { relativePath: 'eslint-rules/custom/biz-rule.js', inCustomDir: true, basename: 'biz-rule.js' },
-            { relativePath: 'eslint-rules/project/legacy-rule.js', inCustomDir: false, basename: 'legacy-rule.js' },
+            { inCustomDir: true, basename: 'biz-rule.js', relativePath: 'eslint-rules/custom/biz-rule.js' },
+            { inCustomDir: false, basename: 'legacy-rule.js', relativePath: 'eslint-rules/project/legacy-rule.js' },
         ]);
     });
 
@@ -146,11 +146,11 @@ describe('Linter Sync Engine', () => {
         await fs.writeFile(customRulePath, 'export default {};', 'utf-8');
         await recordInstalledAssetsBatch(
             dir,
-            [{ type: 'linter', id: 'custom/biz-only', version: '1.0.0', files: ['eslint-rules/custom/biz-only.js'] }],
+            [{ type: 'linter', version: '1.0.0', id: 'custom/biz-only', files: ['eslint-rules/custom/biz-only.js'] }],
             false,
         );
 
-        const res = await applyLinterSync(dir, { stacks: ['clean-code'], prune: true });
+        const res = await applyLinterSync(dir, { prune: true, stacks: ['clean-code'] });
         expect(res.prunedIds).not.toContain('custom/biz-only');
         await expect(fs.access(customRulePath)).resolves.toBeUndefined();
     });

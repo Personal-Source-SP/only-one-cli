@@ -84,8 +84,8 @@ describe('architecturalBoundariesRule', () => {
     it('falls back to default domain/infra boundaries when options are omitted', () => {
         const reports: any[] = [];
         const context = {
-            filename: '/app/domain/user.ts',
             options: [],
+            filename: '/app/domain/user.ts',
             report: (reportObj: any) => reports.push(reportObj),
         };
 

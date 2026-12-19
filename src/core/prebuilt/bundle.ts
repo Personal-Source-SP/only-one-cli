@@ -24,7 +24,6 @@ export function listBundleEntries(indexOutputDir: string): string[] {
 
 export function createPrebuiltBundle(indexOutputDir: string, bundlePath: string): string[] {
     const dirs = listBundleEntries(indexOutputDir);
-
     if (!dirs.length) {
         throw new Error('No index artifacts found. Run only-one index:create first on push-index.');
     }

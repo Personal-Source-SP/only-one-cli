@@ -2,18 +2,18 @@ export type AssetType = 'skills' | 'rules' | 'mcps' | 'packages' | 'configs' | '
 
 export interface RemoteSkillLockMeta {
     source: string;
+    computedHash: string;
     sourceType: 'github' | 'skills.sh';
     branch?: string;
     skillPath?: string;
-    computedHash: string;
     updatedAt?: string;
 }
 
 export interface InstalledAssetRecord {
     version: string;
     installedAt: string;
-    updatedAt?: string;
     files?: string[];
+    updatedAt?: string;
     remote?: RemoteSkillLockMeta;
 }
 
@@ -26,10 +26,10 @@ export interface OnlyOneInstalledState {
 export type AssetUpdateStatus = 'up-to-date' | 'outdated' | 'missing' | 'removed' | 'untracked';
 
 export interface AssetInspectionItem {
-    type: AssetType;
     id: string;
     name: string;
-    installedVersion?: string;
+    type: AssetType;
     latestVersion: string;
     status: AssetUpdateStatus;
+    installedVersion?: string;
 }

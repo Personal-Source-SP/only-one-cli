@@ -9,7 +9,6 @@ export const loadSkillManifestsStep = (deps: ProgramDeps, pathArg?: string): { p
     assertProjectDirectory(projectDir);
 
     const availableSkills = SKILLS.flatMap((s) => [s.name, ...(s.aliases ?? [])]);
-
     if (!availableSkills?.length) {
         deps.stdout(COLORS.warning('No custom skills available in assets/skills.'));
     }

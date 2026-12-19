@@ -15,7 +15,7 @@ describe('Skills Manifest Bridge', () => {
 
     afterEach(async () => {
         if (tempDir && existsSync(tempDir)) {
-            await rm(tempDir, { recursive: true, force: true });
+            await rm(tempDir, { force: true, recursive: true });
         }
     });
 

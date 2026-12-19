@@ -24,17 +24,16 @@ export function createProgram(deps: ProgramDeps) {
 
     function configureCommandHelp(cmd: Command) {
         cmd.configureHelp({
-            commandUsage: (c) => COLORS.cli.command(c.name() + (c.usage() ? ' ' + c.usage() : '')),
-            subcommandTerm: (c) => COLORS.cli.command(c.name() + (c.usage() ? ' ' + c.usage() : '')),
             optionTerm: (opt) => COLORS.cli.option(opt.flags),
             argumentTerm: (arg) => COLORS.cli.option(arg.name()),
             commandDescription: (c) => COLORS.cli.description(c.description()),
-            subcommandDescription: (c) => COLORS.cli.description(c.description()),
             optionDescription: (opt) => COLORS.cli.description(opt.description),
+            subcommandDescription: (c) => COLORS.cli.description(c.description()),
             argumentDescription: (arg) => COLORS.cli.description(arg.description),
+            commandUsage: (c) => COLORS.cli.command(c.name() + (c.usage() ? ' ' + c.usage() : '')),
+            subcommandTerm: (c) => COLORS.cli.command(c.name() + (c.usage() ? ' ' + c.usage() : '')),
             formatHelp: (c, helper) => {
                 const rawHelp = Help.prototype.formatHelp.call(helper, c, helper);
-
                 return rawHelp
                     .replace(/^Usage:/m, COLORS.cli.header('Usage:'))
                     .replace(/^Options:/m, COLORS.cli.header('Options:'))
@@ -69,14 +68,12 @@ export function createProgram(deps: ProgramDeps) {
                 `  - Run ${COLORS.cli.command('only-one <command> --help')} for detailed options on each command.`,
         );
 
-    /* Visible Agent-First CLI Surface (5 commands) */
     program.addCommand(createSetupCommand(deps));
     program.addCommand(createDoctorCommand(deps));
     program.addCommand(createSettingVsCommand(deps));
     program.addCommand(createExtensionsVsCommand(deps));
     program.addCommand(createGitCommand(deps));
 
-    /* Hidden backward-compatible aliases for legacy scripts/tests */
     program.addCommand(createInitCommand(deps), { hidden: true });
     program.addCommand(createComboCommand(deps), { hidden: true });
     program.addCommand(createSkillCommand(deps), { hidden: true });

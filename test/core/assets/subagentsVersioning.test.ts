@@ -14,7 +14,7 @@ describe('Subagents Asset Management & Versioning', () => {
 
     afterAll(() => {
         if (existsSync(testDir)) {
-            rmSync(testDir, { recursive: true, force: true });
+            rmSync(testDir, { force: true, recursive: true });
         }
     });
 
@@ -58,9 +58,9 @@ describe('Subagents Asset Management & Versioning', () => {
             testDir,
             [
                 {
+                    version: '0.0.1',
                     type: 'subagents',
                     id: 'terminal-runner',
-                    version: '0.0.1',
                 },
             ],
             false,

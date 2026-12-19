@@ -10,10 +10,9 @@ export const selectSkillTargetStep = async (
 ): Promise<{ targetTool: AgentToolOption; targetTools: AgentToolOption[] }> => {
     const targetTool = await selectSingleAllowedAgentTarget({
         automatic: false,
+        prompts: deps.prompts,
         explicit: options.tool,
         message: 'Select target IDEs/Tools for skill installation:',
-        prompts: deps.prompts,
     });
-
     return { targetTool, targetTools: [targetTool] };
 };

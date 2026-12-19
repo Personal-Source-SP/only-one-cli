@@ -89,10 +89,10 @@ describe('Runtime Verification Contracts', () => {
     describe('API Tester Contract', () => {
         it('should build concurrency burst command structure', () => {
             const script = buildConcurrencyScript({
-                url: 'http://localhost:3000/api/orders',
-                concurrency: 10,
                 method: 'POST',
+                concurrency: 10,
                 payload: { itemId: 1 },
+                url: 'http://localhost:3000/api/orders',
             });
             expect(script).toContain('http://localhost:3000/api/orders');
             expect(script).toContain('10');
@@ -148,7 +148,7 @@ ${jsonEcho}
         const dummyDir = join(process.cwd(), 'only-one/tasks/dummy-slug');
 
         if (existsSync(dummyDir)) {
-            rmSync(dummyDir, { recursive: true, force: true });
+            rmSync(dummyDir, { force: true, recursive: true });
         }
     });
 

@@ -6,12 +6,12 @@ import { executeInitCommand, printInitResult } from '@/core/init/init-command.js
 export interface InitSubcommandPayload {
     path?: string;
     step?: string;
-    packages?: string;
-    skills?: string;
-    configs?: string;
     combo?: string;
+    skills?: string;
     target?: string;
+    configs?: string;
     ignore?: boolean;
+    packages?: string;
 }
 
 export const executeInitSubcommandStep = async (deps: ProgramDeps, payload: InitSubcommandPayload, command: Command): Promise<void> => {
@@ -25,14 +25,13 @@ export const executeInitSubcommandStep = async (deps: ProgramDeps, payload: Init
         options: {
             noIgnore,
             step: payload.step,
-            packages: payload.packages,
-            skills: payload.skills,
-            configs: payload.configs,
             combo: payload.combo,
+            skills: payload.skills,
             target: payload.target,
+            configs: payload.configs,
+            packages: payload.packages,
         },
     });
-
     if (!result) return;
 
     printInitResult(deps, isJson, result);

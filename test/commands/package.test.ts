@@ -11,12 +11,9 @@ const testProjectDir = join(process.cwd(), 'tmp/package-command-test');
 describe('Package Command Unit & Integration Tests', () => {
     it('package command performs environment validation, prompts for selection, and installs successfully', async () => {
         const outputs: string[] = [];
-        const checkboxCalls: Array<{ message: string; choices: any[] }> = [];
+        const checkboxCalls: Array<{ choices: any[]; message: string }> = [];
 
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => {
-                outputs.push(msg);
-            },
             prompts: {
                 checkbox: async (opts) => {
                     checkboxCalls.push({ message: opts.message, choices: opts.choices });
@@ -30,9 +27,12 @@ describe('Package Command Unit & Integration Tests', () => {
                 confirm: async () => true,
                 input: async () => '',
             },
+            stdout: (msg) => {
+                outputs.push(msg);
+            },
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createPackageCommand(deps as ProgramDeps);
@@ -44,6 +44,6 @@ describe('Package Command Unit & Integration Tests', () => {
         const outputText = outputs.join('\n');
         expect(outputText).toContain('Installing packages...');
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 });

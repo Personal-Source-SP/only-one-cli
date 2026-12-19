@@ -10,7 +10,7 @@ export const confirmExtensionOverwriteStep = async (
     editorIds: VsEditorId[],
     options: ExtensionsVsCommandOptions,
 ): Promise<Record<VsEditorId, string[]>> => {
-    const extensionIdsPerEditor: Record<VsEditorId, string[]> = {} as Record<VsEditorId, string[]>;
+    const extensionIdsPerEditor: Record<VsEditorId, string[]> = {} satisfies Record<VsEditorId, string[]>;
 
     if (options.force) {
         for (const editorId of editorIds) {
@@ -31,8 +31,8 @@ export const confirmExtensionOverwriteStep = async (
             message: 'The following extensions already exist. Select which ones you want to overwrite/reinstall:',
             choices: alreadyExisting.map((c) => ({
                 checked: true,
-                name: `${c.extensionId} in ${c.editorName}`,
                 value: `${c.editorId}:${c.extensionId}`,
+                name: `${c.extensionId} in ${c.editorName}`,
             })),
         });
     }
@@ -45,7 +45,6 @@ export const confirmExtensionOverwriteStep = async (
         for (const ext of selectedExtensions) {
             const check = existingChecks.find((c) => c.editorId === editorId && c.extensionId.toLowerCase() === ext.toLowerCase());
             const exists = check?.exists ?? false;
-
             if (!exists || overwriteSet.has(`${editorId}:${ext}`)) {
                 toInstall.push(ext);
             }

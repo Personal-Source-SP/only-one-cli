@@ -9,14 +9,6 @@ import { renderSubagentForIde } from '@/core/agent/subagent-tool-mapper.js';
 import { type AgentToolOption, resolveToolDestinationPaths } from '@/core/agent/tools.js';
 import { readInstalledLockfile } from '@/core/assets/lockfile.js';
 import { checkExistingRules, installRules, type RuleInstallResult } from '@/core/rule/index.js';
-
-export interface WorkflowInstallResult {
-    toolId: string;
-    toolName: string;
-    workflowName: string;
-    status: 'success' | 'skipped' | 'failed';
-    error?: string;
-}
 import { SUBAGENTS } from '@assets/agents/subagents/index.js';
 import { COMBOS } from '@assets/combos/index.js';
 import { CONFIGS } from '@assets/configs/index.js';
@@ -46,9 +38,17 @@ import {
 } from '@/core/skill/remote/skills-sh-installer.js';
 import { ALLOWED_TARGETS } from '@/core/target-selection/catalog.js';
 
-const execFileAsync = promisify(execFile);
-
 import { resolvePackageRoot } from '@/core/runtime/package-root.js';
+
+export interface WorkflowInstallResult {
+    toolId: string;
+    toolName: string;
+    workflowName: string;
+    status: 'success' | 'skipped' | 'failed';
+    error?: string;
+}
+
+const execFileAsync = promisify(execFile);
 
 const configsDir = join(resolvePackageRoot(import.meta.url), 'assets/templates/configs');
 
@@ -59,7 +59,6 @@ export interface ExtendedComboManifest extends ComboManifest {
 
 export const isComboScopeMatch = (combo: ComboManifest, isGlobal: boolean): boolean => {
     const scope = combo.scope ?? 'both';
-
     if (scope === 'both') return true;
 
     return isGlobal ? scope === 'global' : scope === 'project';
@@ -67,7 +66,6 @@ export const isComboScopeMatch = (combo: ComboManifest, isGlobal: boolean): bool
 
 export const isComboAgentMatch = (combo: ComboManifest, targetTools: AgentToolOption[]): boolean => {
     const agents = combo.supportedAgents ?? ['*'];
-
     if (agents.includes('*') || targetTools.length === 0) return true;
 
     return targetTools.some((tool) => agents.includes(tool.value));
@@ -76,14 +74,14 @@ export const isComboAgentMatch = (combo: ComboManifest, targetTools: AgentToolOp
 export type ComboComponentStatus = 'installed' | 'missing' | 'partial' | 'not-applicable';
 
 export interface ExistingComboComponent {
-    type: 'package' | 'skill' | 'config' | 'mcp' | 'rule' | 'workflow';
+    meta: any;
     id: string; // e.g. "package:ui-ux-pro-max-cli", "skill:cursor:c4-diagrams", "config:eslint", "mcp:cursor:github"
     name: string; // Name of package, skill, config, or mcp
-    toolId?: string; // If skill/mcp, which tool/ide
-    label: string; // User-friendly description
-    exists: boolean;
+    label: string; // If skill/mcp, which tool/ide
+    exists: boolean; // User-friendly description
     status: ComboComponentStatus;
-    meta: any;
+    type: 'package' | 'skill' | 'config' | 'mcp' | 'rule' | 'workflow';
+    toolId?: string;
     isOutdated?: boolean;
     versionDiff?: string;
 }
@@ -92,7 +90,6 @@ export type ComboInstallationStatus = 'installed' | 'missing' | 'partial';
 
 export const summarizeComboInstallation = (components: ExistingComboComponent[]): ComboInstallationStatus => {
     const applicable = components.filter((component) => component.status !== 'not-applicable');
-
     if (applicable.length === 0 || applicable.every((component) => component.status === 'installed')) return 'installed';
 
     if (applicable.every((component) => component.status === 'missing')) return 'missing';
@@ -101,41 +98,41 @@ export const summarizeComboInstallation = (components: ExistingComboComponent[])
 };
 
 export interface ComboInstallResult {
-    packages: { name: string; status: 'success' | 'skipped' | 'failed'; error?: string }[];
-    configs: { name: string; status: 'success' | 'skipped' | 'failed'; error?: string }[];
     rules: RuleInstallResult[];
     skills: SkillInstallResult[];
     workflows: WorkflowInstallResult[];
+    configs: { name: string; status: 'success' | 'skipped' | 'failed'; error?: string }[];
+    packages: { name: string; status: 'success' | 'skipped' | 'failed'; error?: string }[];
     mcps: { ideId: string; mcpId: string; status: 'success' | 'skipped' | 'failed'; error?: string }[];
     hooks?: { name: string; status: 'success' | 'failed' }[];
     subagents?: { toolId: string; subagentName: string; status: 'success' | 'skipped' | 'failed'; error?: string }[];
 }
 
 export interface ComboAssetRegistries {
-    packages: PackageManifest[];
+    mcps: McpManifest[];
     rules: RuleManifest[];
     skills: SkillManifest[];
-    configs: Record<string, ConfigManifest>;
+    packages: PackageManifest[];
     workflows: WorkflowManifest[];
-    mcps: McpManifest[];
+    configs: Record<string, ConfigManifest>;
 }
 
 export interface ComboDependencyPlan {
-    packages: string[];
+    mcps: string[];
     rules: string[];
     skills: string[];
     configs: string[];
+    packages: string[];
     workflows: string[];
-    mcps: string[];
 }
 
 const comboRegistries = (): ComboAssetRegistries => ({
-    packages: PACKAGES,
+    mcps: MCPS,
     rules: RULES,
+    workflows: [],
     skills: SKILLS,
     configs: CONFIGS,
-    workflows: [],
-    mcps: MCPS,
+    packages: PACKAGES,
 });
 
 const unique = (values: string[]): string[] => Array.from(new Set(values));
@@ -192,30 +189,26 @@ export const buildComboDependencyPlan = (
 ): ComboDependencyPlan => {
     const ruleDependencies = (combo.rules || []).flatMap((id) => {
         const rule = registries.rules.find((item) => item.id === id);
-
         return rule ? [rule] : [];
     });
     const workflowDependencies = (combo.workflows || []).flatMap((name) => {
         const workflow = registries.workflows.find((item) => item.name === name);
-
         return workflow ? [workflow] : [];
     });
     const skillDependencies = (combo.skills || []).flatMap((name) => {
         const skill = registries.skills.find((item) => item.name === name);
-
         return skill ? [skill] : [];
     });
-
     return {
-        packages: unique([...(combo.packages || []), ...ruleDependencies.flatMap((rule) => rule.requiredPackages || [])]),
         rules: unique(combo.rules || []),
+        configs: unique(combo.configs || []),
+        workflows: unique(combo.workflows || []),
+        packages: unique([...(combo.packages || []), ...ruleDependencies.flatMap((rule) => rule.requiredPackages || [])]),
         skills: unique([
             ...(combo.skills || []),
             ...ruleDependencies.flatMap((rule) => rule.requiredSkills || []),
             ...skillDependencies.flatMap((skill) => skill.requiredSkills || []),
         ]),
-        configs: unique(combo.configs || []),
-        workflows: unique(combo.workflows || []),
         mcps: unique([
             ...(combo.mcps || []),
             ...ruleDependencies.flatMap((rule) => rule.requiredMcps || []),
@@ -241,7 +234,7 @@ export const isPackageInstalled = async (name: string, scope: 'global' | 'local'
 
         if (scope === 'global') args.push('-g');
 
-        await execFileAsync('npm', args, { cwd: projectDir, shell: true });
+        await execFileAsync('npm', args, { shell: true, cwd: projectDir });
 
         return true;
     } catch {
@@ -255,7 +248,7 @@ export const npmInstall = async (name: string, scope: 'global' | 'local', projec
     if (scope === 'global') args.push('-g');
 
     try {
-        await execFileAsync('npm', args, { cwd: projectDir, timeout: 120000, shell: true });
+        await execFileAsync('npm', args, { shell: true, cwd: projectDir, timeout: 120000 });
 
         return true;
     } catch (error) {
@@ -266,25 +259,25 @@ export const npmInstall = async (name: string, scope: 'global' | 'local', projec
 };
 
 export const UIPRO_AI_TARGETS: Record<string, string> = {
-    antigravity: 'antigravity',
+    kiro: 'kiro',
+    trae: 'trae',
+    warp: 'warp',
+    codex: 'codex',
+    qoder: 'qoder',
     cursor: 'cursor',
     claude: 'claude',
-    codex: 'codex',
-    windsurf: 'windsurf',
-    'github-copilot': 'copilot',
     gemini: 'gemini',
+    cline: 'roocode',
+    factory: 'droid',
+    auggie: 'augment',
+    roocode: 'roocode',
+    windsurf: 'windsurf',
     opencode: 'opencode',
     continue: 'continue',
     kilocode: 'kilocode',
-    cline: 'roocode',
-    roocode: 'roocode',
     codebuddy: 'codebuddy',
-    factory: 'droid',
-    auggie: 'augment',
-    kiro: 'kiro',
-    qoder: 'qoder',
-    trae: 'trae',
-    warp: 'warp',
+    antigravity: 'antigravity',
+    'github-copilot': 'copilot',
 };
 
 export const installExternalSkill = async (
@@ -294,21 +287,21 @@ export const installExternalSkill = async (
     isGlobal = false,
 ): Promise<void> => {
     await installSkillViaSkillsCli({
+        isGlobal,
         projectDir,
+        selectedTools,
         source: installer.source,
         skillName: installer.skillName,
-        selectedTools,
         cliVersion: installer.cliVersion,
-        isGlobal,
     });
 };
 
 export const checkExistingComboComponents = async (params: {
-    projectDir: string;
     homeDir: string;
+    projectDir: string;
     platform: NodeJS.Platform;
-    selectedTools: AgentToolOption[];
     combo: ExtendedComboManifest;
+    selectedTools: AgentToolOption[];
     isGlobal?: boolean;
 }): Promise<ExistingComboComponent[]> => {
     const { projectDir, homeDir, platform, selectedTools, combo, isGlobal = false } = params;
@@ -317,13 +310,11 @@ export const checkExistingComboComponents = async (params: {
 
     const plan = buildComboDependencyPlan(combo, comboRegistries());
 
-    // 1. Packages
     if (plan.packages.length) {
         const pkgManifests = await readPackageManifests();
 
         for (const pkgName of plan.packages) {
             const pkg = pkgManifests.find((manifest) => manifest.id === pkgName);
-
             if (!pkg) continue;
 
             const isExternalSkill = pkg.installer.kind === 'skills';
@@ -336,7 +327,6 @@ export const checkExistingComboComponents = async (params: {
                     selectedTools.length > 0 &&
                     selectedTools.every((tool) => {
                         const path = externalSkillPath(projectDir, tool, skillName, isGlobal);
-
                         return Boolean(path && existsSync(path));
                     });
             } else {
@@ -344,31 +334,30 @@ export const checkExistingComboComponents = async (params: {
             }
 
             results.push({
+                exists,
+                name: pkgName,
                 type: 'package',
                 id: `package:${pkgName}`,
-                name: pkgName,
-                label: isExternalSkill ? `External skill: ${pkgName}` : `Package: ${pkgName} (${scope})`,
-                exists,
                 status: exists ? 'installed' : 'missing',
                 meta: { pkgName, scope, installerKind: pkg.installer.kind },
+                label: isExternalSkill ? `External skill: ${pkgName}` : `Package: ${pkgName} (${scope})`,
             });
         }
     }
 
-    // 2. Configs
     for (const configName of plan.configs) {
         const config = CONFIGS[configName];
         const fileStates = config?.files.map((file) => existsSync(join(projectDir, file.dest))) ?? [];
         const exists = fileStates.length > 0 && fileStates.every(Boolean);
         const status: ComboComponentStatus = exists ? 'installed' : fileStates.some(Boolean) ? 'partial' : 'missing';
         results.push({
-            type: 'config',
-            id: `config:${configName}`,
-            name: configName,
-            label: `Config Template: ${configName}`,
             exists,
             status,
+            type: 'config',
+            name: configName,
             meta: { configName },
+            id: `config:${configName}`,
+            label: `Config Template: ${configName}`,
         });
     }
 
@@ -378,18 +367,17 @@ export const checkExistingComboComponents = async (params: {
         for (const check of skillChecks) {
             results.push({
                 type: 'skill',
-                id: `skill:${check.toolId}:${check.skillName}`,
-                name: check.skillName,
                 toolId: check.toolId,
-                label: `Skill: ${check.skillName} in ${check.toolName}`,
                 exists: check.exists,
+                name: check.skillName,
+                id: `skill:${check.toolId}:${check.skillName}`,
                 status: check.exists ? 'installed' : 'missing',
-                meta: { skillName: check.skillName, toolId: check.toolId },
+                label: `Skill: ${check.skillName} in ${check.toolName}`,
+                meta: { toolId: check.toolId, skillName: check.skillName },
             });
         }
     }
 
-    // 4. Rules
     if (combo.rules?.length) {
         const ruleTargets = selectedTools
             .map((tool) => ALLOWED_TARGETS.find((target) => target.id === tool.value))
@@ -403,23 +391,21 @@ export const checkExistingComboComponents = async (params: {
                 check.exists && installedRule?.version && manifestRule?.version && installedRule.version !== manifestRule.version,
             );
             const versionDiff = isOutdated ? `${installedRule?.version} -> ${manifestRule?.version}` : undefined;
-
             results.push({
-                type: 'rule',
-                id: `rule:${check.toolId}:${check.ruleId}`,
-                name: check.ruleId,
-                toolId: check.toolId,
-                label: `Rule: ${check.ruleId} in ${check.toolName}`,
-                exists: check.exists,
-                status: check.exists ? 'installed' : 'missing',
-                meta: { ruleId: check.ruleId, toolId: check.toolId },
                 isOutdated,
                 versionDiff,
+                type: 'rule',
+                name: check.ruleId,
+                toolId: check.toolId,
+                exists: check.exists,
+                id: `rule:${check.toolId}:${check.ruleId}`,
+                status: check.exists ? 'installed' : 'missing',
+                label: `Rule: ${check.ruleId} in ${check.toolName}`,
+                meta: { ruleId: check.ruleId, toolId: check.toolId },
             });
         }
     }
 
-    // 6. MCPs (Explicit + Inferred from skills)
     const mcps = new Set<string>(plan.mcps);
 
     if (plan.skills.includes('only-one-pr-git')) mcps.add('github');
@@ -427,20 +413,20 @@ export const checkExistingComboComponents = async (params: {
     if (mcps.size > 0 && selectedTools.length > 0) {
         const supportedIdeIds: string[] = selectedTools
             .map((tool) => tool.value)
-            .filter((value) => value === 'cursor' || value === 'antigravity');
+            .filter((value) => ['cursor', 'antigravity'].includes(value));
         const unsupportedTools = selectedTools.filter((tool) => !supportedIdeIds.includes(tool.value));
 
         for (const tool of unsupportedTools) {
             for (const mcpId of mcps) {
                 results.push({
                     type: 'mcp',
-                    id: `mcp:${tool.value}:${mcpId}`,
                     name: mcpId,
-                    toolId: tool.value,
-                    label: `MCP Config: ${mcpId} in ${tool.name}`,
                     exists: false,
+                    toolId: tool.value,
                     status: 'not-applicable',
+                    id: `mcp:${tool.value}:${mcpId}`,
                     meta: { mcpId, ideId: tool.value },
+                    label: `MCP Config: ${mcpId} in ${tool.name}`,
                 });
             }
         }
@@ -451,13 +437,13 @@ export const checkExistingComboComponents = async (params: {
             for (const check of mcpChecks) {
                 results.push({
                     type: 'mcp',
-                    id: `mcp:${check.ideId}:${check.mcpId}`,
                     name: check.mcpId,
                     toolId: check.ideId,
-                    label: `MCP Config: ${check.mcpId} in ${check.ideName}`,
                     exists: check.exists,
+                    id: `mcp:${check.ideId}:${check.mcpId}`,
                     status: check.exists ? 'installed' : 'missing',
                     meta: { mcpId: check.mcpId, ideId: check.ideId },
+                    label: `MCP Config: ${check.mcpId} in ${check.ideName}`,
                 });
             }
         }
@@ -467,39 +453,36 @@ export const checkExistingComboComponents = async (params: {
 };
 
 export interface InstallComboRequest {
+    homeDir: string;
     deps: ProgramDeps;
     projectDir: string;
-    homeDir: string;
     platform: NodeJS.Platform;
-    selectedTools: AgentToolOption[];
     combo: ExtendedComboManifest;
-    overwriteList?: string[]; // list of existing component ids that user confirmed to overwrite
-    noIgnore?: boolean;
+    selectedTools: AgentToolOption[];
+    noIgnore?: boolean; // list of existing component ids that user confirmed to overwrite
     isGlobal?: boolean;
+    overwriteList?: string[];
 }
 
 export const installCombo = async (params: InstallComboRequest): Promise<ComboInstallResult> => {
     const { deps, projectDir, homeDir, platform, selectedTools, combo, overwriteList = [], noIgnore = false, isGlobal = false } = params;
     const results: ComboInstallResult = {
-        packages: [],
-        configs: [],
+        mcps: [],
         rules: [],
         skills: [],
+        configs: [],
+        packages: [],
         subagents: [],
         workflows: [],
-        mcps: [],
     };
     const plan = buildComboDependencyPlan(combo, comboRegistries());
 
-    // Get existing component info
-    const checks = await checkExistingComboComponents({ projectDir, homeDir, platform, selectedTools, combo, isGlobal });
+    const checks = await checkExistingComboComponents({ combo, homeDir, platform, isGlobal, projectDir, selectedTools });
 
-    // 1. Packages
     if (plan.packages.length) {
         for (const pkgName of plan.packages) {
             const check = checks.find((c) => c.type === 'package' && c.name === pkgName);
             const exists = check ? check.exists : false;
-
             if (exists && !overwriteList.includes(`package:${pkgName}`)) {
                 results.packages.push({ name: pkgName, status: 'skipped' });
                 continue;
@@ -507,7 +490,6 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
 
             const pkgManifests = await readPackageManifests();
             const pkg = pkgManifests.find((m) => m.id === pkgName);
-
             if (!pkg) {
                 results.packages.push({ name: pkgName, status: 'failed', error: 'Package manifest not found' });
                 continue;
@@ -532,29 +514,24 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
             }
         }
 
-        // Initialize UI/UX Pro Max whenever its package is available, including an existing global installation.
         const uiuxResult = results.packages.find((pkg) => pkg.name === 'ui-ux-pro-max-cli');
-
         if (uiuxResult && uiuxResult.status !== 'failed' && selectedTools.length > 0) {
             deps.stdout('\nInitializing UI/UX Pro Max CLI...');
 
             for (const tool of selectedTools) {
                 const aiTarget = UIPRO_AI_TARGETS[tool.value];
-
                 if (!aiTarget) continue;
 
                 try {
                     deps.stdout(`  Running: npx ui-ux-pro-max-cli init --ai ${aiTarget} --force`);
                     await execFileAsync('npx', ['ui-ux-pro-max-cli', 'init', '--ai', aiTarget, '--force'], {
-                        cwd: projectDir,
                         shell: true,
+                        cwd: projectDir,
                     });
                     deps.stdout(`    ✓ UI/UX Pro Max initialized successfully for ${tool.name}`);
 
-                    // Relocate skills generated by ui-ux-pro-max-cli if target destination differs from .agents/skills
                     const targetSkillsDir = resolveToolDestinationPaths(tool, 'skills', projectDir, isGlobal);
                     const defaultAgentSkillsDir = join(projectDir, '.agents', 'skills');
-
                     if (targetSkillsDir !== defaultAgentSkillsDir && existsSync(defaultAgentSkillsDir)) {
                         const entries = await readdir(defaultAgentSkillsDir, { withFileTypes: true });
 
@@ -562,8 +539,8 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
                             if (entry.isDirectory()) {
                                 const srcDir = join(defaultAgentSkillsDir, entry.name);
                                 const destDir = join(targetSkillsDir, entry.name);
-                                await cp(srcDir, destDir, { recursive: true, force: true });
-                                await rm(srcDir, { recursive: true, force: true });
+                                await cp(srcDir, destDir, { force: true, recursive: true });
+                                await rm(srcDir, { force: true, recursive: true });
                             }
                         }
                     }
@@ -576,61 +553,54 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
             }
 
             if (isGlobal && existsSync(join(projectDir, '.agents'))) {
-                await rm(join(projectDir, '.agents'), { recursive: true, force: true });
+                await rm(join(projectDir, '.agents'), { force: true, recursive: true });
             }
         }
     }
 
-    // 4. Rules
     if (plan.rules.length > 0) {
         const ruleTargets = selectedTools
             .map((tool) => ALLOWED_TARGETS.find((target) => target.id === tool.value))
             .filter((target): target is (typeof ALLOWED_TARGETS)[number] => Boolean(target?.agent?.rulesDir));
-
         if (ruleTargets.length > 0) {
             const ruleResult = await installRules({
                 deps,
-                projectDir,
-                selectedTargets: ruleTargets,
-                ruleIds: plan.rules,
-                overwriteList: overwriteList.filter((item) => item.startsWith('rule:')).map((item) => item.substring(5)),
                 isGlobal,
+                projectDir,
+                ruleIds: plan.rules,
+                selectedTargets: ruleTargets,
+                overwriteList: overwriteList.filter((item) => item.startsWith('rule:')).map((item) => item.substring(5)),
             });
             results.rules = ruleResult.results;
         }
     }
 
-    // 5. Skills
     if (plan.skills.length && selectedTools.length > 0) {
-        // Map the combo overwriteList to the format expected by installSkills ("toolId:skillName")
-        const skillOverwrites = overwriteList.filter((item) => item.startsWith('skill:')).map((item) => item.substring(6)); // strip "skill:" prefix
+        const skillOverwrites = overwriteList.filter((item) => item.startsWith('skill:')).map((item) => item.substring(6));
 
         const skillResults = await installSkills({
             deps,
+            isGlobal,
             projectDir,
             selectedTools,
             skillNames: plan.skills,
             overwriteList: skillOverwrites,
             noIgnore: noIgnore || isGlobal,
-            isGlobal,
         });
         results.skills = skillResults;
     }
 
-    // 5. Configs
     if (plan.configs.length && existsSync(configsDir)) {
         try {
             for (const configName of plan.configs) {
                 const check = checks.find((c) => c.type === 'config' && c.name === configName);
                 const exists = check ? check.exists : false;
-
                 if (exists && !overwriteList.includes(`config:${configName}`)) {
                     results.configs.push({ name: configName, status: 'skipped' });
                     continue;
                 }
 
                 const configEntry = CONFIGS[configName];
-
                 if (configEntry?.files) {
                     let success = true;
                     let errorMsg = '';
@@ -641,7 +611,7 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
 
                         if (existsSync(srcPath)) {
                             try {
-                                await cp(srcPath, destPath, { recursive: true, force: true });
+                                await cp(srcPath, destPath, { force: true, recursive: true });
                             } catch (err: any) {
                                 success = false;
                                 errorMsg = err.message;
@@ -661,21 +631,17 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
         }
     }
 
-    // 7. MCPs
     const mcps = new Set<string>(plan.mcps);
 
     if (plan.skills.includes('only-one-pr-git')) mcps.add('github');
 
     if (mcps.size > 0 && selectedTools.length > 0) {
-        const mcpIdeIds = selectedTools.map((t) => t.value).filter((val) => val === 'cursor' || val === 'antigravity');
-
+        const mcpIdeIds = selectedTools.map((t) => t.value).filter((val) => ['cursor', 'antigravity'].includes(val));
         if (mcpIdeIds.length > 0) {
             const { manifests } = await readMcpManifests();
             const selectedManifests = manifests.filter((m) => mcps.has(m.id));
-
             if (selectedManifests.length > 0) {
-                // Map the combo overwriteList to the format expected by syncMcpGlobalConfig ("ideId:mcpId")
-                const mcpOverwrites = overwriteList.filter((item) => item.startsWith('mcp:')).map((item) => item.substring(4)); // strip "mcp:" prefix
+                const mcpOverwrites = overwriteList.filter((item) => item.startsWith('mcp:')).map((item) => item.substring(4));
 
                 try {
                     const mcpResponse = await syncMcpGlobalConfig({
@@ -684,15 +650,15 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
                         ideIds: mcpIdeIds,
                         manifests: selectedManifests,
                         platform,
-                        write: () => {}, // run silently during combo
+                        write: () => {},
                         overwriteList: mcpOverwrites,
                     });
 
                     for (const mcpResult of mcpResponse.results) {
                         for (const entry of mcpResult.results) {
                             results.mcps.push({
-                                ideId: mcpResult.ideId,
                                 mcpId: entry.id,
+                                ideId: mcpResult.ideId,
                                 status: entry.status === 'skipped' ? 'skipped' : 'success',
                             });
                         }
@@ -713,13 +679,12 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
         }
     }
 
-    // 8. Hooks
     if (combo.hooks && combo.hooks.length > 0) {
         try {
             const hookRes = await installHooks({
-                projectDir,
                 homeDir,
                 isGlobal,
+                projectDir,
                 tools: selectedTools.map((t) => t.value),
             });
             results.hooks = combo.hooks.map((h) => ({
@@ -731,10 +696,9 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
         }
     }
 
-    // 9. Subagents
     if (combo.subagents && combo.subagents.length > 0 && selectedTools.length > 0) {
         const subagentsDir = join(resolvePackageRoot(import.meta.url), 'assets/agents/subagents');
-        const subagentLockEntries: Array<{ type: 'subagents'; id: string; version: string }> = [];
+        const subagentLockEntries: Array<{ id: string; version: string; type: 'subagents' }> = [];
 
         for (const subagentName of combo.subagents) {
             const srcFile = join(subagentsDir, `${subagentName}.md`);
@@ -750,25 +714,25 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
                     const renderedSubagent = renderSubagentForIde(rawSubagent, tool.value);
                     await writeFile(destFile, renderedSubagent, 'utf-8');
                     results.subagents!.push({
-                        toolId: tool.value,
                         subagentName,
                         status: 'success',
+                        toolId: tool.value,
                     });
 
                     const subManifest = SUBAGENTS.find((s) => s.id === subagentName);
 
                     if (!subagentLockEntries.some((e) => e.id === subagentName)) {
                         subagentLockEntries.push({
-                            type: 'subagents',
                             id: subagentName,
+                            type: 'subagents',
                             version: subManifest?.version || '0.0.1',
                         });
                     }
                 } catch (err: any) {
                     results.subagents!.push({
-                        toolId: tool.value,
                         subagentName,
                         status: 'failed',
+                        toolId: tool.value,
                         error: err.message,
                     });
                 }
@@ -780,8 +744,7 @@ export const installCombo = async (params: InstallComboRequest): Promise<ComboIn
         }
     }
 
-    // Record combo metadata in lockfile
-    await recordInstalledAssetsBatch(projectDir, [{ type: 'combos' as const, id: combo.id, version: combo.version }], isGlobal);
+    await recordInstalledAssetsBatch(projectDir, [{ id: combo.id, version: combo.version, type: 'combos' as const }], isGlobal);
 
     return results;
 };

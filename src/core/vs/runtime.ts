@@ -12,7 +12,7 @@ export const nodeVsFileSystem: VsFileSystem = {
     removeEmptyDir: (path) => fs.rmdir(path),
     rename: fs.rename,
     rm: async (path) => {
-        await fs.rm(path, { recursive: true, force: true });
+        await fs.rm(path, { force: true, recursive: true });
     },
     stat: fs.stat,
     writeFile: fs.writeFile,
@@ -34,8 +34,8 @@ export class NodeVsProcessRunner implements VsProcessRunner {
             child.stdout?.on('data', (chunk: Buffer) => {
                 stdout += chunk.toString();
             });
-            child.on('error', (error) => resolve({ code: 127, stderr: error.message, stdout }));
-            child.on('close', (code) => resolve({ code: code ?? 1, stderr, stdout }));
+            child.on('error', (error) => resolve({ stdout, code: 127, stderr: error.message }));
+            child.on('close', (code) => resolve({ stderr, stdout, code: code ?? 1 }));
         });
     }
 }

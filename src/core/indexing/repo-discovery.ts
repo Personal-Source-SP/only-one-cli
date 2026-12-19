@@ -9,9 +9,9 @@ export interface DiscoveredRepo {
     /** Resolved project name (relative path from scan root) */
     name: string;
     /** Auto-generated tags including group:<parent> */
-    tags: string[];
-    /** Whether manifest says to skip */
     skip: boolean;
+    /** Whether manifest says to skip */
+    tags: string[];
     /** Name override from manifest */
     nameOverride?: string;
 }
@@ -26,7 +26,6 @@ export interface DiscoverOptions {
 export function discoverRepos(options: DiscoverOptions): DiscoveredRepo[] {
     const repos: DiscoveredRepo[] = [];
 
-    // Check if scanRoot itself is a git repo
     let isRootGit = false;
 
     try {
@@ -55,7 +54,7 @@ function walk(dir: string, depth: number, maxDepth: number, repos: DiscoveredRep
     try {
         entries = readdirSync(dir, { withFileTypes: true });
     } catch {
-        return; // ignore unreadable directories
+        return;
     }
 
     for (const entry of entries) {
@@ -64,22 +63,20 @@ function walk(dir: string, depth: number, maxDepth: number, repos: DiscoveredRep
         if (entry.name === '.git') {
             repos.push(buildRepoEntry(dir, options));
 
-            return; // Don't descend into this repo's subdirs
+            return;
         }
     }
 
-    // No .git here, descend into subdirs
     for (const entry of entries) {
         if (!entry.isDirectory()) continue;
 
-        if (entry.name === 'node_modules' || entry.name === '.git') continue;
+        if (['node_modules', '.git'].includes(entry.name)) continue;
 
         walk(join(dir, entry.name), depth + 1, maxDepth, repos, options);
     }
 }
 
 function buildRepoEntry(repoPath: string, options: DiscoverOptions): DiscoveredRepo {
-    // Normalize Windows paths if any
     const normalizedScanRoot = options.scanRoot.replace(/\\/g, '/');
     const normalizedRepoPath = repoPath.replace(/\\/g, '/');
     const relPath = relative(normalizedScanRoot, normalizedRepoPath).replace(/\\/g, '/');
@@ -87,15 +84,13 @@ function buildRepoEntry(repoPath: string, options: DiscoverOptions): DiscoveredR
 
     const parentSegment = relPath.includes('/') ? (relPath.split('/').at(-2) ?? '') : basename(dirname(repoPath));
 
-    // Check manifest overrides
     const repoConfig = options.bulkConfig?.repos?.[name];
-
     return {
         path: repoPath,
         name: repoConfig?.name ?? name,
-        tags: buildTags(parentSegment, options.bulkConfig?.tags, repoConfig?.tags),
-        skip: repoConfig?.skip ?? false,
         nameOverride: repoConfig?.name,
+        skip: repoConfig?.skip ?? false,
+        tags: buildTags(parentSegment, options.bulkConfig?.tags, repoConfig?.tags),
     };
 }
 
@@ -114,12 +109,10 @@ function buildTags(parentSegment: string, globalTags?: string[], repoTags?: stri
 
 export function matchesExclude(relPath: string, patterns: string[]): boolean {
     const normalizedPath = relPath.replace(/\\/g, '/');
-
     return patterns.some((pattern) => {
         const normalizedPattern = pattern.replace(/\\/g, '/');
         const regexStr = '^' + normalizedPattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$';
         const regex = new RegExp(regexStr);
-
         return regex.test(normalizedPath) || regex.test(basename(normalizedPath));
     });
 }

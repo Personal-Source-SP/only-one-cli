@@ -20,7 +20,7 @@ describe('Rule Command & Installation Integration (Tasks 4.1 - 4.5)', () => {
             stdout: (msg) => stdoutLogs.push(msg),
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createRuleCommand(deps as ProgramDeps);
@@ -36,7 +36,7 @@ describe('Rule Command & Installation Integration (Tasks 4.1 - 4.5)', () => {
             stdout: (msg) => stdoutLogs.push(msg),
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const selectedTargets = getAllowedRuleTargets(); // Antigravity, Claude, Cursor
@@ -44,9 +44,9 @@ describe('Rule Command & Installation Integration (Tasks 4.1 - 4.5)', () => {
         const mockExecFileAsync = vi.fn(async () => ({ stdout: '', stderr: '' }));
 
         const { results } = await installRules({
+            selectedTargets,
             deps: deps as ProgramDeps,
             projectDir: testProjectDir,
-            selectedTargets,
             ruleIds: ['context-and-tools'],
             execFileAsync: mockExecFileAsync,
         });
@@ -61,6 +61,6 @@ describe('Rule Command & Installation Integration (Tasks 4.1 - 4.5)', () => {
         expect(content).toContain('## Discovery');
 
         // Cleanup
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 });

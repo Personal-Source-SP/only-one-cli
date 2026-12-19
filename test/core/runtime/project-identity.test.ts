@@ -10,8 +10,8 @@ describe('project-identity', () => {
     it('findProjectByIdentity matches organization and project slug', async () => {
         const client = {
             listProjects: vi.fn().mockResolvedValue([
-                { id: 'proj-a', organization: 'acme', project: 'payments-api', status: 'ready' },
-                { id: 'proj-b', organization: 'acme', project: 'other-api', status: 'ready' },
+                { id: 'proj-a', status: 'ready', organization: 'acme', project: 'payments-api' },
+                { id: 'proj-b', status: 'ready', organization: 'acme', project: 'other-api' },
             ]),
         } as unknown as HybridApiClient;
 
@@ -26,8 +26,8 @@ describe('project-identity', () => {
         await expect(
             resolveBackendProjectId({
                 client,
-                config: { organization: 'acme', project: 'payments-api', project_id: 'cached-id' },
                 override: 'override-id',
+                config: { organization: 'acme', project: 'payments-api', project_id: 'cached-id' },
             }),
         ).resolves.toEqual({ projectId: 'override-id' });
 
@@ -53,8 +53,8 @@ describe('project-identity', () => {
         await expect(
             resolveBackendProjectId({
                 client,
-                config: { organization: 'acme', project: 'payments-api' },
                 persistLookup: false,
+                config: { organization: 'acme', project: 'payments-api' },
             }),
         ).resolves.toEqual({ projectId: 'proj-a' });
     });
@@ -96,8 +96,8 @@ describe('project-identity', () => {
 
         await syncBackendProjectOnInit({
             client,
-            cwd: process.cwd(),
             hasApiKey: false,
+            cwd: process.cwd(),
             organization: 'acme',
             project: 'payments-api',
             projectName: 'acme/payments-api',
@@ -113,16 +113,16 @@ describe('project-identity', () => {
         const writes: string[] = [];
         const createProject = vi.fn().mockResolvedValue({ id: 'proj-created' });
         const client = {
-            listProjects: vi.fn(),
             createProject,
+            listProjects: vi.fn(),
         } as unknown as HybridApiClient;
 
         const cwd = await mkdtemp(join(tmpdir(), 'hybrid-sync-'));
 
         try {
             await syncBackendProjectOnInit({
-                client,
                 cwd,
+                client,
                 hasApiKey: true,
                 organization: 'acme',
                 project: 'payments-api',
@@ -132,14 +132,14 @@ describe('project-identity', () => {
 
             expect(client.listProjects).not.toHaveBeenCalled();
             expect(createProject).toHaveBeenCalledWith({
-                name: 'acme/payments-api',
                 organization: 'acme',
-                project: 'payments-api',
                 sourceType: 'prebuilt',
+                project: 'payments-api',
+                name: 'acme/payments-api',
             });
             expect(writes.some((line) => line.includes('Linked backend project: acme/payments-api (proj-created)'))).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

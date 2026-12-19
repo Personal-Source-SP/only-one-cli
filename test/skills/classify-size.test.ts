@@ -5,8 +5,8 @@ describe('only-one-do Size Classifier', () => {
     it('phân loại tác vụ 1 file rõ ràng vào trivial và làn nhanh', () => {
         const res = classifyTaskSize({
             filesTouched: 1,
-            hasContractOrDepChange: false,
             designAmbiguity: 'none',
+            hasContractOrDepChange: false,
         });
         expect(res.tier).toBe('trivial');
         expect(res.lane).toBe('fast');
@@ -17,9 +17,9 @@ describe('only-one-do Size Classifier', () => {
     it('ép tối thiểu standard khi chạm security dù chỉ 1 file', () => {
         const res = classifyTaskSize({
             filesTouched: 1,
-            hasContractOrDepChange: false,
-            designAmbiguity: 'none',
             touchesSecurity: true,
+            designAmbiguity: 'none',
+            hasContractOrDepChange: false,
         });
         expect(res.tier).toBe('standard');
         expect(res.lane).toBe('full');
@@ -29,8 +29,8 @@ describe('only-one-do Size Classifier', () => {
     it('phân loại large khi sửa nhiều file và có nhiều câu hỏi mở', () => {
         const res = classifyTaskSize({
             filesTouched: 8,
-            hasContractOrDepChange: true,
             designAmbiguity: 'high',
+            hasContractOrDepChange: true,
         });
         expect(res.tier).toBe('large');
         expect(res.lane).toBe('full');
@@ -40,11 +40,11 @@ describe('only-one-do Size Classifier', () => {
 
     it('định tuyến bugfix chưa rõ nguyên nhân vào làn debug độc lập dù chỉ 1 file', () => {
         const res = classifyTaskSize({
-            intent: 'bugfix',
             filesTouched: 1,
-            hasContractOrDepChange: false,
-            designAmbiguity: 'none',
+            intent: 'bugfix',
             rootCauseKnown: false,
+            designAmbiguity: 'none',
+            hasContractOrDepChange: false,
         });
         expect(res.lane).toBe('debug');
         expect(res.entrySkill).toBe('only-one-debug');
@@ -54,18 +54,18 @@ describe('only-one-do Size Classifier', () => {
 
     it('cho phép bugfix 1 file rõ nguyên nhân không bảo mật đi làn nhanh flash', () => {
         const res = classifyTaskSize({
-            intent: 'bugfix',
             filesTouched: 1,
-            hasContractOrDepChange: false,
-            designAmbiguity: 'none',
+            intent: 'bugfix',
             rootCauseKnown: true,
+            designAmbiguity: 'none',
+            hasContractOrDepChange: false,
         });
         expect(res.lane).toBe('fast');
         expect(res.entrySkill).toBe('only-one-flash');
     });
 
     it('ném lỗi khi filesTouched âm', () => {
-        expect(() => classifyTaskSize({ filesTouched: -1, hasContractOrDepChange: false, designAmbiguity: 'none' })).toThrow(
+        expect(() => classifyTaskSize({ filesTouched: -1, designAmbiguity: 'none', hasContractOrDepChange: false })).toThrow(
             /filesTouched/i,
         );
     });

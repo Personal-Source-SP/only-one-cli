@@ -11,25 +11,19 @@ export const executePackagesStep = async (
     selectedPackageIds: string[],
     overwriteList: string[],
 ): Promise<void> => {
-    // 1. Determine which selected packages are already installed
     const packageStatuses = await Promise.all(
         selectedPackageIds.map(async (id) => {
             const pkg = packageManifests.find((m) => m.id === id);
-
             if (!pkg || pkg.installer.kind !== 'npm') return { id, installed: false };
 
             const scope = pkg.installer.scope ?? 'global';
             const installed = await isPackageInstalled(pkg.installer.packageName, scope, projectDir);
-
             return { id, installed };
         }),
     );
 
     const installedIds = packageStatuses.filter((s) => s.installed).map((s) => s.id);
 
-    // 2. We only install packages that are:
-    //    - Not already installed, OR
-    //    - Already installed but present in the overwriteList
     const packagesToInstall = selectedPackageIds.filter((id) => {
         if (installedIds.includes(id)) {
             return overwriteList.includes(id);
@@ -46,11 +40,10 @@ export const executePackagesStep = async (
         deps,
         projectDir,
         packageManifests,
+        overwriteList: packagesToInstall,
         selectedPackageIds: packagesToInstall,
-        overwriteList: packagesToInstall, // Pass as overwriteList so that it doesn't skip them internally
     });
 
-    // 3. Render Sync Report
     deps.stdout('\n==================================================');
     deps.stdout('               PACKAGES SYNC REPORT                    ');
     deps.stdout('==================================================');

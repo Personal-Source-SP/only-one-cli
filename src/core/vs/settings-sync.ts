@@ -6,30 +6,29 @@ import { loadVsLibraryManifest } from './library.js';
 import { PercentProgressReporter } from './progress.js';
 import { nodeVsFileSystem, NodeVsProcessRunner } from './runtime.js';
 import { resolveVsJournalPath, VsSyncTransaction } from './transaction.js';
-import type { VsPlatform } from './types.js';
-import { type VsEditorId, type VsFileSystem, type VsProcessRunner } from './types.js';
+import type { VsPlatform, type VsEditorId, type VsFileSystem, type VsProcessRunner } from './types.js';
 
 export interface ExistingVsSettingCheck {
-    editorId: VsEditorId;
-    editorName: string;
     key: string;
     exists: boolean;
-    currentValue?: unknown;
+    editorName: string;
+    editorId: VsEditorId;
     newValue?: unknown;
+    currentValue?: unknown;
 }
 
 export interface VsSettingsSyncRequest {
     cwd: string;
-    editorIds: VsEditorId[];
     homeDir: string;
     platform: VsPlatform;
-    write: (line: string) => void;
+    editorIds: VsEditorId[];
     force?: boolean;
     fs?: VsFileSystem;
     libraryDir?: string;
-    runner?: VsProcessRunner;
     settingKeys?: string[];
+    runner?: VsProcessRunner;
     settingKeysPerEditor?: Record<VsEditorId, string[]>;
+    write: (line: string) => void;
 }
 
 export interface VsSettingsSyncResponse {
@@ -37,7 +36,7 @@ export interface VsSettingsSyncResponse {
     results: Array<{
         editorName: string;
         newKeys: Record<string, unknown>;
-        changedKeys: Record<string, { old: unknown; new: unknown }>;
+        changedKeys: Record<string, { new: unknown; old: unknown }>;
     }>;
 }
 
@@ -71,9 +70,9 @@ export const filterSettingsByKeyList = (settingsObj: Record<string, unknown>, al
 };
 
 export const checkExistingVsSettings = async (options: {
-    editorIds: VsEditorId[];
     homeDir: string;
     platform: VsPlatform;
+    editorIds: VsEditorId[];
     fs?: VsFileSystem;
     libraryDir?: string;
 }): Promise<ExistingVsSettingCheck[]> => {
@@ -84,7 +83,6 @@ export const checkExistingVsSettings = async (options: {
 
     for (const editorId of options.editorIds) {
         const editor = findVsEditor(editorId);
-
         if (!editor) continue;
 
         const targetPath = editor.resolveSettingsPath(options.homeDir, options.platform);
@@ -99,11 +97,11 @@ export const checkExistingVsSettings = async (options: {
         for (const key of manifestKeys) {
             const exists = key in target;
             checks.push({
-                currentValue: target[key],
+                key,
+                exists,
                 editorId,
                 editorName: editor.name,
-                exists,
-                key,
+                currentValue: target[key],
                 newValue: manifest.settings[key],
             });
         }
@@ -146,7 +144,6 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
     await transaction.recoverIfNeeded();
     const manifest = await loadVsLibraryManifest(fs, request.libraryDir);
     const editors = request.editorIds.map((id) => findVsEditor(id));
-
     if (editors.some((editor) => !editor)) throw new Error('Unsupported editor selected');
 
     progress.start(request.editorIds.length + 2, 'validate settings sync');
@@ -155,7 +152,6 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
         await transaction.rollback();
         process.exit(130);
     };
-
     process.once('SIGINT', handleSignal);
     process.once('SIGTERM', handleSignal);
     progress.step('backup ready');
@@ -169,12 +165,11 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
             const targetPath = editor.resolveSettingsPath(request.homeDir, request.platform);
             const allowedKeys = request.settingKeysPerEditor?.[editor.id] ?? request.settingKeys;
             const settingsToMerge = allowedKeys ? filterSettingsByKeyList(manifest.settings, allowedKeys) : manifest.settings;
-
             if (Object.keys(settingsToMerge).length === 0) {
                 results.push({
+                    newKeys: {},
                     changedKeys: {},
                     editorName: editor.name,
-                    newKeys: {},
                 });
                 progress.step(`${editor.name} settings unchanged`);
                 continue;
@@ -187,18 +182,16 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
 
             const nextSettings = mergeSettings(target, settingsToMerge);
 
-            // Compute diff
             const oldFlat = flattenSettings(target);
             const newFlat = flattenSettings(nextSettings);
             const newKeys: Record<string, unknown> = {};
-            const changedKeys: Record<string, { old: unknown; new: unknown }> = {};
+            const changedKeys: Record<string, { new: unknown; old: unknown }> = {};
 
             for (const [key, newValue] of Object.entries(newFlat)) {
                 if (!(key in oldFlat)) {
                     newKeys[key] = newValue;
                 } else {
                     const oldValue = oldFlat[key];
-
                     if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
                         changedKeys[key] = { old: oldValue, new: newValue };
                     }
@@ -206,9 +199,9 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
             }
 
             results.push({
+                newKeys,
                 changedKeys,
                 editorName: editor.name,
-                newKeys,
             });
 
             await transaction.atomicWrite(targetPath, stringifySettings(nextSettings));
@@ -220,7 +213,7 @@ export const syncVsSettings = async (request: VsSettingsSyncRequest): Promise<Vs
         await transaction.commit();
         progress.step('settings committed');
 
-        return { changed: editors.length, results };
+        return { results, changed: editors.length };
     } catch (error) {
         process.off('SIGINT', handleSignal);
         process.off('SIGTERM', handleSignal);

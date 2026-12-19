@@ -13,7 +13,7 @@ describe('unified setup command and clean CLI surface', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
     });
 
     it('exposes only the 5 clean visible commands and removes structure-generate & workflow', () => {
@@ -36,11 +36,11 @@ describe('unified setup command and clean CLI surface', () => {
         await program.parseAsync(['setup', '--combo', 'only-one-setup', '--tool', 'antigravity', '--dry-run', '--json'], { from: 'user' });
 
         const payload = JSON.parse(writes.join('\n')) as {
-            dryRun: boolean;
             mode: string;
-            targets: string[];
-            tools: string[];
             scope: string;
+            dryRun: boolean;
+            tools: string[];
+            targets: string[];
         };
 
         expect(payload.dryRun).toBe(true);
@@ -60,7 +60,7 @@ describe('unified setup command and clean CLI surface', () => {
         });
 
         await program.parseAsync(['setup', '--update', '--prune', '--dry-run', '--json'], { from: 'user' });
-        const payload = JSON.parse(writes.join('\n')) as { dryRun: boolean; mode: string; prune: boolean };
+        const payload = JSON.parse(writes.join('\n')) as { mode: string; prune: boolean; dryRun: boolean };
 
         expect(payload.dryRun).toBe(true);
         expect(payload.mode).toBe('update');

@@ -28,8 +28,8 @@ describe('allowed target catalog', () => {
         expect(() =>
             assertAllowedTargetBackings([
                 {
-                    capabilities: [AllowedToolCapability.Mcp],
                     id: AllowedToolId.Claude,
+                    capabilities: [AllowedToolCapability.Mcp],
                 },
             ]),
         ).toThrow("Missing MCP backing for allowed target 'claude'");

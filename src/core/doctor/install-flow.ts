@@ -14,7 +14,6 @@ function canPrompt(request: DoctorInstallMissingRequest): boolean {
 
 export async function maybeInstallMissing(request: DoctorInstallMissingRequest): Promise<DoctorInstallFlowResponse> {
     const { deps, mode, modeSource, options, report } = request;
-
     if (report.status !== 'MISSING' || isEmpty(report.missing) || options.noInstall) {
         return { report, installResults: [] };
     }
@@ -37,10 +36,9 @@ export async function maybeInstallMissing(request: DoctorInstallMissingRequest):
         options: { skipConfirm: true },
     });
 
-    if (!options.json) printInstallResults({ results: installResults, write: deps.stdout });
+    if (!options.json) printInstallResults({ write: deps.stdout, results: installResults });
 
     const indexingChecks = await runIndexingChecks(mode);
-
     return {
         installResults,
         report: buildDoctorReport(mode, modeSource, indexingChecks),

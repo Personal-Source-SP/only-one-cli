@@ -16,7 +16,7 @@ describe.skip('init-source command', () => {
                 if (url.endsWith('/projects')) {
                     return {
                         ok: true,
-                        json: async () => [{ id: 'p123', organization: 'myorg', project: 'myrepo', name: 'myorg/myrepo' }],
+                        json: async () => [{ id: 'p123', project: 'myrepo', name: 'myorg/myrepo', organization: 'myorg' }],
                     };
                 }
 
@@ -25,8 +25,8 @@ describe.skip('init-source command', () => {
                         ok: true,
                         json: async () => ({
                             projectId: 'p123',
-                            files: ['package.json', 'src/main.ts'],
                             indexedAt: new Date().toISOString(),
+                            files: ['package.json', 'src/main.ts'],
                         }),
                     };
                 }
@@ -38,8 +38,8 @@ describe.skip('init-source command', () => {
                     return {
                         ok: true,
                         json: async () => ({
-                            projectId: 'p123',
                             filePath: path,
+                            projectId: 'p123',
                             content: `content of ${path}`,
                         }),
                     };
@@ -57,13 +57,13 @@ describe.skip('init-source command', () => {
                 cwd,
                 env: {},
                 fetcher,
-                stdout: (line) => writes.push(line),
                 prompts: {
-                    select: selectMock,
-                    checkbox: checkboxMock,
-                    confirm: confirmMock,
                     input: inputMock,
+                    select: selectMock,
+                    confirm: confirmMock,
+                    checkbox: checkboxMock,
                 },
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['init-source'], { from: 'user' });
@@ -72,8 +72,8 @@ describe.skip('init-source command', () => {
             expect(checkboxMock).toHaveBeenCalledWith(
                 expect.objectContaining({
                     choices: [
-                        { name: 'package.json', value: 'package.json', checked: false },
-                        { name: 'src/main.ts', value: 'src/main.ts', checked: false },
+                        { checked: false, name: 'package.json', value: 'package.json' },
+                        { checked: false, name: 'src/main.ts', value: 'src/main.ts' },
                     ],
                 }),
             );
@@ -85,7 +85,7 @@ describe.skip('init-source command', () => {
             expect(await readFile(join(cwd, 'package.json'), 'utf-8')).toBe('content of package.json');
             expect(await readFile(join(cwd, 'src/main.ts'), 'utf-8')).toBe('content of src/main.ts');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -98,7 +98,7 @@ describe.skip('init-source command', () => {
                 if (url.endsWith('/projects')) {
                     return {
                         ok: true,
-                        json: async () => [{ id: 'p123', organization: 'myorg', project: 'myrepo', name: 'myorg/myrepo' }],
+                        json: async () => [{ id: 'p123', project: 'myrepo', name: 'myorg/myrepo', organization: 'myorg' }],
                     };
                 }
 
@@ -107,8 +107,8 @@ describe.skip('init-source command', () => {
                         ok: true,
                         json: async () => ({
                             projectId: 'p123',
-                            files: ['package.json', 'src/main.ts'],
                             indexedAt: new Date().toISOString(),
+                            files: ['package.json', 'src/main.ts'],
                         }),
                     };
                 }
@@ -120,8 +120,8 @@ describe.skip('init-source command', () => {
                     return {
                         ok: true,
                         json: async () => ({
-                            projectId: 'p123',
                             filePath: path,
+                            projectId: 'p123',
                             content: `content of ${path}`,
                         }),
                     };
@@ -139,13 +139,13 @@ describe.skip('init-source command', () => {
                 cwd,
                 env: {},
                 fetcher,
-                stdout: (line) => writes.push(line),
                 prompts: {
-                    select: selectMock,
-                    checkbox: checkboxMock,
-                    confirm: confirmMock,
                     input: inputMock,
+                    select: selectMock,
+                    confirm: confirmMock,
+                    checkbox: checkboxMock,
                 },
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['init-source', '--view', 'package.json'], { from: 'user' });
@@ -154,7 +154,7 @@ describe.skip('init-source command', () => {
             expect(checkboxMock).not.toHaveBeenCalled();
             expect(writes).toContain('content of package.json');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -167,7 +167,7 @@ describe.skip('init-source command', () => {
                 if (url.endsWith('/projects')) {
                     return {
                         ok: true,
-                        json: async () => [{ id: 'p123', organization: 'myorg', project: 'myrepo', name: 'myorg/myrepo' }],
+                        json: async () => [{ id: 'p123', project: 'myrepo', name: 'myorg/myrepo', organization: 'myorg' }],
                     };
                 }
 
@@ -176,8 +176,8 @@ describe.skip('init-source command', () => {
                         ok: true,
                         json: async () => ({
                             projectId: 'p123',
-                            files: ['package.json', 'src/main.ts'],
                             indexedAt: new Date().toISOString(),
+                            files: ['package.json', 'src/main.ts'],
                         }),
                     };
                 }
@@ -189,8 +189,8 @@ describe.skip('init-source command', () => {
                     return {
                         ok: true,
                         json: async () => ({
-                            projectId: 'p123',
                             filePath: path,
+                            projectId: 'p123',
                             content: `content of ${path}`,
                         }),
                     };
@@ -210,13 +210,13 @@ describe.skip('init-source command', () => {
                 cwd,
                 env: {},
                 fetcher,
-                stdout: (line) => writes.push(line),
                 prompts: {
-                    select: selectMock,
-                    checkbox: checkboxMock,
-                    confirm: confirmMock,
                     input: inputMock,
+                    select: selectMock,
+                    confirm: confirmMock,
+                    checkbox: checkboxMock,
                 },
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['init-source', '--view'], { from: 'user' });
@@ -225,7 +225,7 @@ describe.skip('init-source command', () => {
             expect(checkboxMock).not.toHaveBeenCalled();
             expect(writes).toContain('content of src/main.ts');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

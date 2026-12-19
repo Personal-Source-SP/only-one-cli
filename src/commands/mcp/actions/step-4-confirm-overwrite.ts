@@ -13,9 +13,9 @@ export const confirmMcpOverwriteStep = async (
         overwriteList = await deps.prompts.checkbox({
             message: 'The following MCP configurations already exist. Select which ones you want to overwrite/reconfigure:',
             choices: alreadyExisting.map((m) => ({
-                name: `${m.mcpId} in ${m.ideName}`,
-                value: `${m.ideId}:${m.mcpId}`,
                 checked: true,
+                value: `${m.ideId}:${m.mcpId}`,
+                name: `${m.mcpId} in ${m.ideName}`,
             })),
         });
     }

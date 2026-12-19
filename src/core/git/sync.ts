@@ -8,7 +8,6 @@ export const mergeManagedBlock = (existingContent: string, newContent: string, t
 
     if (existingContent.includes(startTag)) {
         const regex = new RegExp(`${startTag}[\\s\\S]*?${endTag}`, 'g');
-
         return existingContent.replace(regex, block);
     }
 

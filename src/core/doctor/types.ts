@@ -1,14 +1,15 @@
 import type { ProgramDeps } from '@/cli/deps.js';
 
 import type { CheckResult, DoctorReport, SampleCommand } from './checks.js';
+
 export type DoctorMode = 'docker' | 'local';
 
 export type DoctorCategory = 'environment' | 'libraries' | 'ide_settings' | 'mcp' | 'agent_assets' | 'ignore_files' | 'extensions';
 
 export interface RunDoctorOptions {
-    targetEditorId?: string;
     cwd?: string;
     security?: boolean;
+    targetEditorId?: string;
 }
 
 export interface InstallResult {
@@ -18,18 +19,18 @@ export interface InstallResult {
 }
 
 export interface InstallMissingOptions {
-    confirm?: (message: string) => Promise<boolean>;
     skipConfirm?: boolean;
+    confirm?: (message: string) => Promise<boolean>;
 }
 
 export interface DoctorCommandOptions {
     mode?: string;
+    json?: boolean;
     editor?: string;
+    security?: boolean;
     noInstall?: boolean;
     installMissing?: boolean;
     printInstallScript?: boolean;
-    security?: boolean;
-    json?: boolean;
 }
 
 export interface DoctorInstallFlowOptions {
@@ -39,8 +40,8 @@ export interface DoctorInstallFlowOptions {
 }
 
 export interface DoctorInstallMissingRequest {
-    deps: ProgramDeps;
     mode: DoctorMode;
+    deps: ProgramDeps;
     report: DoctorReport;
     options: DoctorInstallFlowOptions;
     modeSource: DoctorReport['modeSource'];
@@ -63,14 +64,14 @@ export interface DoctorBuildInstallScriptRequest {
 }
 
 export interface DoctorPrintReportRequest {
-    write: (line: string) => void;
     report: DoctorReport;
     envChecks: CheckResult[];
     configChecks: CheckResult[];
     sampleCommands: SampleCommand[];
+    write: (line: string) => void;
 }
 
 export interface DoctorPrintInstallResultsRequest {
-    write: (line: string) => void;
     results: InstallResult[];
+    write: (line: string) => void;
 }

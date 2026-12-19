@@ -14,7 +14,7 @@ describe('Archive Graph Lint (only-one-clean)', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
     });
 
     it('xác nhận valid: true khi mọi archive có trong INDEX.md, references hợp lệ và trong ngưỡng dung lượng', () => {

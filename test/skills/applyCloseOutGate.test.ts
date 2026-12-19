@@ -45,16 +45,16 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
     });
 
     it('creates evidence.md, returns planPatch, and leaves plan.md untouched on disk by default', () => {
         const beforeContent = readFileSync(planPath, 'utf8');
         const result = runCloseOutGate({
-            taskRef: 'sample-task',
             baseDir: tempDir,
+            taskRef: 'sample-task',
             actualChangedFiles: ['src/index.ts'],
-            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });
 
         expect(result.ok).toBe(true);
@@ -68,11 +68,11 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
 
     it('updates plan.md directly on disk when writePlan opt-in is enabled for CI/headless', () => {
         const result = runCloseOutGate({
-            taskRef: 'sample-task',
-            baseDir: tempDir,
             writePlan: true,
+            baseDir: tempDir,
+            taskRef: 'sample-task',
             actualChangedFiles: ['src/index.ts'],
-            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });
 
         expect(result.ok).toBe(true);
@@ -88,16 +88,16 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
 
     it('creates improvements.md inside timestamped folder when retries > 0 or friction provided', () => {
         const result = runCloseOutGate({
-            taskRef: 'sample-task',
-            baseDir: tempDir,
-            actualChangedFiles: ['src/index.ts'],
             retries: 2,
+            baseDir: tempDir,
+            taskRef: 'sample-task',
+            actualChangedFiles: ['src/index.ts'],
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
             friction: {
                 skill: 'only-one-apply',
-                deficiency: 'Test retry occurred on wave 2',
                 cause: 'Missing mock export',
+                deficiency: 'Test retry occurred on wave 2',
             },
-            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
         });
 
         expect(result.ok).toBe(true);
@@ -107,10 +107,10 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
 
     it('blocks status: done (fail-closed) when scope drift is detected', () => {
         const result = runCloseOutGate({
-            taskRef: tsFolder,
             baseDir: tempDir,
+            taskRef: tsFolder,
             actualChangedFiles: ['src/index.ts', 'src/unplanned.ts'],
-            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });
 
         expect(result.ok).toBe(false);
@@ -119,7 +119,7 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
     });
 
     it('preserves original CRLF line endings when updating plan.md atomically', () => {
-        updatePlanDocumentAtomically(planPath, { evidenceLink: 'file:///tmp/evidence.md', completedAt: '2026-12-14' });
+        updatePlanDocumentAtomically(planPath, { completedAt: '2026-12-14', evidenceLink: 'file:///tmp/evidence.md' });
         const updated = readFileSync(planPath, 'utf8');
         expect(updated).toContain('\r\n');
         expect(updated.replace(/\r\n/g, '')).not.toContain('\n');
@@ -145,7 +145,7 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
 
         const fallback = collectHybridTokenUsage({
             transcriptPath: join(tempDir, 'missing.jsonl'),
-            hookMetrics: { toolCalls: 10, inputBytes: 4000, subagentCalls: 2, subagentBytes: 1200, retrySignals: 0 },
+            hookMetrics: { toolCalls: 10, retrySignals: 0, inputBytes: 4000, subagentCalls: 2, subagentBytes: 1200 },
         });
         expect(fallback.source).toBe('estimated');
         expect(fallback.totalTokens).toBeGreaterThan(0);
@@ -166,8 +166,8 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
                 JSON.stringify({
                     model: 'gemini',
                     input_tokens: 1000,
-                    cache_read_tokens: 400,
                     output_tokens: 200,
+                    cache_read_tokens: 400,
                     tool_calls: [{ name: 'invoke_subagent', result: { conversationId: 'conv-sub-1' } }],
                 }),
             ].join('\n'),
@@ -175,11 +175,11 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         );
         writeFileSync(
             join(subConvDir, 'transcript.jsonl'),
-            JSON.stringify({ input_tokens: 300, cache_read_tokens: 100, output_tokens: 50 }),
+            JSON.stringify({ input_tokens: 300, output_tokens: 50, cache_read_tokens: 100 }),
             'utf8',
         );
 
-        const usage = collectHybridTokenUsage({ baseDir: tempDir, brainRoot });
+        const usage = collectHybridTokenUsage({ brainRoot, baseDir: tempDir });
         expect(usage.source).toBe('exact');
         expect(usage.mainAgentTokens).toBe(1600);
         expect(usage.subagentTokens).toBe(450);
@@ -193,10 +193,10 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         captureBaselineSnapshot(tempDir, tsFolder, ['dirty-prev.ts']);
 
         const result = runCloseOutGate({
-            taskRef: tsFolder,
             baseDir: tempDir,
+            taskRef: tsFolder,
             actualChangedFiles: ['dirty-prev.ts', 'src/index.ts'],
-            testSuite: { command: 'npm test', status: 'PASS', passed: 5, failed: 0, total: 5, duration: '0.4s' },
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });
 
         expect(result.ok).toBe(true);

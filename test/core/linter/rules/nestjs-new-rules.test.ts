@@ -9,9 +9,9 @@ import { noTypesInServiceRule } from '../../../../assets/devenv/linter/rules/nes
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -21,26 +21,26 @@ describe('NestJS New & Upgraded ESLint Rules', () => {
             valid: [
                 { code: 'export class CreateUserDto {}', filename: 'src/modules/user/dtos/requests/create-user.dto.ts' },
                 {
-                    code: 'export class UserResDto { constructor(data?: Partial<UserResDto>) {} }',
                     filename: 'src/modules/user/dtos/responses/user.dto.ts',
+                    code: 'export class UserResDto { constructor(data?: Partial<UserResDto>) {} }',
                 },
                 { code: 'export * from "./requests";', filename: 'src/modules/user/dtos/index.ts' },
             ],
             invalid: [
                 {
                     code: 'export class UserDto {}',
-                    filename: 'src/modules/user/dtos/user.dto.ts',
                     errors: [{ messageId: 'dtoOutsideLayout' }],
+                    filename: 'src/modules/user/dtos/user.dto.ts',
                 },
                 {
                     code: 'export class UserResDto { id: string; }',
-                    filename: 'src/modules/user/dtos/responses/user.dto.ts',
                     errors: [{ messageId: 'responseNeedsConstructor' }],
+                    filename: 'src/modules/user/dtos/responses/user.dto.ts',
                 },
                 {
-                    code: 'export class UserResDto { constructor(id: string) {} }',
-                    filename: 'src/modules/user/dtos/responses/user.dto.ts',
                     errors: [{ messageId: 'constructorMustBeOptional' }],
+                    filename: 'src/modules/user/dtos/responses/user.dto.ts',
+                    code: 'export class UserResDto { constructor(id: string) {} }',
                 },
             ],
         });
@@ -49,29 +49,29 @@ describe('NestJS New & Upgraded ESLint Rules', () => {
     it('validates merged nestjs/no-types-in-service with top-level declarations', () => {
         tsRuleTester.run('no-types-in-service', noTypesInServiceRule, {
             valid: [
-                { code: 'export const formatName = (s: string) => s.trim();', filename: 'src/modules/user/helpers/user.helper.ts' },
+                { filename: 'src/modules/user/helpers/user.helper.ts', code: 'export const formatName = (s: string) => s.trim();' },
                 { code: 'const MAX = 10;', filename: 'src/modules/user/services/_tests/user.service.spec.ts' },
                 {
                     code: 'const MAX = 10;',
-                    filename: 'src/modules/user/services/user.service.ts',
                     options: [{ disallowTopLevelDeclarations: false }],
+                    filename: 'src/modules/user/services/user.service.ts',
                 },
             ],
             invalid: [
                 {
                     code: 'const MAX = 10;',
-                    filename: 'src/modules/user/services/user.service.ts',
                     errors: [{ messageId: 'noTopLevelDeclaration' }],
+                    filename: 'src/modules/user/services/user.service.ts',
                 },
                 {
                     code: 'enum Role { ADMIN }',
-                    filename: 'src/modules/user/controllers/user.controller.ts',
                     errors: [{ messageId: 'noTopLevelDeclaration' }],
+                    filename: 'src/modules/user/controllers/user.controller.ts',
                 },
                 {
                     code: 'interface ILocal { id: string; }',
-                    filename: 'src/modules/user/services/user.service.ts',
                     errors: [{ messageId: 'noTypesInService' }],
+                    filename: 'src/modules/user/services/user.service.ts',
                 },
             ],
         });
@@ -81,16 +81,16 @@ describe('NestJS New & Upgraded ESLint Rules', () => {
         tsRuleTester.run('class-member-ordering', classMemberOrderingRule, {
             valid: [
                 {
-                    code: 'class S { pub() {} protected prot() {} private priv() {} async #secret() {} }',
                     filename: 'src/modules/user/user.service.ts',
+                    code: 'class S { pub() {} protected prot() {} private priv() {} async #secret() {} }',
                 },
             ],
             invalid: [
                 {
-                    code: 'class S {\nprivate priv() {}\nprotected prot() {}\n}',
-                    output: 'class S {\nprotected prot() {}\nprivate priv() {}\n}',
                     filename: 'src/modules/user/user.service.ts',
                     errors: [{ messageId: 'invalidMethodOrder' }],
+                    code: 'class S {\nprivate priv() {}\nprotected prot() {}\n}',
+                    output: 'class S {\nprotected prot() {}\nprivate priv() {}\n}',
                 },
             ],
         });
@@ -100,15 +100,15 @@ describe('NestJS New & Upgraded ESLint Rules', () => {
         tsRuleTester.run('layer-boundaries', layerBoundariesRule, {
             valid: [
                 {
-                    code: 'import { USER_ERR } from "@/modules/user/constants/errors";',
                     filename: 'src/shared/error.helper.ts',
+                    code: 'import { USER_ERR } from "@/modules/user/constants/errors";',
                 },
             ],
             invalid: [
                 {
-                    code: 'import { UserService } from "@/modules/user/user.service";',
                     filename: 'src/shared/error.helper.ts',
                     errors: [{ messageId: 'noEntityInShared' }],
+                    code: 'import { UserService } from "@/modules/user/user.service";',
                 },
             ],
         });

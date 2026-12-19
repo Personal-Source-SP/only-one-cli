@@ -16,16 +16,15 @@ export const loadVsLibraryManifest = async (fs?: VsFileSystem, libraryDir?: stri
             const settings = parseJsoncObject(await fs.readFile(join(libraryDir, 'settings.json')));
             const parsed = parseJsoncObject(await fs.readFile(join(libraryDir, 'extensions.json')));
             const extensions = parsed.extensions;
-
             if (Array.isArray(extensions) && extensions.every((item) => typeof item === 'string')) {
-                return { extensions: normalizeExtensionIds(extensions), settings };
+                return { settings, extensions: normalizeExtensionIds(extensions) };
             }
         } catch {
             // fall back
         }
     }
 
-    return { extensions: normalizeExtensionIds(VS_LIBRARY.extensions), settings: VS_LIBRARY.settings };
+    return { settings: VS_LIBRARY.settings, extensions: normalizeExtensionIds(VS_LIBRARY.extensions) };
 };
 
 export const normalizeExtensionIds = (extensions: string[]): string[] =>

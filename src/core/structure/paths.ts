@@ -25,7 +25,6 @@ export const sanitizeStructureSegment = (value: string): string => {
         .replace(/^-|-$/g, '');
 
     const segment = normalized || 'unknown';
-
     return segment.length > SEGMENT_MAX_LENGTH ? segment.slice(0, SEGMENT_MAX_LENGTH) : segment;
 };
 
@@ -33,20 +32,18 @@ export const buildStructureFilename = (organization: string, source: string): st
     `${sanitizeStructureSegment(organization)}-${sanitizeStructureSegment(source)}${STRUCTURAL_FILENAME_SUFFIX}`;
 
 export type StructurePathIdentity = {
-    organization: string;
     source: string;
+    organization: string;
 };
 
-export const resolveStructurePathIdentity = (config: { organization?: string; project?: string }): StructurePathIdentity | null => {
+export const resolveStructurePathIdentity = (config: { project?: string; organization?: string }): StructurePathIdentity | null => {
     const source = config.project?.trim();
-
     if (!source) {
         return null;
     }
 
     const organization = config.organization?.trim() ? config.organization : 'default';
-
-    return { organization, source };
+    return { source, organization };
 };
 
 export const usesDefaultOrganizationSegment = (config: { organization?: string }): boolean => !config.organization?.trim();
@@ -59,7 +56,6 @@ export const resolveStructureStructuralsDir = (projectDir: string, output?: stri
     }
 
     const indexDir = output ? join(projectDir, output) : resolveIndexOutputDir(projectDir);
-
     return join(indexDir, STRUCTURALS_DIR);
 };
 
@@ -68,10 +64,9 @@ export const resolveLegacyBlueprintPath = (projectDir: string, output?: string):
 
 export const resolveStructureBlueprintPath = (
     projectDir: string,
-    options?: { organization?: string; output?: string; project?: string },
+    options?: { output?: string; project?: string; organization?: string },
 ): string => {
     const { output, organization, project } = options ?? {};
-
     if (output) {
         const resolved = join(projectDir, output);
 
@@ -79,8 +74,7 @@ export const resolveStructureBlueprintPath = (
             return resolved;
         }
 
-        const identity = resolveStructurePathIdentity({ organization, project });
-
+        const identity = resolveStructurePathIdentity({ project, organization });
         if (!identity) {
             throw new StructurePathResolutionError(
                 'Cannot resolve structural blueprint path: set `project` in .onlyonecli.yml, pass an explicit --output file path ending in .md, or run `only-one init`.',
@@ -90,8 +84,7 @@ export const resolveStructureBlueprintPath = (
         return join(resolved, STRUCTURALS_DIR, buildStructureFilename(identity.organization, identity.source));
     }
 
-    const identity = resolveStructurePathIdentity({ organization, project });
-
+    const identity = resolveStructurePathIdentity({ project, organization });
     if (!identity) {
         throw new StructurePathResolutionError(
             'Cannot resolve structural blueprint path: set `project` in .onlyonecli.yml (run `only-one init`) or pass --output <path-to-file.md>.',
@@ -103,7 +96,6 @@ export const resolveStructureBlueprintPath = (
 
 export const listStructureRelativePaths = (outputDir: string): string[] => {
     const dir = join(outputDir, STRUCTURALS_DIR);
-
     if (!existsSync(dir)) {
         return [];
     }

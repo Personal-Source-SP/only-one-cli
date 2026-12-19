@@ -19,8 +19,8 @@ import { describe, expect, it, vi } from 'vitest';
 const missingFile = (): Error => Object.assign(new Error('missing'), { code: 'ENOENT' });
 
 class MemoryFs implements VsFileSystem {
-    public readonly files = new Map<string, string>();
     public readonly dirs = new Set<string>();
+    public readonly files = new Map<string, string>();
 
     public async copyFile(source: string, target: string): Promise<void> {
         const content = this.files.get(source);
@@ -73,7 +73,7 @@ class MemoryFs implements VsFileSystem {
 }
 
 class MemoryRunner implements VsProcessRunner {
-    public readonly calls: Array<{ command: string; args: string[] }> = [];
+    public readonly calls: Array<{ args: string[]; command: string }> = [];
 
     public constructor(
         private readonly failInstallId?: string,
@@ -86,7 +86,7 @@ class MemoryRunner implements VsProcessRunner {
         if (args[0] === '--list-extensions') return { code: 0, stderr: '', stdout: this.listStdout };
 
         if ((args[0] === '--install-extension' || args[0] === '--uninstall-extension') && args[1] === this.failInstallId) {
-            return { code: 1, stderr: 'install failed', stdout: '' };
+            return { code: 1, stdout: '', stderr: 'install failed' };
         }
 
         return { code: 0, stderr: '', stdout: '' };
@@ -94,7 +94,7 @@ class MemoryRunner implements VsProcessRunner {
 }
 
 const seedLibrary = (fs: MemoryFs, libraryDir = join('/library', 'vs')): void => {
-    fs.files.set(join(libraryDir, 'settings.json'), JSON.stringify({ editor: { tabSize: 4 }, sourceOnly: true }));
+    fs.files.set(join(libraryDir, 'settings.json'), JSON.stringify({ sourceOnly: true, editor: { tabSize: 4 } }));
     fs.files.set(
         join(libraryDir, 'extensions.json'),
         JSON.stringify({ extensions: ['Existing.Keep', 'Missing.One', 'Missing.One', 'fail.ext'] }),
@@ -106,22 +106,22 @@ describe('VS core sync helpers', () => {
         expect(
             mergeSettings(
                 {
-                    editor: { fontSize: 12, tabSize: 2 },
-                    files: { autoSave: 'off' },
                     keep: true,
                     list: ['target'],
+                    files: { autoSave: 'off' },
+                    editor: { fontSize: 12, tabSize: 2 },
                 },
                 {
-                    editor: { tabSize: 4 },
-                    files: 'source-wins',
                     list: ['source'],
+                    files: 'source-wins',
+                    editor: { tabSize: 4 },
                 },
             ),
         ).toEqual({
-            editor: { fontSize: 12, tabSize: 4 },
-            files: 'source-wins',
             keep: true,
             list: ['source'],
+            files: 'source-wins',
+            editor: { fontSize: 12, tabSize: 4 },
         });
     });
 
@@ -176,7 +176,7 @@ describe('VS core sync helpers', () => {
         seedLibrary(fs);
         const vscodePath =
             vsEditors.find((editor) => editor.id === VsEditorId.VSCode)?.resolveSettingsPath('/Users/me', VsPlatform.Darwin) ?? '';
-        fs.files.set(vscodePath, JSON.stringify({ editor: { fontSize: 12, tabSize: 2 }, keep: true }));
+        fs.files.set(vscodePath, JSON.stringify({ keep: true, editor: { fontSize: 12, tabSize: 2 } }));
         const rename = vi.spyOn(fs, 'rename').mockImplementation(async (source, target) => {
             if (target.includes('Antigravity')) throw new Error('write failed');
 
@@ -190,18 +190,18 @@ describe('VS core sync helpers', () => {
 
         await expect(
             syncVsSettings({
-                cwd: '/repo',
-                editorIds: [VsEditorId.VSCode, VsEditorId.Antigravity],
                 fs,
+                cwd: '/repo',
                 homeDir: '/Users/me',
-                libraryDir: join('/library', 'vs'),
-                platform: VsPlatform.Darwin,
                 runner: new MemoryRunner(),
+                platform: VsPlatform.Darwin,
+                libraryDir: join('/library', 'vs'),
+                editorIds: [VsEditorId.VSCode, VsEditorId.Antigravity],
                 write: () => undefined,
             }),
         ).rejects.toThrow('write failed');
 
-        expect(JSON.parse(fs.files.get(vscodePath) ?? '{}')).toEqual({ editor: { fontSize: 12, tabSize: 2 }, keep: true });
+        expect(JSON.parse(fs.files.get(vscodePath) ?? '{}')).toEqual({ keep: true, editor: { fontSize: 12, tabSize: 2 } });
         expect(fs.files.has(resolveVsJournalPath('/repo'))).toBe(false);
         rename.mockRestore();
     });
@@ -215,16 +215,16 @@ describe('VS core sync helpers', () => {
         const backupPath = `${journalPath}.${Buffer.from(targetPath).toString('hex')}.bak`;
         fs.files.set(targetPath, JSON.stringify({ broken: true }));
         fs.files.set(backupPath, JSON.stringify({ restored: true }));
-        fs.files.set(journalPath, JSON.stringify({ completed: false, extensions: [], files: [{ backupPath, targetPath }], id: 'old' }));
+        fs.files.set(journalPath, JSON.stringify({ id: 'old', extensions: [], completed: false, files: [{ backupPath, targetPath }] }));
 
         await syncVsSettings({
-            cwd: '/repo',
-            editorIds: [VsEditorId.VSCode],
             fs,
+            cwd: '/repo',
             homeDir: '/Users/me',
-            libraryDir: join('/library', 'vs'),
-            platform: VsPlatform.Darwin,
             runner: new MemoryRunner(),
+            platform: VsPlatform.Darwin,
+            editorIds: [VsEditorId.VSCode],
+            libraryDir: join('/library', 'vs'),
             write: () => undefined,
         });
 
@@ -240,7 +240,7 @@ describe('VS core sync helpers', () => {
         const journalPath = resolveVsJournalPath('/repo');
         fs.files.set(
             journalPath,
-            JSON.stringify({ completed: false, extensions: [{ command: 'code', extensionId: 'broken.ext' }], files: [], id: 'old' }),
+            JSON.stringify({ files: [], id: 'old', completed: false, extensions: [{ command: 'code', extensionId: 'broken.ext' }] }),
         );
 
         await expect(new VsSyncTransaction(fs, runner, progress, journalPath).recoverIfNeeded()).rejects.toThrow('install failed');
@@ -254,11 +254,11 @@ describe('VS core sync helpers', () => {
 
         await expect(
             syncVsExtensions({
+                fs,
+                runner,
                 cwd: '/repo',
                 editorIds: [VsEditorId.VSCode],
-                fs,
                 libraryDir: join('/library', 'vs'),
-                runner,
                 write: () => undefined,
             }),
         ).rejects.toThrow('install failed');
@@ -274,12 +274,12 @@ describe('VS core sync helpers', () => {
         const runner = new MemoryRunner(undefined, 'existing.keep\norphaned.ext\n');
 
         const result = await syncVsExtensions({
+            fs,
+            runner,
+            prune: true,
             cwd: '/repo',
             editorIds: [VsEditorId.VSCode],
-            fs,
             libraryDir: join('/library', 'vs'),
-            prune: true,
-            runner,
             write: () => undefined,
         });
 
@@ -291,7 +291,7 @@ describe('VS core sync helpers', () => {
 
     it('throws an actionable error when no editor command candidates are executable', async () => {
         const runner: VsProcessRunner = {
-            run: async () => ({ code: 127, stderr: 'not found', stdout: '' }),
+            run: async () => ({ code: 127, stdout: '', stderr: 'not found' }),
         };
         const editor = vsEditors.find((e) => e.id === VsEditorId.Antigravity)!;
         await expect(resolveVsEditorCommand(runner, editor)).rejects.toThrow(/Executable for "Antigravity" not found in PATH/);
@@ -302,7 +302,7 @@ describe('VS core sync helpers', () => {
             run: async (command) => {
                 if (command === 'antigravity') return { code: 0, stderr: '', stdout: '1.0.0' };
 
-                return { code: 127, stderr: 'not found', stdout: '' };
+                return { code: 127, stdout: '', stderr: 'not found' };
             },
         };
         const editor = vsEditors.find((e) => e.id === VsEditorId.Antigravity)!;
@@ -320,16 +320,16 @@ describe('VS core sync helpers', () => {
                 if (args[0] === '--install-extension' && args[1] === 'fail.ext') {
                     return {
                         code: 1,
-                        stderr: '[createInstance] extensionManagementService depends on antigravityAnalytics which is NOT registered.\nExtension not found.',
                         stdout: 'Failed Installing Extensions: fail.ext',
+                        stderr: '[createInstance] extensionManagementService depends on antigravityAnalytics which is NOT registered.\nExtension not found.',
                     };
                 }
 
                 if (args[0] === '--uninstall-extension') {
                     return {
                         code: 1,
-                        stderr: 'Cannot uninstall',
                         stdout: '',
+                        stderr: 'Cannot uninstall',
                     };
                 }
 
@@ -339,11 +339,11 @@ describe('VS core sync helpers', () => {
 
         await expect(
             syncVsExtensions({
+                fs,
+                runner,
                 cwd: '/repo',
                 editorIds: [VsEditorId.VSCode],
-                fs,
                 libraryDir: join('/library', 'vs'),
-                runner,
                 write: () => undefined,
             }),
         ).rejects.toThrow(/Extension not found/);
@@ -369,13 +369,13 @@ describe('VS core sync helpers', () => {
 
         await expect(
             syncVsSettings({
-                cwd: '/repo',
-                editorIds: [VsEditorId.VSCode],
                 fs,
+                cwd: '/repo',
                 homeDir: '/Users/me',
-                libraryDir: join('/library', 'vs'),
-                platform: VsPlatform.Darwin,
                 runner: new MemoryRunner(),
+                platform: VsPlatform.Darwin,
+                editorIds: [VsEditorId.VSCode],
+                libraryDir: join('/library', 'vs'),
                 write: () => undefined,
             }),
         ).rejects.toThrow(/Failed to parse existing VS Code settings\.json/);
@@ -392,19 +392,19 @@ describe('VS core sync helpers', () => {
         fs.files.set(vscodePath, original);
 
         const result = await syncVsSettings({
-            cwd: '/repo',
-            editorIds: [VsEditorId.VSCode],
             fs,
-            homeDir: '/Users/me',
-            libraryDir: join('/library', 'vs'),
-            platform: VsPlatform.Darwin,
-            runner: new MemoryRunner(),
+            cwd: '/repo',
             settingKeys: [],
+            homeDir: '/Users/me',
+            runner: new MemoryRunner(),
+            platform: VsPlatform.Darwin,
+            editorIds: [VsEditorId.VSCode],
+            libraryDir: join('/library', 'vs'),
             write: () => undefined,
         });
 
         expect(fs.files.get(vscodePath)).toBe(original);
-        expect(result.results[0]).toEqual({ changedKeys: {}, editorName: 'VS Code', newKeys: {} });
+        expect(result.results[0]).toEqual({ newKeys: {}, changedKeys: {}, editorName: 'VS Code' });
     });
 
     it('removes a newly created settings.json on rollback instead of writing a 0-byte file', async () => {
@@ -425,13 +425,13 @@ describe('VS core sync helpers', () => {
 
         await expect(
             syncVsSettings({
-                cwd: '/repo',
-                editorIds: [VsEditorId.VSCode, VsEditorId.Antigravity],
                 fs,
+                cwd: '/repo',
                 homeDir: '/Users/me',
-                libraryDir: join('/library', 'vs'),
-                platform: VsPlatform.Darwin,
                 runner: new MemoryRunner(),
+                platform: VsPlatform.Darwin,
+                libraryDir: join('/library', 'vs'),
+                editorIds: [VsEditorId.VSCode, VsEditorId.Antigravity],
                 write: () => undefined,
             }),
         ).rejects.toThrow('write failed');
@@ -442,9 +442,9 @@ describe('VS core sync helpers', () => {
 
     it('preserves flat dot-keys and object-valued VS Code settings when filtering', () => {
         const manifestSettings = {
-            '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
-            'editor.codeActionsOnSave': { 'source.fixAll.eslint': 'explicit' },
             'workbench.iconTheme': 'material-icon-theme',
+            'editor.codeActionsOnSave': { 'source.fixAll.eslint': 'explicit' },
+            '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
         };
 
         expect(filterSettingsByKeyList(manifestSettings, ['workbench.iconTheme', '[typescript]', 'editor.codeActionsOnSave'])).toEqual(
@@ -458,8 +458,8 @@ describe('VS core sync helpers', () => {
         fs.files.set(
             join(libraryDir, 'settings.json'),
             JSON.stringify({
-                '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
                 'workbench.iconTheme': 'material-icon-theme',
+                '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
             }),
         );
         fs.files.set(join(libraryDir, 'extensions.json'), JSON.stringify({ extensions: [] }));
@@ -469,17 +469,17 @@ describe('VS core sync helpers', () => {
         fs.files.set(
             vscodePath,
             JSON.stringify({
-                '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
                 workbench: { iconTheme: 'material-icon-theme' },
+                '[typescript]': { 'editor.defaultFormatter': 'esbenp.prettier-vscode' },
             }),
         );
 
         const checks = await checkExistingVsSettings({
-            editorIds: [VsEditorId.VSCode],
             fs,
-            homeDir: '/Users/me',
             libraryDir,
+            homeDir: '/Users/me',
             platform: VsPlatform.Darwin,
+            editorIds: [VsEditorId.VSCode],
         });
 
         expect(checks.find((c) => c.key === 'workbench.iconTheme')?.exists).toBe(false);

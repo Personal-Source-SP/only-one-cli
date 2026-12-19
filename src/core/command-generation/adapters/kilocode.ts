@@ -12,13 +12,17 @@ import type { CommandContent, ToolCommandAdapter } from '@/core/command-generati
 export const kilocodeCommandAdapter: ToolCommandAdapter = {
     toolId: 'kilocode',
 
+    formatFile(content: CommandContent): string {
+        return `${content.body}
+`;
+    },
+
     getFilePath(commandId: string): string {
         return join('.kilocode', 'workflows', `opsx-${commandId}.md`);
     },
 
     getInvokeLabel(commandId: string): string {
         const filePath = this.getFilePath(commandId);
-
         if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
             return filePath;
         }
@@ -28,10 +32,5 @@ export const kilocodeCommandAdapter: ToolCommandAdapter = {
         }
 
         return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
-    formatFile(content: CommandContent): string {
-        return `${content.body}
-`;
     },
 };

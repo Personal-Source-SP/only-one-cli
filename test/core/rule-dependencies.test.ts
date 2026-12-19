@@ -7,7 +7,7 @@ import { buildDeduplicatedDependencyPlan, validateRuleDependenciesPreflight } fr
 describe('architecture rule dependencies', () => {
     it('validates unified typescript-architecture rule for supported targets', () => {
         const result = validateRuleDependenciesPreflight(['typescript-architecture'], [AllowedToolId.Antigravity]);
-        expect(result).toEqual({ valid: true, errors: [] });
+        expect(result).toEqual({ errors: [], valid: true });
     });
 
     it('keeps typescript-architecture decoupled from stack-specific skills', () => {

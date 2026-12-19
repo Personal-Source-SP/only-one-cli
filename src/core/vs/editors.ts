@@ -7,21 +7,21 @@ const winUser = (homeDir: string, appName: string) => join(homeDir, 'AppData', '
 
 export const vsEditors: VsEditorDescriptor[] = [
     {
-        id: VsEditorId.VSCode,
         name: 'VS Code',
+        id: VsEditorId.VSCode,
         commandCandidates: ['code'],
         resolveSettingsPath: (homeDir, platform) => (platform === VsPlatform.Win32 ? winUser(homeDir, 'Code') : macUser(homeDir, 'Code')),
     },
     {
-        id: VsEditorId.Cursor,
         name: 'Cursor',
+        id: VsEditorId.Cursor,
         commandCandidates: ['cursor'],
         resolveSettingsPath: (homeDir, platform) =>
             platform === VsPlatform.Win32 ? winUser(homeDir, 'Cursor') : macUser(homeDir, 'Cursor'),
     },
     {
-        id: VsEditorId.Antigravity,
         name: 'Antigravity',
+        id: VsEditorId.Antigravity,
         commandCandidates: ['antigravity-ide', 'antigravity'],
         resolveSettingsPath: (homeDir, platform) =>
             platform === VsPlatform.Win32 ? winUser(homeDir, 'Antigravity IDE') : macUser(homeDir, 'Antigravity IDE'),

@@ -16,7 +16,7 @@ describe('Worktree Runner Invariants', () => {
 
     afterEach(() => {
         for (const dir of tempDirs.splice(0)) {
-            rmSync(dir, { recursive: true, force: true });
+            rmSync(dir, { force: true, recursive: true });
         }
     });
 
@@ -49,7 +49,7 @@ describe('Worktree Runner Invariants', () => {
         mkdirSync(wtPath, { recursive: true });
         writeFileSync(join(repoDir, 'dirty.txt'), 'uncommitted', 'utf8');
 
-        const res = mergeWorktreeBack({ projectDir: repoDir, slug: 'demo-task' });
+        const res = mergeWorktreeBack({ slug: 'demo-task', projectDir: repoDir });
         expect(res.success).toBe(false);
         expect(res.dirtyRoot).toBe(true);
         expect(existsSync(wtPath)).toBe(true);

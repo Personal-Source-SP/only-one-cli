@@ -14,7 +14,7 @@ describe('Hook Installer Module', () => {
     });
 
     afterEach(() => {
-        rmSync(testDir, { recursive: true, force: true });
+        rmSync(testDir, { force: true, recursive: true });
     });
 
     it('installs hook scripts into specific IDE hooks directories (TC-04)', async () => {
@@ -56,9 +56,9 @@ describe('Hook Installer Module', () => {
 
     it('installs hook scripts into .gemini/config/hooks when isGlobal is true', async () => {
         const res = await installHooks({
-            projectDir: testDir,
-            homeDir: testDir,
             isGlobal: true,
+            homeDir: testDir,
+            projectDir: testDir,
             tools: ['antigravity'],
         });
 
@@ -82,8 +82,8 @@ describe('Hook Installer Module', () => {
             'utf-8',
         );
 
-        await installHooks({ projectDir: testDir, tools: ['claude'] });
-        await installHooks({ projectDir: testDir, tools: ['claude'] });
+        await installHooks({ tools: ['claude'], projectDir: testDir });
+        await installHooks({ tools: ['claude'], projectDir: testDir });
 
         const parsed = JSON.parse(readFileSync(settingsPath, 'utf-8'));
         expect(parsed.permissions).toEqual({ allow: ['Read'] });
@@ -91,7 +91,7 @@ describe('Hook Installer Module', () => {
         expect(preHooks.filter((e: unknown) => JSON.stringify(e).includes('echo custom'))).toHaveLength(1);
         expect(preHooks.filter((e: unknown) => JSON.stringify(e).includes('pre-tool-dispatcher.mjs'))).toHaveLength(1);
 
-        await uninstallHooks({ projectDir: testDir, tools: ['claude'] });
+        await uninstallHooks({ tools: ['claude'], projectDir: testDir });
         const afterUninstall = JSON.parse(readFileSync(settingsPath, 'utf-8'));
         expect(afterUninstall.hooks.PreToolUse.filter((e: unknown) => JSON.stringify(e).includes('echo custom'))).toHaveLength(1);
         expect(afterUninstall.hooks.PreToolUse.filter((e: unknown) => JSON.stringify(e).includes('pre-tool-dispatcher.mjs'))).toHaveLength(
@@ -104,7 +104,7 @@ describe('Hook Installer Module', () => {
         mkdirSync(claudeDir, { recursive: true });
         writeFileSync(join(claudeDir, 'settings.json'), '{ invalid json', 'utf-8');
 
-        await expect(installHooks({ projectDir: testDir, tools: ['claude'] })).rejects.toThrow(/malformed JSON/i);
+        await expect(installHooks({ tools: ['claude'], projectDir: testDir })).rejects.toThrow(/malformed JSON/i);
         expect(existsSync(join(claudeDir, 'settings.json.bak'))).toBe(true);
     });
 });

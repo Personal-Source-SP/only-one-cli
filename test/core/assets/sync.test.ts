@@ -33,14 +33,14 @@ describe('Asset Synchronization & Reconciliation', () => {
             expect(result.upToDate).toHaveLength(2);
 
             // Simulate outdated asset (version 0.0.0 is older than current version)
-            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', id: 'only-one-idea', version: '0.0.0' }]);
+            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', version: '0.0.0', id: 'only-one-idea' }]);
 
             const updatedResult = await inspectAssetUpdates(cwd);
             expect(updatedResult.outdated).toHaveLength(1);
             expect(updatedResult.outdated[0].id).toBe('only-one-idea');
             expect(updatedResult.outdated[0].status).toBe('outdated');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -51,7 +51,7 @@ describe('Asset Synchronization & Reconciliation', () => {
             await mkdir(join(cwd, '.agents/skills/only-one-idea'), { recursive: true });
             await writeFile(join(cwd, '.agents/skills/only-one-idea/SKILL.md'), '# idea');
 
-            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', id: 'only-one-idea', version: '0.0.0' }]);
+            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', version: '0.0.0', id: 'only-one-idea' }]);
 
             const inspect = await inspectAssetUpdates(cwd);
             expect(inspect.outdated).toHaveLength(1);
@@ -65,7 +65,7 @@ describe('Asset Synchronization & Reconciliation', () => {
             expect(postInspect.outdated).toHaveLength(0);
             expect(postInspect.upToDate).toHaveLength(1);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -93,7 +93,7 @@ describe('Asset Synchronization & Reconciliation', () => {
             expect(postInspect.missing).toHaveLength(0);
             expect(postInspect.upToDate).toHaveLength(1);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -107,7 +107,7 @@ describe('Asset Synchronization & Reconciliation', () => {
             await writeFile(join(orphanSkillDir, 'SKILL.md'), '# Obsolete');
 
             // Record in lockfile as installed
-            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', id: 'obsolete-skill', version: '0.0.1' }]);
+            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', version: '0.0.1', id: 'obsolete-skill' }]);
 
             const inspect = await inspectAssetUpdates(cwd);
             expect(inspect.removed).toHaveLength(1);
@@ -125,7 +125,7 @@ describe('Asset Synchronization & Reconciliation', () => {
             expect(postInspect.removed).toHaveLength(0);
             expect(postInspect.inspected).toHaveLength(0);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -143,9 +143,9 @@ describe('Asset Synchronization & Reconciliation', () => {
             await recordInstalledAssetsBatch(
                 fakeHome,
                 [
-                    { type: 'rules', id: 'karpathy-ste100-discipline', version: '0.0.3' },
-                    { type: 'skills', id: 'resolving-merge-conflicts', version: '0.0.1' },
-                    { type: 'combos', id: 'only-one-flow', version: '0.0.22' },
+                    { type: 'rules', version: '0.0.3', id: 'karpathy-ste100-discipline' },
+                    { type: 'skills', version: '0.0.1', id: 'resolving-merge-conflicts' },
+                    { type: 'combos', version: '0.0.22', id: 'only-one-flow' },
                 ],
                 true,
             );
@@ -162,7 +162,7 @@ describe('Asset Synchronization & Reconciliation', () => {
             expect(existsSync(join(agyRulesDir, '04-karpathy-ste100-discipline.md'))).toBe(false);
             expect(existsSync(agySkillDir)).toBe(false);
         } finally {
-            await rm(fakeHome, { recursive: true, force: true });
+            await rm(fakeHome, { force: true, recursive: true });
         }
     });
 });

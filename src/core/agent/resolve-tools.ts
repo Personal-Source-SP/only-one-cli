@@ -10,13 +10,11 @@ export const resolveToolsArg = (raw: string | undefined): ResolveToolsArgResult 
     }
 
     const trimmed = raw.trim();
-
     if (!trimmed.length) {
         throw new ResolveToolsArgError('The --tools option requires a value. Use "all", "none", or a comma-separated list of tool IDs.');
     }
 
     const lower = trimmed.toLowerCase();
-
     if (lower === 'none') {
         return { kind: 'none' };
     }
@@ -31,7 +29,6 @@ export const resolveToolsArg = (raw: string | undefined): ResolveToolsArgResult 
         .split(',')
         .map((id) => id.trim())
         .filter(Boolean);
-
     if (!ids.length) {
         throw new ResolveToolsArgError('The --tools option requires at least one tool ID when not using "all" or "none".');
     }

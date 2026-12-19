@@ -12,7 +12,6 @@ export const resolvePackageRoot = (metaUrl: string): string => {
         }
 
         const parent = dirname(dir);
-
         if (parent === dir) {
             break;
         }
@@ -20,6 +19,5 @@ export const resolvePackageRoot = (metaUrl: string): string => {
         dir = parent;
     }
 
-    // Fallback
     return join(startDir, '../../..');
 };

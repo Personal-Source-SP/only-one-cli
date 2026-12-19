@@ -14,67 +14,61 @@ export async function buildInitPlan(options: BuildInitPlanOptions): Promise<Init
     const { projectDir, selections } = options;
     const allItems: PlannedItem[] = [];
 
-    // Packages
     if (selections.packages.length > 0) {
         const pkgItems = await planPackages({
             projectDir,
-            selectedPackageIds: selections.packages,
             origin: 'selected',
+            selectedPackageIds: selections.packages,
         });
         allItems.push(...pkgItems);
     }
 
-    // Configs
     if (selections.configs.length > 0) {
         const configItems = await planConfigs({
             projectDir,
-            selectedConfigNames: selections.configs,
             origin: 'selected',
+            selectedConfigNames: selections.configs,
         });
         allItems.push(...configItems);
     }
 
-    // MCPs
     if (selections.mcps.length > 0) {
         const mcpItems = await planMcps({
-            targetIdeIds: selections.selectedTools,
-            selectedMcpNames: selections.mcps,
             origin: 'selected',
+            selectedMcpNames: selections.mcps,
+            targetIdeIds: selections.selectedTools,
         });
         allItems.push(...mcpItems);
     }
 
-    // Skills (+ associated workflows & required MCPs)
     if (selections.skills.length > 0) {
         const { skillItems, workflowItems, mcpItems } = await planSkills({
             projectDir,
-            selectedTools: selections.selectedTools,
-            selectedSkillNames: selections.skills,
             origin: 'selected',
+            selectedSkillNames: selections.skills,
+            selectedTools: selections.selectedTools,
         });
         allItems.push(...skillItems, ...workflowItems, ...mcpItems);
     }
 
-    // Rules per agent
     for (const [toolId, ruleIds] of Object.entries(selections.rulesPerAgent)) {
         for (const ruleId of ruleIds) {
             allItems.push({
-                key: `rule:${toolId}:${ruleId}`,
-                category: 'rule',
                 name: ruleId,
-                target: toolId,
-                origin: 'selected',
                 state: 'new',
+                target: toolId,
+                category: 'rule',
+                origin: 'selected',
                 meta: { toolId, ruleId },
+                key: `rule:${toolId}:${ruleId}`,
             });
         }
     }
 
     const items = deduplicatePlannedItems(allItems);
-
     return {
+        items,
         projectDir,
         selectedTools: selections.selectedTools,
-        items,
     };
 }

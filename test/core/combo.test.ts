@@ -21,27 +21,27 @@ import { checkExistingSkills } from '@/core/skill/index.js';
 
 describe('combo manifest preflight', () => {
     const registries = {
-        packages: [{ id: 'direct-package', installer: { kind: 'npm' as const, packageName: 'direct-package' } }],
-        rules: [
-            {
-                id: 'rule-a',
-                sourceFile: 'rule-a.md',
-                supportedTargets: [],
-                requiredPackages: ['direct-package'],
-                requiredSkills: ['rule-skill'],
-                requiredMcps: ['rule-mcp'],
-            },
-        ],
+        configs: { 'config-a': { files: [], name: 'config-a' } },
+        workflows: [{ description: '', name: 'workflow-a', requiredMcps: ['workflow-mcp'] }],
         skills: [
-            { name: 'direct-skill', description: '' },
-            { name: 'rule-skill', description: '' },
+            { description: '', name: 'direct-skill' },
+            { description: '', name: 'rule-skill' },
         ],
-        configs: { 'config-a': { name: 'config-a', files: [] } },
-        workflows: [{ name: 'workflow-a', description: '', requiredMcps: ['workflow-mcp'] }],
+        packages: [{ id: 'direct-package', installer: { kind: 'npm' as const, packageName: 'direct-package' } }],
         mcps: [
             { id: 'direct-mcp', server: { command: 'echo' } },
             { id: 'rule-mcp', server: { command: 'echo' } },
             { id: 'workflow-mcp', server: { command: 'echo' } },
+        ],
+        rules: [
+            {
+                id: 'rule-a',
+                supportedTargets: [],
+                sourceFile: 'rule-a.md',
+                requiredMcps: ['rule-mcp'],
+                requiredSkills: ['rule-skill'],
+                requiredPackages: ['direct-package'],
+            },
         ],
     };
 
@@ -63,21 +63,21 @@ describe('combo manifest preflight', () => {
                 {
                     id: 'flow',
                     name: 'Flow',
-                    packages: ['direct-package'],
                     rules: ['rule-a'],
-                    skills: ['direct-skill'],
-                    configs: ['config-a'],
-                    workflows: ['workflow-a'],
                     mcps: ['direct-mcp'],
+                    configs: ['config-a'],
+                    skills: ['direct-skill'],
+                    workflows: ['workflow-a'],
+                    packages: ['direct-package'],
                 },
                 registries,
             ),
         ).toEqual({
-            packages: ['direct-package'],
             rules: ['rule-a'],
-            skills: ['direct-skill', 'rule-skill'],
             configs: ['config-a'],
             workflows: ['workflow-a'],
+            packages: ['direct-package'],
+            skills: ['direct-skill', 'rule-skill'],
             mcps: ['direct-mcp', 'rule-mcp', 'workflow-mcp'],
         });
     });
@@ -85,8 +85,8 @@ describe('combo manifest preflight', () => {
     it('reports partial unless every applicable component exists', () => {
         expect(
             summarizeComboInstallation([
-                { type: 'config', id: 'config:a', name: 'a', label: 'Config a', exists: true, status: 'installed', meta: {} },
-                { type: 'skill', id: 'skill:cursor:b', name: 'b', label: 'Skill b', exists: false, status: 'missing', meta: {} },
+                { meta: {}, name: 'a', exists: true, type: 'config', id: 'config:a', label: 'Config a', status: 'installed' },
+                { meta: {}, name: 'b', type: 'skill', exists: false, label: 'Skill b', status: 'missing', id: 'skill:cursor:b' },
             ]),
         ).toBe('partial');
     });
@@ -94,8 +94,8 @@ describe('combo manifest preflight', () => {
     it('reports installed only when every applicable component exists', () => {
         expect(
             summarizeComboInstallation([
-                { type: 'config', id: 'config:a', name: 'a', label: 'Config a', exists: true, status: 'installed', meta: {} },
-                { type: 'mcp', id: 'mcp:qoder:b', name: 'b', label: 'MCP b', exists: false, status: 'not-applicable', meta: {} },
+                { meta: {}, name: 'a', exists: true, type: 'config', id: 'config:a', label: 'Config a', status: 'installed' },
+                { meta: {}, name: 'b', type: 'mcp', exists: false, label: 'MCP b', id: 'mcp:qoder:b', status: 'not-applicable' },
             ]),
         ).toBe('installed');
     });
@@ -103,12 +103,12 @@ describe('combo manifest preflight', () => {
 
 describe('prebuilt combo completeness', () => {
     const productionRegistries = {
-        packages: PACKAGES,
+        mcps: MCPS,
         rules: RULES,
+        workflows: [],
         skills: SKILLS,
         configs: CONFIGS,
-        workflows: [],
-        mcps: MCPS,
+        packages: PACKAGES,
     };
 
     it('passes production registry preflight', () => {
@@ -123,20 +123,20 @@ describe('prebuilt combo completeness', () => {
 
     it.each([
         {
+            stackMcps: [],
             comboId: 'frontend-flow',
+            architectureRule: 'typescript-architecture',
+            forbiddenSkill: 'only-one-nestjs-development',
             technologySkill: 'only-one-nextjs-development',
             expectedEccSkills: ['browser-qa', 'e2e-testing', 'react-performance'],
-            architectureRule: 'typescript-architecture',
-            stackMcps: [],
-            forbiddenSkill: 'only-one-nestjs-development',
         },
         {
+            stackMcps: [],
             comboId: 'backend-flow',
+            architectureRule: 'typescript-architecture',
+            forbiddenSkill: 'only-one-nextjs-development',
             technologySkill: 'only-one-nestjs-development',
             expectedEccSkills: ['database-migrations', 'postgres-patterns'],
-            architectureRule: 'typescript-architecture',
-            stackMcps: [],
-            forbiddenSkill: 'only-one-nextjs-development',
         },
     ])('$comboId resolves complete stack mapping', ({ comboId, technologySkill, expectedEccSkills, architectureRule, forbiddenSkill }) => {
         const combo = COMBOS.find(({ id }) => id === comboId);
@@ -196,7 +196,7 @@ describe('prebuilt combo completeness', () => {
 describe('combo component existence', () => {
     it('requires SKILL.md instead of treating an empty skill directory as installed', async () => {
         const projectDir = await mkdtemp(join(tmpdir(), 'combo-skill-exists-'));
-        const tool = { value: 'cursor', name: 'Cursor', skillsDir: '.cursor' };
+        const tool = { name: 'Cursor', value: 'cursor', skillsDir: '.cursor' };
         const skillDir = join(projectDir, '.cursor', 'skills', 'grill-me');
 
         try {
@@ -206,7 +206,7 @@ describe('combo component existence', () => {
             await writeFile(join(skillDir, 'SKILL.md'), '# Grill me\n');
             expect((await checkExistingSkills(projectDir, [tool], ['grill-me']))[0]?.exists).toBe(true);
         } finally {
-            await rm(projectDir, { recursive: true, force: true });
+            await rm(projectDir, { force: true, recursive: true });
         }
     });
 });
@@ -224,7 +224,7 @@ describe('scope and agent compatibility predicates', () => {
     });
 
     it('matches agent compatibility correctly', () => {
-        const tool = { name: 'Antigravity', value: 'antigravity', available: true };
+        const tool = { available: true, name: 'Antigravity', value: 'antigravity' };
         expect(isComboAgentMatch({ id: 'a', name: 'A', version: '1', supportedAgents: ['antigravity', 'cursor'] }, [tool])).toBe(true);
         expect(isComboAgentMatch({ id: 'b', name: 'B', version: '1', supportedAgents: ['cursor'] }, [tool])).toBe(false);
         expect(isComboAgentMatch({ id: 'c', name: 'C', version: '1', supportedAgents: ['*'] }, [tool])).toBe(true);

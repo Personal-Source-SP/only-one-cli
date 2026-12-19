@@ -15,7 +15,7 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
     });
 
     it('chuẩn hóa payload đồng nhất cho Antigravity và Claude Code', () => {
@@ -25,8 +25,8 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
             toolCall: { name: 'run_command', args: { CommandLine: 'git status' } },
         });
         const claude = normalizeHookPayload({
-            session_id: 'c1',
             cwd: tempDir,
+            session_id: 'c1',
             tool_name: 'Bash',
             tool_input: { command: 'git status' },
         });
@@ -42,7 +42,7 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
                 tool_name: 'Write',
                 tool_input: { file_path: 'src/a.ts', content: 'const t = "ghp_1234567890abcdefghij1234";' },
             }),
-            { cwd: tempDir, env: {} },
+            { env: {}, cwd: tempDir },
         );
         expect(res.decision).toBe('deny');
         expect(res.blockedBy).toBe('pre:no-secrets');
@@ -51,7 +51,7 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
     it('chặn sửa tệp cấu hình hooks và linter (pre:protect-configs)', () => {
         const res = evaluatePreToolUse(
             normalizeHookPayload({ tool_name: 'Edit', tool_input: { file_path: '.claude/hooks/pre-tool-dispatcher.mjs' } }),
-            { cwd: tempDir, env: {} },
+            { env: {}, cwd: tempDir },
         );
         expect(res.decision).toBe('deny');
         expect(res.blockedBy).toBe('pre:protect-configs');
@@ -60,14 +60,14 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
     it('chặn --no-verify và lệnh phá hủy trên Bash/PowerShell', () => {
         const noVerify = evaluatePreToolUse(
             normalizeHookPayload({ tool_name: 'Bash', tool_input: { command: 'git commit --no-verify -m "wip"' } }),
-            { cwd: tempDir, env: {} },
+            { env: {}, cwd: tempDir },
         );
         expect(noVerify.decision).toBe('deny');
         expect(noVerify.blockedBy).toBe('pre:pre-commit-quality');
 
         const psDestroy = evaluatePreToolUse(
             normalizeHookPayload({ tool_name: 'PowerShell', tool_input: { command: 'Remove-Item -Recurse -Force C:\\' } }),
-            { cwd: tempDir, env: {} },
+            { env: {}, cwd: tempDir },
         );
         expect(psDestroy.decision).toBe('deny');
         expect(psDestroy.blockedBy).toBe('pre:destructive-shell');
@@ -78,36 +78,36 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
         writeFileSync(target, 'export const x = 1;\n', 'utf8');
         const event = normalizeHookPayload({ tool_name: 'Edit', tool_input: { file_path: target, content: 'export const x = 2;' } });
 
-        const blocked = evaluatePreToolUse(event, { cwd: tempDir, env: {}, state: { readFiles: [], editedFiles: [], mcpFailures: {} } });
+        const blocked = evaluatePreToolUse(event, { env: {}, cwd: tempDir, state: { readFiles: [], editedFiles: [], mcpFailures: {} } });
         expect(blocked.decision).toBe('deny');
         expect(blocked.blockedBy).toBe('pre:gateguard-read-before-edit');
 
         const allowed = evaluatePreToolUse(event, {
-            cwd: tempDir,
             env: {},
-            state: { readFiles: [target], editedFiles: [], mcpFailures: {} },
+            cwd: tempDir,
+            state: { editedFiles: [], mcpFailures: {}, readFiles: [target] },
         });
         expect(allowed.decision).toBe('allow');
 
         const disabled = evaluatePreToolUse(event, {
             cwd: tempDir,
-            env: { ONLY_ONE_DISABLED_HOOKS: 'pre:gateguard-read-before-edit' },
             state: { readFiles: [], editedFiles: [], mcpFailures: {} },
+            env: { ONLY_ONE_DISABLED_HOOKS: 'pre:gateguard-read-before-edit' },
         });
         expect(disabled.decision).toBe('allow');
     });
 
     it('cảnh báo fail-open với file .md rác và MCP lỗi liên tiếp', () => {
         const docRes = evaluatePreToolUse(
-            normalizeHookPayload({ tool_name: 'Write', tool_input: { file_path: join(tempDir, 'WALKTHROUGH.md'), content: '# Notes' } }),
-            { cwd: tempDir, env: {} },
+            normalizeHookPayload({ tool_name: 'Write', tool_input: { content: '# Notes', file_path: join(tempDir, 'WALKTHROUGH.md') } }),
+            { env: {}, cwd: tempDir },
         );
         expect(docRes.decision).toBe('allow');
         expect(docRes.warnings.some((w: string) => w.includes('pre:doc-file-warning'))).toBe(true);
 
-        const mcpRes = evaluatePreToolUse(normalizeHookPayload({ tool_name: 'mcp__github__list_issues', tool_input: {} }), {
-            cwd: tempDir,
+        const mcpRes = evaluatePreToolUse(normalizeHookPayload({ tool_input: {}, tool_name: 'mcp__github__list_issues' }), {
             env: {},
+            cwd: tempDir,
             state: { readFiles: [], editedFiles: [], mcpFailures: { github: 2 } },
         });
         expect(mcpRes.decision).toBe('allow');

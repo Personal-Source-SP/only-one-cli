@@ -19,7 +19,6 @@ export const assertProjectDirectory = (projectDir: string): void => {
 /** Load merged config from `configCwd` (project root), not necessarily the shell cwd. */
 export const globalsFor = async (command: Command, deps: ProgramDeps, configCwd = deps.cwd) => {
     const config = await loadConfig(configCwd);
-
     return resolveGlobals(command.optsWithGlobals(), config, deps.env);
 };
 

@@ -5,8 +5,8 @@ import { parseCsv } from '@/utils/index.js';
 import type { ExtensionsVsCommandOptions } from '../types.js';
 
 export interface SelectExtensionsResult {
-    existingChecks: ExistingVsExtensionCheck[];
     selectedExtensions: string[];
+    existingChecks: ExistingVsExtensionCheck[];
 }
 
 export const selectExtensionsStep = async (
@@ -22,7 +22,6 @@ export const selectExtensionsStep = async (
     });
 
     let selectedExtensions = parseCsv(extensionsArg || options.extensions);
-
     if (!selectedExtensions?.length) {
         if (!deps.prompts?.checkbox) {
             selectedExtensions = [...availableExtensions];
@@ -45,11 +44,11 @@ export const selectExtensionsStep = async (
                 }
 
                 return {
-                    checked: !allExist,
                     name,
-                    value: ext,
                     allExist,
                     someExist,
+                    value: ext,
+                    checked: !allExist,
                 };
             });
             choices.sort((a, b) => {

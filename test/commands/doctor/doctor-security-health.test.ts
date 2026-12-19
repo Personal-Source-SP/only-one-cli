@@ -24,7 +24,7 @@ describe('doctor agent health and security audit', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
         process.exitCode = undefined;
     });
 
@@ -79,8 +79,8 @@ describe('doctor agent health and security audit', () => {
         const selectSpy = vi.fn();
         const program = createProgram({
             cwd: tempDir,
-            stdout: (line) => writes.push(line),
             prompts: { select: selectSpy } as unknown as Parameters<typeof createProgram>[0]['prompts'],
+            stdout: (line) => writes.push(line),
         });
 
         await program.parseAsync(['doctor', '--security', '--json'], { from: 'user' });
@@ -88,8 +88,8 @@ describe('doctor agent health and security audit', () => {
         expect(selectSpy).not.toHaveBeenCalled();
         const parsed = JSON.parse(writes.join('\n')) as {
             ok: boolean;
-            summary: { total: number; passed: number; failed: number };
-            checks: Array<{ category?: string; name: string; ok: boolean }>;
+            summary: { total: number; failed: number; passed: number };
+            checks: Array<{ ok: boolean; name: string; category?: string }>;
         };
         expect(parsed.summary.total).toBeGreaterThan(0);
         expect(Array.isArray(parsed.checks)).toBe(true);

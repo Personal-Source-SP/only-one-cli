@@ -31,12 +31,11 @@ export const selectIgnoreTargets = async (deps: ProgramDeps): Promise<IgnoreTarg
     const selected = await deps.prompts.checkbox({
         message: 'Select ignore files to update (optional, empty to skip):',
         choices: [
-            { name: 'Git (.gitignore)', value: IgnoreTarget.Git },
-            { name: 'Docker (.dockerignore)', value: IgnoreTarget.Docker },
-            { name: 'npm (.npmignore)', value: IgnoreTarget.Npm },
+            { value: IgnoreTarget.Git, name: 'Git (.gitignore)' },
+            { value: IgnoreTarget.Docker, name: 'Docker (.dockerignore)' },
+            { value: IgnoreTarget.Npm, name: 'npm (.npmignore)' },
         ],
     });
-
     return (selected ?? []).filter((target): target is IgnoreTarget => Object.values(IgnoreTarget).includes(target as IgnoreTarget));
 };
 
@@ -65,14 +64,13 @@ export const writeIgnoreTemplates = async (projectDir: string, targets: IgnoreTa
             await updateGitignore(projectDir);
         } else {
             const additions = templatePatterns.filter((line) => !existing.has(line.replace(/\/$/, '')));
-
             if (additions.length) {
                 const prefix = content && !content.endsWith('\n') ? '\n' : '';
                 await writeFile(targetPath, `${content}${prefix}${additions.join('\n')}\n`, 'utf8');
             }
         }
 
-        results.push({ added, fileName, target });
+        results.push({ added, target, fileName });
     }
 
     return results;

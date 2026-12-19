@@ -15,16 +15,16 @@ export type SyncMcpGlobalConfigRequest = {
     ideIds: string[];
     manifests: McpManifest[];
     platform: VsPlatform | NodeJS.Platform;
-    write: (line: string) => void;
     fs?: VsFileSystem;
     runner?: VsProcessRunner;
     overwriteList?: string[];
+    write: (line: string) => void;
 };
 
 export type SyncMcpGlobalConfigResult = {
-    configPath: string;
     ideId: string;
     ideName: string;
+    configPath: string;
     results: McpMergeResult[];
 };
 
@@ -43,7 +43,6 @@ export const syncMcpGlobalConfig = async (request: SyncMcpGlobalConfigRequest): 
     await transaction.recoverIfNeeded();
 
     const adapters = request.ideIds.map((id) => findMcpIdeAdapter(id));
-
     if (adapters.some((adapter) => !adapter)) {
         throw new Error('Unsupported MCP IDE selected');
     }
@@ -55,7 +54,6 @@ export const syncMcpGlobalConfig = async (request: SyncMcpGlobalConfigRequest): 
         await transaction.rollback();
         process.exit(130);
     };
-
     process.once('SIGINT', handleSignal);
     process.once('SIGTERM', handleSignal);
 
@@ -93,7 +91,7 @@ export const syncMcpGlobalConfig = async (request: SyncMcpGlobalConfigRequest): 
         await transaction.commit();
         progress.step('MCP config committed');
 
-        return { changed: results.filter((result) => result.results.some((entry) => entry.status === 'added')).length, results };
+        return { results, changed: results.filter((result) => result.results.some((entry) => entry.status === 'added')).length };
     } catch (error) {
         process.off('SIGINT', handleSignal);
         process.off('SIGTERM', handleSignal);

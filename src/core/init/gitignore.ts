@@ -17,7 +17,6 @@ const parseSections = (template: string): IgnoreSection[] => {
 
     for (const rawLine of template.split(/\r?\n/)) {
         const line = rawLine.trim();
-
         if (!line) continue;
 
         if (line.startsWith('#')) {
@@ -48,7 +47,6 @@ export async function updateGitignore(projectDir: string): Promise<void> {
     const original = existsSync(gitignorePath) ? await readFile(gitignorePath, 'utf8') : '';
     const newline = original.includes('\r\n') ? '\r\n' : '\n';
     const lines = original ? original.split(/\r?\n/) : [];
-
     if (lines.at(-1) === '') lines.pop();
 
     const existingPatterns = new Set(
@@ -60,11 +58,9 @@ export async function updateGitignore(projectDir: string): Promise<void> {
 
     for (const section of sections) {
         const missing = section.patterns.filter((pattern) => !existingPatterns.has(normalizePattern(pattern)));
-
         if (missing.length === 0) continue;
 
         const headerIndex = lines.findIndex((line) => line.trim() === section.header);
-
         if (headerIndex >= 0) {
             lines.splice(findSectionEnd(lines, headerIndex), 0, ...missing);
         } else {
@@ -77,6 +73,5 @@ export async function updateGitignore(projectDir: string): Promise<void> {
     }
 
     const content = lines.length > 0 ? `${lines.join(newline)}${newline}` : original;
-
     if (content !== original) await writeFile(gitignorePath, content, 'utf8');
 }

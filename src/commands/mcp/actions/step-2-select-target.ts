@@ -8,7 +8,7 @@ export const selectMcpTargetStep = async (deps: ProgramDeps, options: McpCommand
     return selectSingleAllowedMcpTarget({
         automatic: false,
         explicit: options.ide,
-        message: 'Select target IDEs for global MCP sync:',
         prompts: deps.prompts,
+        message: 'Select target IDEs for global MCP sync:',
     });
 };

@@ -7,8 +7,8 @@ import { parseCsv, resolveVsPlatform } from '@/utils/index.js';
 import type { SettingVsCommandOptions } from '../types.js';
 
 export interface SelectSettingsResult {
-    existingChecks: ExistingVsSettingCheck[];
     selectedKeys: string[];
+    existingChecks: ExistingVsSettingCheck[];
 }
 
 export const selectSettingsStep = async (
@@ -25,7 +25,6 @@ export const selectSettingsStep = async (
     });
 
     let selectedKeys = parseCsv(settingsArg || options.settings);
-
     if (!selectedKeys?.length) {
         if (options.force || !deps.prompts?.checkbox) {
             selectedKeys = [...availableSettingKeys];
@@ -54,14 +53,14 @@ export const selectSettingsStep = async (
                     }
 
                     return {
-                        checked: !allExistAndMatch,
                         name,
                         value: key,
+                        checked: !allExistAndMatch,
                     };
                 }),
             });
         }
     }
 
-    return { existingChecks, selectedKeys };
+    return { selectedKeys, existingChecks };
 };

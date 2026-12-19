@@ -14,32 +14,32 @@ const choices = [
 
 describe('selectTargets', () => {
     it('normalizes explicit CSV and removes duplicates', async () => {
-        await expect(selectTargets({ automatic: false, choices, explicit: ' Cursor,claude,cursor ', message: 'Select' })).resolves.toEqual([
+        await expect(selectTargets({ choices, automatic: false, message: 'Select', explicit: ' Cursor,claude,cursor ' })).resolves.toEqual([
             'cursor',
             'claude',
         ]);
     });
 
     it('rejects unsupported explicit IDs with valid IDs', async () => {
-        await expect(selectTargets({ automatic: false, choices, explicit: 'vscode', message: 'Select' })).rejects.toThrow(
+        await expect(selectTargets({ choices, automatic: false, message: 'Select', explicit: 'vscode' })).rejects.toThrow(
             "Unsupported target 'vscode'. Valid targets: antigravity, claude, cursor",
         );
     });
 
     it('selects every valid target for all and automatic modes', async () => {
-        await expect(selectTargets({ automatic: false, choices, explicit: 'all', message: 'Select' })).resolves.toEqual([
+        await expect(selectTargets({ choices, explicit: 'all', automatic: false, message: 'Select' })).resolves.toEqual([
             'antigravity',
             'claude',
             'cursor',
         ]);
-        await expect(selectTargets({ automatic: true, choices, message: 'Select' })).resolves.toEqual(['antigravity', 'claude', 'cursor']);
+        await expect(selectTargets({ choices, automatic: true, message: 'Select' })).resolves.toEqual(['antigravity', 'claude', 'cursor']);
     });
 
     it('passes preselection to interactive checkbox selection', async () => {
-        const calls: Array<{ checked?: boolean; value: string }> = [];
+        const calls: Array<{ value: string; checked?: boolean }> = [];
         const selected = await selectTargets({
-            automatic: false,
             choices,
+            automatic: false,
             message: 'Select',
             preselected: ['claude'],
             prompts: {
@@ -62,11 +62,11 @@ describe('selectTargets', () => {
     it('rejects empty interactive selection', async () => {
         await expect(
             selectTargets({
-                automatic: false,
                 choices,
-                emptyMessage: 'Choose at least one tool',
+                automatic: false,
                 message: 'Select',
                 prompts: { checkbox: async () => [] },
+                emptyMessage: 'Choose at least one tool',
             }),
         ).rejects.toThrow('Choose at least one tool');
     });
@@ -74,8 +74,8 @@ describe('selectTargets', () => {
     it('fails in non-interactive mode when prompts are unavailable and automatic is false', async () => {
         await expect(
             selectTargets({
-                automatic: false,
                 choices,
+                automatic: false,
                 message: 'Select target',
             }),
         ).rejects.toThrow();
@@ -96,14 +96,14 @@ describe('createTargetAssetPlan & plan utilities', () => {
 
     it('creates target asset plan preserving target and asset order', () => {
         const plan = createTargetAssetPlan(['antigravity', 'claude'], assets, {
-            antigravity: ['p1', 'p3'],
             claude: ['p2', 'p1'],
+            antigravity: ['p1', 'p3'],
         });
 
         expect(plan).toEqual([
             {
-                targetId: 'antigravity',
                 assetIds: ['p1', 'p3'],
+                targetId: 'antigravity',
                 assets: [assets[0], assets[2]],
             },
             {

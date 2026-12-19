@@ -15,10 +15,10 @@ export interface VsTransactionExtension {
 }
 
 interface VsTransactionJournal {
-    completed: boolean;
-    extensions: VsTransactionExtension[];
-    files: VsTransactionFile[];
     id: string;
+    completed: boolean;
+    files: VsTransactionFile[];
+    extensions: VsTransactionExtension[];
 }
 
 export class VsSyncTransaction {
@@ -30,7 +30,7 @@ export class VsSyncTransaction {
         private readonly progress: VsProgressReporter,
         private readonly journalPath: string,
     ) {
-        this.journal = { completed: false, extensions: [], files: [], id: String(Date.now()) };
+        this.journal = { files: [], extensions: [], completed: false, id: String(Date.now()) };
     }
 
     public async recoverIfNeeded(): Promise<void> {
@@ -41,8 +41,7 @@ export class VsSyncTransaction {
         }
 
         const content = await this.fs.readFile(this.journalPath);
-        const journal = JSON.parse(content) as VsTransactionJournal;
-
+        const journal: VsTransactionJournal = JSON.parse(content);
         if (journal.completed) {
             await this.fs.rm(this.journalPath);
 
@@ -73,7 +72,7 @@ export class VsSyncTransaction {
             }
         }
 
-        this.journal.files.push({ backupPath, existed, targetPath });
+        this.journal.files.push({ existed, backupPath, targetPath });
         await this.persist();
     }
 
@@ -130,7 +129,6 @@ export class VsSyncTransaction {
                 const result = await this.runner.run(extension.command, ['--uninstall-extension', extension.extensionId]);
                 const output = `${result.stderr}\n${result.stdout}`.toLowerCase();
                 const isAlreadyNotInstalled = output.includes('not installed') || output.includes('is not installed');
-
                 if (result.code !== 0 && !isAlreadyNotInstalled) {
                     rollbackError ??= new Error(result.stderr || `Failed to uninstall ${extension.extensionId}`);
                 }

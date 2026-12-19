@@ -2,14 +2,14 @@ export type SkillSyncState = 'up-to-date' | 'update-available' | 'local-modified
 
 export interface RemoteSkillMeta {
     name: string;
-    description?: string;
     source: string;
+    computedHash: string;
     sourceType: 'github' | 'skills.sh';
     branch?: string;
     skillPath?: string;
-    computedHash: string;
-    installedAt?: string;
     updatedAt?: string;
+    description?: string;
+    installedAt?: string;
 }
 
 export interface SkillsLockfile {
@@ -18,11 +18,11 @@ export interface SkillsLockfile {
 }
 
 export interface SkillStatusReport {
-    skillName: string;
     source: string;
-    installedPath?: string;
+    skillName: string;
     currentHash: string;
-    remoteHash?: string;
     state: SkillSyncState;
+    remoteHash?: string;
     lastUpdated?: string;
+    installedPath?: string;
 }

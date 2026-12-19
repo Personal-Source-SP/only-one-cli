@@ -22,8 +22,8 @@ describe('Session Memory, Strategic Compact & Auto-Hydration', () => {
     });
 
     afterEach(() => {
-        rmSync(tempDir, { recursive: true, force: true });
-        rmSync(storeDir, { recursive: true, force: true });
+        rmSync(tempDir, { force: true, recursive: true });
+        rmSync(storeDir, { force: true, recursive: true });
     });
 
     it('nhắc /compact khi tạo concept mới sau khi đã có plan hoàn tất (status: done)', () => {
@@ -37,9 +37,9 @@ describe('Session Memory, Strategic Compact & Auto-Hydration', () => {
         const res = evaluatePreToolUse(
             normalizeHookPayload({
                 tool_name: 'Write',
-                tool_input: { file_path: 'only-one/tasks/new-idea/concept.md', content: '# Concept' },
+                tool_input: { content: '# Concept', file_path: 'only-one/tasks/new-idea/concept.md' },
             }),
-            { cwd: tempDir, env: {} },
+            { env: {}, cwd: tempDir },
         );
         expect(res.decision).toBe('allow');
         expect(res.warnings.some((w: string) => w.includes('pre:strategic-compact'))).toBe(true);

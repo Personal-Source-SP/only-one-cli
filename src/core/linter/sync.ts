@@ -20,98 +20,98 @@ export type LinterSeverity = 'warn' | 'error';
 
 export interface LinterRuleManifest {
     id: string;
-    ruleName: string;
-    group: LinterGroup;
     file: string;
-    exportName: string;
     version: string;
     files: string[];
+    ruleName: string;
+    group: LinterGroup;
+    exportName: string;
+    description: string;
     needsTypeScriptParser: boolean;
     defaultSeverity: LinterSeverity;
-    description: string;
 }
 
 export interface LinterPresetManifest {
     id: string;
-    group: LinterGroup;
     file: string;
     version: string;
-    requiredPlugins: string[];
+    group: LinterGroup;
     description: string;
+    requiredPlugins: string[];
 }
 
 export interface LinterManifest {
-    schemaVersion: number;
     pluginName: string;
+    schemaVersion: number;
     groups: LinterGroup[];
-    presets?: LinterPresetManifest[];
     rules: LinterRuleManifest[];
+    presets?: LinterPresetManifest[];
 }
 
 export interface DetectedStackInfo {
-    stacks: LinterGroup[];
     hasEslint: boolean;
-    eslintVersion?: string;
-    eslintWarning?: string;
+    stacks: LinterGroup[];
     hasTypeScript: boolean;
     hasTypeScriptParser: boolean;
-    eslintConfigFile?: string;
+    eslintVersion?: string;
+    eslintWarning?: string;
     parserWarning?: string;
+    eslintConfigFile?: string;
 }
 
 export interface LinterSyncItem {
     id: string;
     group: LinterGroup;
-    action: 'ADD' | 'UPDATE' | 'DELETE' | 'KEEP';
-    installedVersion?: string;
-    latestVersion?: string;
-    severity: LinterSeverity;
     description: string;
+    severity: LinterSeverity;
+    action: 'ADD' | 'UPDATE' | 'DELETE' | 'KEEP';
+    latestVersion?: string;
+    installedVersion?: string;
 }
 
 export interface LinterSyncOptions {
+    prune?: boolean;
+    targetDir?: string;
     stacks?: LinterGroup[];
     severity?: LinterSeverity;
-    targetDir?: string;
-    prune?: boolean;
 }
 
 export interface UntrackedLocalRule {
+    basename: string;
     relativePath: string;
     inCustomDir: boolean;
-    basename: string;
 }
 
 export interface MissingPresetPlugin {
-    preset: LinterGroup;
     file: string;
     missing: string[];
+    preset: LinterGroup;
 }
 
 export interface LinterSyncProposal {
-    projectDir: string;
     targetDir: string;
+    projectDir: string;
+    hasEslint: boolean;
+    items: LinterSyncItem[];
+    hasCustomConfig: boolean;
+    hasTypeScriptParser: boolean;
     detectedStacks: LinterGroup[];
     selectedStacks: LinterGroup[];
-    hasEslint: boolean;
+    presetItems: LinterPresetManifest[];
+    untrackedLocalRules: UntrackedLocalRule[];
+    missingPresetPlugins: MissingPresetPlugin[];
     eslintVersion?: string;
     eslintWarning?: string;
-    hasTypeScriptParser: boolean;
-    eslintConfigFile?: string;
     parserWarning?: string;
-    items: LinterSyncItem[];
-    presetItems: LinterPresetManifest[];
-    missingPresetPlugins: MissingPresetPlugin[];
-    untrackedLocalRules: UntrackedLocalRule[];
-    hasCustomConfig: boolean;
+    eslintConfigFile?: string;
 }
 
 export interface LinterSyncResult {
-    proposal: LinterSyncProposal;
-    copiedFiles: string[];
-    prunedIds: string[];
     configPath: string;
+    prunedIds: string[];
+    copiedFiles: string[];
     customConfigPath: string;
+    proposal: LinterSyncProposal;
     customConfigCreated: boolean;
 }
 
@@ -122,7 +122,6 @@ const RULES_DIR_NAME = 'rules';
 
 function isCustomRuleIdOrPath(value: string): boolean {
     const normalized = value.replace(/\\/g, '/').replace(/^\.\//, '');
-
     return normalized.startsWith(`${CUSTOM_DIR_NAME}/`) || normalized.includes(`/${CUSTOM_DIR_NAME}/`);
 }
 
@@ -146,7 +145,7 @@ async function scanUntrackedLocalRules(
     projectDir: string,
     targetDir: string,
     managedRelPaths: Set<string>,
-): Promise<{ untrackedLocalRules: UntrackedLocalRule[]; hasCustomConfig: boolean }> {
+): Promise<{ hasCustomConfig: boolean; untrackedLocalRules: UntrackedLocalRule[] }> {
     const rootDir = path.join(projectDir, targetDir);
     const untrackedLocalRules: UntrackedLocalRule[] = [];
     let hasCustomConfig = false;
@@ -172,7 +171,6 @@ async function scanUntrackedLocalRules(
 
             const relFromProject = path.relative(projectDir, fullPath).replace(/\\/g, '/');
             const relFromTarget = path.relative(rootDir, fullPath).replace(/\\/g, '/');
-
             if (relFromTarget === 'only-one.config.mjs') continue;
 
             if (relFromTarget === `${PRESETS_DIR_NAME}/index.js`) continue;
@@ -185,9 +183,9 @@ async function scanUntrackedLocalRules(
             if (managedRelPaths.has(relFromProject)) continue;
 
             untrackedLocalRules.push({
+                basename: entry.name,
                 relativePath: relFromProject,
                 inCustomDir: relFromTarget.startsWith(`${CUSTOM_DIR_NAME}/`),
-                basename: entry.name,
             });
         }
     }
@@ -195,14 +193,13 @@ async function scanUntrackedLocalRules(
     await walk(rootDir);
     untrackedLocalRules.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
 
-    return { untrackedLocalRules, hasCustomConfig };
+    return { hasCustomConfig, untrackedLocalRules };
 }
 
 async function loadLinterManifest(): Promise<{ assetsDir: string; manifest: LinterManifest }> {
     const packageRoot = resolvePackageRoot(import.meta.url);
     const assetsDir = path.join(packageRoot, 'assets', 'devenv', 'linter');
     const raw = await fs.readFile(path.join(assetsDir, 'manifest.json'), 'utf-8');
-
     return { assetsDir, manifest: JSON.parse(raw) as LinterManifest };
 }
 
@@ -212,7 +209,7 @@ export async function detectProjectStacks(projectDir: string): Promise<DetectedS
 
     try {
         const pkgRaw = await fs.readFile(path.join(projectDir, 'package.json'), 'utf-8');
-        const pkg = JSON.parse(pkgRaw) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+        const pkg: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> } = JSON.parse(pkgRaw);
         deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
     } catch {
         // Fallback to base semantic groups when package.json is absent
@@ -262,15 +259,13 @@ export async function detectProjectStacks(projectDir: string): Promise<DetectedS
         hasTypeScript && !hasTypeScriptParser
             ? 'Detected TypeScript without "typescript-eslint" or "@typescript-eslint/parser". Install typescript-eslint for TS AST rules.'
             : undefined;
-
-    return { stacks, hasEslint, eslintVersion, eslintWarning, hasTypeScript, hasTypeScriptParser, eslintConfigFile, parserWarning };
+    return { stacks, hasEslint, eslintVersion, eslintWarning, hasTypeScript, parserWarning, eslintConfigFile, hasTypeScriptParser };
 }
 
 async function readProjectDeps(projectDir: string): Promise<Record<string, string>> {
     try {
         const pkgRaw = await fs.readFile(path.join(projectDir, 'package.json'), 'utf-8');
-        const pkg = JSON.parse(pkgRaw) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
-
+        const pkg: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> } = JSON.parse(pkgRaw);
         return { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
     } catch {
         return {};
@@ -299,9 +294,8 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         presetItems.push(preset);
         managedRelPaths.add(path.join(targetDir, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
         const missing = preset.requiredPlugins.filter((pkg) => !(pkg in projectDeps));
-
         if (missing.length > 0) {
-            missingPresetPlugins.push({ preset: preset.group, file: preset.file, missing });
+            missingPresetPlugins.push({ missing, file: preset.file, preset: preset.group });
         }
     }
 
@@ -315,32 +309,32 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
 
         if (!current) {
             items.push({
-                id: rule.id,
-                group: rule.group,
-                action: 'ADD',
-                latestVersion: rule.version,
                 severity,
+                id: rule.id,
+                action: 'ADD',
+                group: rule.group,
+                latestVersion: rule.version,
                 description: rule.description,
             });
         } else if (current.version !== rule.version) {
             items.push({
-                id: rule.id,
-                group: rule.group,
-                action: 'UPDATE',
-                installedVersion: current.version,
-                latestVersion: rule.version,
                 severity,
+                id: rule.id,
+                action: 'UPDATE',
+                group: rule.group,
+                latestVersion: rule.version,
                 description: rule.description,
+                installedVersion: current.version,
             });
         } else {
             items.push({
-                id: rule.id,
-                group: rule.group,
-                action: 'KEEP',
-                installedVersion: current.version,
-                latestVersion: rule.version,
                 severity,
+                id: rule.id,
+                action: 'KEEP',
+                group: rule.group,
+                latestVersion: rule.version,
                 description: rule.description,
+                installedVersion: current.version,
             });
         }
     }
@@ -349,43 +343,42 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         if (isCustomRuleIdOrPath(installedId)) continue;
 
         if (!activeIds.has(installedId)) {
-            const group = (installedId.split('/')[0] ?? 'clean-code') as LinterGroup;
+            const group: LinterGroup = installedId.split('/')[0] ?? 'clean-code';
             items.push({
-                id: installedId,
                 group,
+                id: installedId,
                 action: 'DELETE',
-                installedVersion: rec.version,
                 severity: 'warn',
+                installedVersion: rec.version,
                 description: 'Removed from active stacks or source manifest',
             });
         }
     }
 
     const { untrackedLocalRules, hasCustomConfig } = await scanUntrackedLocalRules(projectDir, targetDir, managedRelPaths);
-
     return {
-        projectDir,
+        items,
         targetDir,
-        detectedStacks: detected.stacks,
+        projectDir,
+        presetItems,
         selectedStacks,
+        hasCustomConfig,
+        untrackedLocalRules,
+        missingPresetPlugins,
         hasEslint: detected.hasEslint,
+        detectedStacks: detected.stacks,
         eslintVersion: detected.eslintVersion,
         eslintWarning: detected.eslintWarning,
-        hasTypeScriptParser: detected.hasTypeScriptParser,
-        eslintConfigFile: detected.eslintConfigFile,
         parserWarning: detected.parserWarning,
-        items,
-        presetItems,
-        missingPresetPlugins,
-        untrackedLocalRules,
-        hasCustomConfig,
+        eslintConfigFile: detected.eslintConfigFile,
+        hasTypeScriptParser: detected.hasTypeScriptParser,
     };
 }
 
 function generateStandaloneConfig(
     pluginName: string,
     presets: LinterPresetManifest[],
-    rules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }>,
+    rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>,
 ): string {
     const presetGroups = new Set(presets.map((p) => p.group));
     const extraPluginImports: string[] = [];
@@ -417,7 +410,6 @@ function generateStandaloneConfig(
 
     const presetImportLines = presets.map((p) => {
         const varName = `${p.group.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}Preset`;
-
         return { varName, line: `import ${varName} from './${PRESETS_DIR_NAME}/${p.file}';` };
     });
     const ruleImports = rules.map((r) => `import ${r.manifest.exportName} from './${RULES_DIR_NAME}/${r.manifest.file}';`).join('\n');
@@ -430,7 +422,6 @@ function generateStandaloneConfig(
                 `    {\n        files: ${JSON.stringify(r.manifest.files)},\n        rules: { '${pluginName}/${r.manifest.ruleName}': '${r.severity}' },\n    },`,
         )
         .join('\n');
-
     return [
         "import path from 'node:path';",
         "import { fileURLToPath } from 'node:url';",
@@ -562,14 +553,13 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
 
     const ruleById = new Map(manifest.rules.map((r) => [r.id, r]));
     const copiedFiles: string[] = [];
-    const lockEntries: Array<{ type: 'linter'; id: string; version: string; files: string[] }> = [];
-    const activeRules: Array<{ manifest: LinterRuleManifest; severity: LinterSeverity }> = [];
+    const lockEntries: Array<{ id: string; type: 'linter'; files: string[]; version: string }> = [];
+    const activeRules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }> = [];
 
     for (const item of proposal.items) {
         if (item.action === 'DELETE') continue;
 
         const rule = ruleById.get(item.id);
-
         if (!rule) continue;
 
         activeRules.push({ manifest: rule, severity: item.severity });
@@ -580,7 +570,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         await fs.copyFile(srcFile, destFile);
         const relFile = path.join(proposal.targetDir, RULES_DIR_NAME, rule.file).replace(/\\/g, '/');
         copiedFiles.push(relFile);
-        lockEntries.push({ type: 'linter', id: rule.id, version: rule.version, files: [relFile] });
+        lockEntries.push({ id: rule.id, type: 'linter', files: [relFile], version: rule.version });
     }
 
     if (proposal.presetItems.length > 0) {
@@ -637,5 +627,5 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         }
     }
 
-    return { proposal, copiedFiles, prunedIds, configPath, customConfigPath, customConfigCreated };
+    return { proposal, prunedIds, configPath, copiedFiles, customConfigPath, customConfigCreated };
 }

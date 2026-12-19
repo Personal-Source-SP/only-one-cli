@@ -6,9 +6,9 @@ import { userStoryStructureRule } from '../../../../assets/devenv/linter/rules/t
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -23,25 +23,25 @@ describe('tests/user-story-structure', () => {
                     });`,
                 },
                 {
+                    options: [{ enforceScenarios: false, enforceStoryPrefix: false }],
                     code: `describe('Legacy suite', () => {
                         it('works', () => {});
                     });`,
-                    options: [{ enforceStoryPrefix: false, enforceScenarios: false }],
                 },
             ],
             invalid: [
                 {
+                    errors: [{ messageId: 'missingStoryPrefix' }],
                     code: `describe('auth', () => {
                         it('returns token on valid credentials', () => {});
                         it('throws error on invalid password', () => {});
                     });`,
-                    errors: [{ messageId: 'missingStoryPrefix' }],
                 },
                 {
+                    errors: [{ messageId: 'missingScenarioGroup' }],
                     code: `describe('US-02: Checkout', () => {
                         it('creates order on valid cart', () => {});
                     });`,
-                    errors: [{ messageId: 'missingScenarioGroup' }],
                 },
             ],
         });

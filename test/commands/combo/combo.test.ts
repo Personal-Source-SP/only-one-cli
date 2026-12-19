@@ -39,11 +39,11 @@ describe('combo command', () => {
             const program = createProgram({
                 cwd,
                 env: {},
-                fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-                stdout: (line) => writes.push(line),
                 prompts: {
                     checkbox: vi.fn().mockResolvedValue(['cursor']),
                 },
+                fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['combo', 'backend-flow', '--global', '--tool', 'cursor'], { from: 'user' });
@@ -57,7 +57,7 @@ describe('combo command', () => {
             const skillPath = join(tempHome, '.cursor', 'skills', 'only-one-nestjs-development');
             expect(existsSync(skillPath)).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -73,7 +73,6 @@ describe('combo command', () => {
                 cwd,
                 env: {},
                 fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-                stdout: () => undefined,
                 prompts: {
                     checkbox: vi.fn(async (options) => {
                         prompts.push(options);
@@ -81,6 +80,7 @@ describe('combo command', () => {
                         return [];
                     }),
                 },
+                stdout: () => undefined,
             });
 
             await program.parseAsync(['combo', 'backend-flow', '--global', '--tool', 'cursor'], { from: 'user' });
@@ -89,7 +89,7 @@ describe('combo command', () => {
             expect(overwritePrompt?.choices.length).toBeGreaterThan(0);
             expect(overwritePrompt?.choices.every((choice) => choice.checked === false)).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -103,9 +103,9 @@ describe('combo command', () => {
             const program = createProgram({
                 cwd,
                 env: {},
+                prompts: { checkbox: vi.fn().mockResolvedValue(['cursor']) },
                 fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
                 stdout: (line) => writes.push(line),
-                prompts: { checkbox: vi.fn().mockResolvedValue(['cursor']) },
             });
 
             await program.parseAsync(['combo', 'frontend-flow', '--global', '--tool', 'cursor'], { from: 'user' });
@@ -117,7 +117,7 @@ describe('combo command', () => {
             expect(writes.join('\n')).toContain('Initializing UI/UX Pro Max CLI...');
             expect(writes.join('\n')).toContain('UI/UX Pro Max initialized successfully for Cursor');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -131,7 +131,6 @@ describe('combo command', () => {
                 cwd,
                 env: {},
                 fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-                stdout: () => undefined,
                 prompts: {
                     checkbox: vi.fn(async (options) => {
                         if (options.message.includes('Select combos')) comboChoices = options.choices;
@@ -139,6 +138,7 @@ describe('combo command', () => {
                         return [];
                     }),
                 },
+                stdout: () => undefined,
             });
 
             await program.parseAsync(['combo', '--global', '--tool', 'cursor'], { from: 'user' });
@@ -147,7 +147,7 @@ describe('combo command', () => {
             expect(frontend?.name).toContain('frontend-flow — Frontend Flow Setup [Global]');
             expect(frontend?.checked).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -166,7 +166,7 @@ describe('combo command', () => {
                 "Combo 'Frontend Flow Setup' is scoped for 'global' only and cannot be installed in local project mode.",
             );
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -179,7 +179,6 @@ describe('combo command', () => {
                 cwd,
                 env: {},
                 fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-                stdout: (line) => writes.push(line),
                 prompts: {
                     select: vi.fn().mockResolvedValue('antigravity'),
                     checkbox: vi.fn(async (options) => {
@@ -190,6 +189,7 @@ describe('combo command', () => {
                         return [];
                     }),
                 },
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['combo', '--tool', 'antigravity'], { from: 'user' });
@@ -199,7 +199,7 @@ describe('combo command', () => {
             expect(output).toContain('Tip: Predefined combos are scoped for global installation. Try running with -g / --global.');
             expect(output).toContain('No combos selected. Exiting.');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

@@ -23,7 +23,7 @@ export function checkEnvironment(deps: ProgramDeps, requirements: string[]): { o
     }
 
     return {
-        ok: missing.length === 0,
         missing,
+        ok: missing.length === 0,
     };
 }

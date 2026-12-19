@@ -17,19 +17,19 @@ describe('Update Command Integration Tests', () => {
     });
 
     afterEach(async () => {
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 
     it('automatically restores missing asset files on disk during update', async () => {
         const stdoutLines: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg: string) => stdoutLines.push(msg),
-            stderr: () => {},
             cwd: testProjectDir,
+            stderr: () => {},
+            stdout: (msg: string) => stdoutLines.push(msg),
         };
 
         // Record a valid skill in lockfile, but do NOT create the file on disk
-        await recordInstalledAssetsBatch(testProjectDir, [{ type: 'skills', id: 'only-one-pr-git', version: '1.0.0' }]);
+        await recordInstalledAssetsBatch(testProjectDir, [{ type: 'skills', version: '1.0.0', id: 'only-one-pr-git' }]);
 
         const targetFilePath = join(testProjectDir, '.agents/skills/only-one-pr-git/SKILL.md');
         expect(existsSync(targetFilePath)).toBe(false);
@@ -46,13 +46,13 @@ describe('Update Command Integration Tests', () => {
     it('warns about orphaned assets and prunes them when --prune is provided', async () => {
         const stdoutLines1: string[] = [];
         const deps1: Partial<ProgramDeps> = {
-            stdout: (msg: string) => stdoutLines1.push(msg),
-            stderr: () => {},
             cwd: testProjectDir,
+            stderr: () => {},
+            stdout: (msg: string) => stdoutLines1.push(msg),
         };
 
         // Create an orphaned skill in lockfile and on disk
-        await recordInstalledAssetsBatch(testProjectDir, [{ type: 'skills', id: 'obsolete-skill', version: '1.0.0' }]);
+        await recordInstalledAssetsBatch(testProjectDir, [{ type: 'skills', version: '1.0.0', id: 'obsolete-skill' }]);
         const orphanDir = join(testProjectDir, '.agents/skills/obsolete-skill');
         const orphanFile = join(orphanDir, 'SKILL.md');
         await mkdir(orphanDir, { recursive: true });
@@ -71,9 +71,9 @@ describe('Update Command Integration Tests', () => {
         // 2. Run update with --prune -> should delete file and clean lockfile
         const stdoutLines2: string[] = [];
         const deps2: Partial<ProgramDeps> = {
-            stdout: (msg: string) => stdoutLines2.push(msg),
-            stderr: () => {},
             cwd: testProjectDir,
+            stderr: () => {},
+            stdout: (msg: string) => stdoutLines2.push(msg),
         };
 
         const cmd2 = createUpdateCommand(deps2 as ProgramDeps);
@@ -91,12 +91,12 @@ describe('Update Command Integration Tests', () => {
     it('supports json output with asset prune and restore details', async () => {
         const stdoutLines: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg: string) => stdoutLines.push(msg),
-            stderr: () => {},
             cwd: testProjectDir,
+            stderr: () => {},
+            stdout: (msg: string) => stdoutLines.push(msg),
         };
 
-        await recordInstalledAssetsBatch(testProjectDir, [{ type: 'workflows', id: 'obsolete-workflow', version: '1.0.0' }]);
+        await recordInstalledAssetsBatch(testProjectDir, [{ version: '1.0.0', type: 'workflows', id: 'obsolete-workflow' }]);
 
         const { Command } = await import('commander');
         const root = new Command();

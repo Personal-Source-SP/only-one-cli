@@ -6,9 +6,9 @@ import { iconButtonA11yRule } from '../../../../assets/devenv/linter/rules/react
 
 const tsxRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
         parserOptions: { ecmaFeatures: { jsx: true } },
     },
 });
@@ -32,16 +32,16 @@ describe('reactjs/icon-button-a11y', () => {
                     errors: [{ messageId: 'missingIconButtonLabel' }],
                 },
                 {
-                    code: '<button aria-label=""><CloseIcon /></button>;',
                     errors: [{ messageId: 'missingIconButtonLabel' }],
+                    code: '<button aria-label=""><CloseIcon /></button>;',
                 },
                 {
                     code: '<Button icon={<SearchIcon />} />;',
                     errors: [{ messageId: 'missingIconButtonLabel' }],
                 },
                 {
-                    code: '<IconBtn><TrashOutlined /></IconBtn>;',
                     options: [{ buttonComponents: ['IconBtn'] }],
+                    code: '<IconBtn><TrashOutlined /></IconBtn>;',
                     errors: [{ messageId: 'missingIconButtonLabel' }],
                 },
             ],

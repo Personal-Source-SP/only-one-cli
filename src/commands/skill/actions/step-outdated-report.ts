@@ -6,7 +6,6 @@ export async function reportOutdatedSkillsStep(deps: ProgramDeps, projectDir: st
     deps.stdout('\nChecking skills freshness against upstream GitHub repositories...');
 
     const reports = await checkAllSkillsFreshness(projectDir);
-
     if (reports.length === 0) {
         deps.stdout(COLORS.dim('\nNo skills found in project or lockfile.'));
 

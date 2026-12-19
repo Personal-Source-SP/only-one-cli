@@ -94,21 +94,21 @@ const buildUiCommandBody = (): string => `Use this workflow only for web or mobi
 `;
 
 export const buildUiCommandContent = (): CommandContent => ({
-    body: buildUiCommandBody(),
     category: 'Workflow',
-    description: 'Design and implement approved, responsive, accessible UI using existing project patterns.',
+    body: buildUiCommandBody(),
     id: AgentWorkflowCommandId.Ui,
     name: AgentWorkflowCommandId.Ui,
     tags: ['only-one', 'ui', 'ux', 'responsive'],
+    description: 'Design and implement approved, responsive, accessible UI using existing project patterns.',
 });
 
 export const buildPrGitCommandContent = (): CommandContent => ({
-    body: buildPrGitCommandBody(),
     category: 'Workflow',
-    description: 'Create or update a GitHub PR from current branch using only-one-pr-git and GitHub MCP.',
+    body: buildPrGitCommandBody(),
     id: AgentWorkflowCommandId.PrGit,
     name: AgentWorkflowCommandId.PrGit,
     tags: ['only-one', 'github', 'mcp', 'pr'],
+    description: 'Create or update a GitHub PR from current branch using only-one-pr-git and GitHub MCP.',
 });
 
 export const buildAgentWorkflowCommandContents = (): CommandContent[] => [buildPrGitCommandContent(), buildUiCommandContent()];

@@ -8,8 +8,8 @@ import { CommandAdapterRegistry } from '@/core/command-generation/registry.js';
 import type { CommandContent } from '@/core/command-generation/types.js';
 
 export interface SyncSkillShimsOptions {
-    projectDir: string;
     toolIds: string[];
+    projectDir: string;
     skillNames: string[];
     isGlobal?: boolean;
 }
@@ -18,10 +18,10 @@ const SDLC_SKILL_PREFIX = 'only-one-';
 
 function buildThinShimContent(skillName: string, description: string): CommandContent {
     return {
+        description,
         id: skillName,
         name: skillName,
         category: 'SDLC Workflow',
-        description,
         tags: ['only-one', 'sdlc', 'skill-shim'],
         body: `Load and execute canonical skill \`${skillName}\` (\`SKILL.md\`) with the user's input.\n\nDo not override skill guardrails or skip required confirmation gates.\n`,
     };
@@ -29,18 +29,15 @@ function buildThinShimContent(skillName: string, description: string): CommandCo
 
 export async function syncSkillCommandShims(options: SyncSkillShimsOptions): Promise<string[]> {
     const { projectDir, toolIds, skillNames, isGlobal = false } = options;
-
     if (isGlobal) return [];
 
     const sdlcSkills = skillNames.filter((name) => name.startsWith(SDLC_SKILL_PREFIX));
-
     if (sdlcSkills.length === 0) return [];
 
     const writtenPaths: string[] = [];
 
     for (const toolId of toolIds) {
         const adapter = CommandAdapterRegistry.get(toolId);
-
         if (!adapter) continue;
 
         for (const skillName of sdlcSkills) {

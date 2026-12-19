@@ -28,8 +28,8 @@ describe('single target selection', () => {
             ],
             {
                 automatic: false,
-                explicit: 'antigravity,cursor',
                 message: 'Select target',
+                explicit: 'antigravity,cursor',
             },
         );
         expect(selected).toBe('antigravity');

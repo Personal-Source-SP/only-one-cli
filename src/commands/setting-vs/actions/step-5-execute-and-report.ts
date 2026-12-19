@@ -14,13 +14,13 @@ export const executeAndReportStep = async (
     options: SettingVsCommandOptions,
 ): Promise<void> => {
     const result = await syncVsSettings({
-        cwd: deps.cwd,
         editorIds,
-        force: options.force,
+        cwd: deps.cwd,
         homeDir: homedir(),
-        platform: resolveVsPlatform(),
-        settingKeysPerEditor,
         write: deps.stdout,
+        force: options.force,
+        settingKeysPerEditor,
+        platform: resolveVsPlatform(),
     });
 
     deps.stdout(COLORS.cli.header('\nSync Summary:'));
@@ -28,7 +28,6 @@ export const executeAndReportStep = async (
     for (const res of result.results) {
         deps.stdout(COLORS.secondary(`${res.editorName}:`));
         const newKeysEntries = Object.entries(res.newKeys);
-
         if (newKeysEntries.length > 0) {
             deps.stdout(COLORS.success(`  New fields:`));
 
@@ -38,7 +37,6 @@ export const executeAndReportStep = async (
         }
 
         const changedKeysEntries = Object.entries(res.changedKeys);
-
         if (changedKeysEntries.length > 0) {
             deps.stdout(COLORS.warning(`  Changed fields:`));
 

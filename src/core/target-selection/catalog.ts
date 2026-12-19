@@ -2,12 +2,11 @@ import { ALLOWED_TOOL_IDS, type AllowedTargetDescriptor, AllowedToolCapability, 
 
 import { type AgentToolOption, AI_TOOLS } from '../agent/tools.js';
 import { findMcpIdeAdapter, type McpIdeAdapter } from '../mcp/index.js';
-import type { VsEditorId } from '../vs/index.js';
-import { findVsEditor, type VsEditorDescriptor } from '../vs/index.js';
+import type { findVsEditor, type VsEditorDescriptor, VsEditorId } from '../vs/index.js';
 
 export type AllowedTarget = AllowedTargetDescriptor & {
-    agent?: AgentToolOption;
     mcp?: McpIdeAdapter;
+    agent?: AgentToolOption;
     vs?: VsEditorDescriptor;
 };
 
@@ -17,16 +16,15 @@ const vsCapabilities = [...capabilities, AllowedToolCapability.VsExtensions, All
 export const ALLOWED_TARGETS: readonly AllowedTarget[] = ALLOWED_TOOL_IDS.map((id) => {
     const isRuleCapable = id === AllowedToolId.Antigravity || id === AllowedToolId.Claude || id === AllowedToolId.Cursor;
     const baseCaps = isRuleCapable ? [...capabilities, AllowedToolCapability.Rules] : [...capabilities];
-
     return {
         id,
+        mcp: findMcpIdeAdapter(id),
+        vs: findVsEditor(id as unknown as VsEditorId),
+        agent: AI_TOOLS.find((tool) => tool.value === id),
         capabilities:
             id === AllowedToolId.Antigravity || id === AllowedToolId.Cursor
                 ? [...baseCaps, AllowedToolCapability.VsExtensions, AllowedToolCapability.VsSettings]
                 : baseCaps,
-        agent: AI_TOOLS.find((tool) => tool.value === id),
-        mcp: findMcpIdeAdapter(id),
-        vs: findVsEditor(id as unknown as VsEditorId),
     };
 });
 

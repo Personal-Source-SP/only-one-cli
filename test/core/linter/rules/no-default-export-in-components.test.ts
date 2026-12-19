@@ -6,25 +6,25 @@ import { noDefaultExportInComponentsRule } from '../../../../assets/devenv/linte
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
 describe('nextjs/no-default-export-in-components', () => {
     it('forbids default exports inside src/components only', () => {
         tsRuleTester.run('no-default-export-in-components', noDefaultExportInComponentsRule, {
-            valid: [
-                { code: 'export const Button = () => null;', filename: 'src/components/Button.tsx' },
-                { code: 'export default function Page() { return null; }', filename: 'src/app/users/page.tsx' },
-            ],
             invalid: [
                 {
-                    code: 'export default function Button() { return null; }',
                     filename: 'src/components/Button.tsx',
                     errors: [{ messageId: 'noDefaultExportInComponents' }],
+                    code: 'export default function Button() { return null; }',
                 },
+            ],
+            valid: [
+                { filename: 'src/components/Button.tsx', code: 'export const Button = () => null;' },
+                { filename: 'src/app/users/page.tsx', code: 'export default function Page() { return null; }' },
             ],
         });
     });

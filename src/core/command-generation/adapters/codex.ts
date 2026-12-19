@@ -11,7 +11,6 @@ import type { CommandContent, ToolCommandAdapter } from '@/core/command-generati
  */
 function getCodexHome(): string {
     const envHome = process.env.CODEX_HOME?.trim();
-
     return resolve(envHome ? envHome : join(os.homedir(), '.codex'));
 }
 
@@ -27,9 +26,18 @@ export const codexCommandAdapter: ToolCommandAdapter = {
         return join(getCodexHome(), 'prompts', `opsx-${commandId}.md`);
     },
 
+    formatFile(content: CommandContent): string {
+        return `---
+description: ${content.description}
+argument-hint: command arguments
+---
+
+${content.body}
+`;
+    },
+
     getInvokeLabel(commandId: string): string {
         const filePath = this.getFilePath(commandId);
-
         if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
             return filePath;
         }
@@ -39,15 +47,5 @@ export const codexCommandAdapter: ToolCommandAdapter = {
         }
 
         return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
-    formatFile(content: CommandContent): string {
-        return `---
-description: ${content.description}
-argument-hint: command arguments
----
-
-${content.body}
-`;
     },
 };

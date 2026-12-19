@@ -23,8 +23,8 @@ describe('Package & Config Planners (Tasks 2.1 - 2.6)', () => {
 
             const items = await planPackages({
                 projectDir: cwd,
-                selectedPackageIds: ['new-pkg', 'existing-pkg'],
                 packageManifests: mockManifests,
+                selectedPackageIds: ['new-pkg', 'existing-pkg'],
             });
 
             expect(items.length).toBe(2);
@@ -33,7 +33,7 @@ describe('Package & Config Planners (Tasks 2.1 - 2.6)', () => {
             expect(items[1].key).toBe('package:existing-pkg');
             expect(items[1].state).toBe('existing');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -48,7 +48,7 @@ describe('Package & Config Planners (Tasks 2.1 - 2.6)', () => {
                 projectDir: cwd,
                 selectedConfigNames: ['custom'],
                 configFilesMap: {
-                    custom: { src: 'templates/custom.json', dest: 'custom/config.json' },
+                    custom: { dest: 'custom/config.json', src: 'templates/custom.json' },
                 },
             });
 
@@ -56,7 +56,7 @@ describe('Package & Config Planners (Tasks 2.1 - 2.6)', () => {
             expect(items[0].key).toBe('config:custom');
             expect(items[0].state).toBe('existing');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

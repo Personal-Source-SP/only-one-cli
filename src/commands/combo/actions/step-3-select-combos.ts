@@ -15,7 +15,6 @@ export const formatComboChoice = (combo: ExtendedComboManifest): string => {
     const scopeTag = combo.scope === 'global' ? '[Global]' : combo.scope === 'project' ? '[Project]' : '[Global/Project]';
     const agentsTag =
         !combo.supportedAgents || combo.supportedAgents.includes('*') ? '[All Agents]' : `[Agents: ${combo.supportedAgents.join(', ')}]`;
-
     return [`${combo.id} — ${combo.name} ${scopeTag} ${agentsTag}`, `  ${combo.description || ''}`].join('\n');
 };
 
@@ -29,13 +28,11 @@ export const selectCombosStep = async (
     isGlobal = false,
 ): Promise<string[]> => {
     const selectedComboNames = parseCsv(namesArg);
-
     if (selectedComboNames?.length) {
         return selectedComboNames;
     }
 
     const compatibleCombos = availableCombos.filter((combo) => isComboScopeMatch(combo, isGlobal) && isComboAgentMatch(combo, targetTools));
-
     if (!compatibleCombos.length) {
         deps.stdout(`No compatible combos found for ${targetTool.name} in ${isGlobal ? 'global' : 'local project'} mode.`);
 
@@ -49,14 +46,13 @@ export const selectCombosStep = async (
     const comboChecks = await Promise.all(
         compatibleCombos.map(async (combo) => {
             const checks = await checkExistingComboComponents({
+                combo,
+                isGlobal,
                 projectDir,
                 homeDir: homedir(),
                 platform: process.platform,
                 selectedTools: targetTools,
-                combo,
-                isGlobal,
             });
-
             return { combo, checks, installationStatus: summarizeComboInstallation(checks) };
         }),
     );
@@ -67,10 +63,10 @@ export const selectCombosStep = async (
         throw new Error('Combo selection is required in non-interactive mode. Pass combo names positionally.');
     } else {
         const choices = comboChecks.map(({ combo, installationStatus }) => ({
-            name: formatComboChoice(combo),
             value: combo.id,
-            checked: installationStatus !== 'installed',
             installationStatus,
+            name: formatComboChoice(combo),
+            checked: installationStatus !== 'installed',
         }));
         choices.sort((a, b) => Number(a.installationStatus === 'installed') - Number(b.installationStatus === 'installed'));
 

@@ -13,7 +13,7 @@ describe('only-one-evolve AST Linter Generator', () => {
     });
 
     afterEach(async () => {
-        await fs.rm(tempDir, { recursive: true, force: true });
+        await fs.rm(tempDir, { force: true, recursive: true });
     });
 
     it('sinh nội dung template AST rule chính xác với node selector', () => {
@@ -25,10 +25,10 @@ describe('only-one-evolve AST Linter Generator', () => {
 
     it('tạo file rule trên ổ đĩa thành công', async () => {
         const rulePath = await scaffoldLinterRule({
-            ruleSlug: 'no-direct-db',
-            description: 'Chặn gọi DB từ client component',
-            astNode: 'ImportDeclaration',
             targetDir: tempDir,
+            ruleSlug: 'no-direct-db',
+            astNode: 'ImportDeclaration',
+            description: 'Chặn gọi DB từ client component',
         });
 
         const exists = await fs.stat(rulePath);

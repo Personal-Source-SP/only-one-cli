@@ -6,17 +6,17 @@ describe('query output formatters', () => {
         const writes: string[] = [];
         printSearchResults(
             {
+                total: 1,
                 results: [
                     {
-                        filePath: 'src/auth.ts',
-                        startLine: 12,
                         score: 0.912,
-                        content: 'export function validateUser() {}',
-                        projectName: 'demo-api',
+                        startLine: 12,
                         language: 'typescript',
+                        filePath: 'src/auth.ts',
+                        projectName: 'demo-api',
+                        content: 'export function validateUser() {}',
                     },
                 ],
-                total: 1,
             },
             (line) => writes.push(line),
         );
@@ -36,7 +36,7 @@ describe('query output formatters', () => {
     });
 
     it('detects body-level query errors', () => {
-        expect(hasQueryBodyError({ error: { code: 'HYBRID_NOT_FOUND', message: 'missing' } })).toBe(true);
+        expect(hasQueryBodyError({ error: { message: 'missing', code: 'HYBRID_NOT_FOUND' } })).toBe(true);
         expect(hasQueryBodyError({ risk: 'LOW' })).toBe(false);
     });
 });

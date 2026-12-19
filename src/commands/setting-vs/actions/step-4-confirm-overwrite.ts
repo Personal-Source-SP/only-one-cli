@@ -10,7 +10,7 @@ export const confirmSettingOverwriteStep = async (
     editorIds: VsEditorId[],
     options: SettingVsCommandOptions,
 ): Promise<Record<VsEditorId, string[]>> => {
-    const settingKeysPerEditor: Record<VsEditorId, string[]> = {} as Record<VsEditorId, string[]>;
+    const settingKeysPerEditor: Record<VsEditorId, string[]> = {} satisfies Record<VsEditorId, string[]>;
 
     if (options.force) {
         for (const editorId of editorIds) {
@@ -31,8 +31,8 @@ export const confirmSettingOverwriteStep = async (
             message: 'The following settings already exist with different values. Select which ones you want to overwrite:',
             choices: alreadyExisting.map((c) => ({
                 checked: true,
-                name: `${c.key} in ${c.editorName} (${JSON.stringify(c.currentValue)} -> ${JSON.stringify(c.newValue)})`,
                 value: `${c.editorId}:${c.key}`,
+                name: `${c.key} in ${c.editorName} (${JSON.stringify(c.currentValue)} -> ${JSON.stringify(c.newValue)})`,
             })),
         });
     }
@@ -46,7 +46,6 @@ export const confirmSettingOverwriteStep = async (
             const check = existingChecks.find((c) => c.editorId === editorId && c.key === key);
             const exists = check?.exists ?? false;
             const isDifferent = exists && JSON.stringify(check?.currentValue) !== JSON.stringify(check?.newValue);
-
             if (!exists || !isDifferent || overwriteSet.has(`${editorId}:${key}`)) {
                 keysToSync.push(key);
             }

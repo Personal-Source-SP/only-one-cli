@@ -7,21 +7,21 @@ describe('Init Plan & Result Contracts (Tasks 1.1 - 1.5)', () => {
     it('deduplicates planned items and promotes auto-required to selected', () => {
         const items: PlannedItem[] = [
             {
-                key: 'mcp:cursor:github',
-                category: 'mcp',
+                state: 'new',
                 name: 'github',
+                category: 'mcp',
                 target: 'cursor',
                 origin: 'auto-required',
-                state: 'new',
+                key: 'mcp:cursor:github',
                 reason: 'pr-git workflow',
             },
             {
-                key: 'mcp:cursor:github',
-                category: 'mcp',
+                state: 'new',
                 name: 'github',
+                category: 'mcp',
                 target: 'cursor',
                 origin: 'selected',
-                state: 'new',
+                key: 'mcp:cursor:github',
             },
         ];
 
@@ -37,12 +37,12 @@ describe('Init Plan & Result Contracts (Tasks 1.1 - 1.5)', () => {
             selectedTools: ['cursor'],
             items: [
                 {
-                    key: 'skill:cursor:grill-me',
-                    category: 'skill',
                     name: 'grill-me',
                     target: 'cursor',
-                    origin: 'selected',
+                    category: 'skill',
                     state: 'existing',
+                    origin: 'selected',
+                    key: 'skill:cursor:grill-me',
                 },
             ],
         });
@@ -53,27 +53,27 @@ describe('Init Plan & Result Contracts (Tasks 1.1 - 1.5)', () => {
 
     it('renders final execution report cleanly', () => {
         const report = renderFinalReport({
-            plan: { projectDir: '/tmp/test', selectedTools: ['cursor'], items: [] },
-            results: [
-                {
-                    item: {
-                        key: 'skill:cursor:grill-me',
-                        category: 'skill',
-                        name: 'grill-me',
-                        target: 'cursor',
-                        origin: 'selected',
-                        state: 'new',
-                    },
-                    status: 'installed',
-                },
-            ],
+            plan: { items: [], projectDir: '/tmp/test', selectedTools: ['cursor'] },
             summary: {
+                failedCount: 0,
+                skippedCount: 0,
                 installedCount: 1,
                 overwrittenCount: 0,
                 actionRequiredCount: 0,
-                skippedCount: 0,
-                failedCount: 0,
             },
+            results: [
+                {
+                    status: 'installed',
+                    item: {
+                        state: 'new',
+                        name: 'grill-me',
+                        target: 'cursor',
+                        category: 'skill',
+                        origin: 'selected',
+                        key: 'skill:cursor:grill-me',
+                    },
+                },
+            ],
         });
 
         expect(report).toContain('SKILLS:');

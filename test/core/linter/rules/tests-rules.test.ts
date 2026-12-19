@@ -7,40 +7,40 @@ import { testsFolderLayoutRule } from '../../../../assets/devenv/linter/rules/te
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
 describe('Tests Group ESLint Rules', () => {
     it('validates tests/no-trivial-assertions', () => {
         tsRuleTester.run('no-trivial-assertions', noTrivialAssertionsRule, {
-            valid: [{ code: 'expect(user.id).toBe("u-1");', filename: 'user.spec.ts' }],
-            invalid: [{ code: 'expect(user).toBeDefined();', filename: 'user.spec.ts', errors: [{ messageId: 'trivialAssertion' }] }],
+            valid: [{ filename: 'user.spec.ts', code: 'expect(user.id).toBe("u-1");' }],
+            invalid: [{ filename: 'user.spec.ts', code: 'expect(user).toBeDefined();', errors: [{ messageId: 'trivialAssertion' }] }],
         });
     });
 
     it('validates tests/tests-folder-layout', () => {
         tsRuleTester.run('tests-folder-layout', testsFolderLayoutRule, {
-            valid: [
-                { code: 'export {};', filename: 'src/modules/user/services/_tests/user.spec.ts' },
-                { code: 'export {};', filename: 'src/utils/_tests/format.spec.ts', options: [{ allowedFolders: ['utils'] }] },
-                { code: 'export {};', filename: 'src/modules/user/dtos/user.dto.ts' },
-                { code: 'export {};', filename: 'tests/components/Card.test.tsx' },
-                { code: 'export {};', filename: 'tests/e2e/login.spec.ts' },
-            ],
             invalid: [
                 {
                     code: 'export {};',
-                    filename: 'src/modules/user/dtos/_tests/user.spec.ts',
                     errors: [{ messageId: 'testsOutsideLogicFolder' }],
+                    filename: 'src/modules/user/dtos/_tests/user.spec.ts',
                 },
                 {
                     code: 'export {};',
                     filename: 'tests/Card.test.tsx',
                     errors: [{ messageId: 'flatFrontendTestFile' }],
                 },
+            ],
+            valid: [
+                { code: 'export {};', filename: 'src/modules/user/services/_tests/user.spec.ts' },
+                { code: 'export {};', options: [{ allowedFolders: ['utils'] }], filename: 'src/utils/_tests/format.spec.ts' },
+                { code: 'export {};', filename: 'src/modules/user/dtos/user.dto.ts' },
+                { code: 'export {};', filename: 'tests/components/Card.test.tsx' },
+                { code: 'export {};', filename: 'tests/e2e/login.spec.ts' },
             ],
         });
     });

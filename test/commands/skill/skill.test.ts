@@ -17,11 +17,11 @@ describe('skill command', () => {
             const program = createProgram({
                 cwd,
                 env: {},
-                fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-                stdout: (line) => writes.push(line),
                 prompts: {
                     checkbox: vi.fn().mockResolvedValue(['cursor']),
                 },
+                fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['skill', cwd, 'grill-me', '--tool', 'cursor'], { from: 'user' });
@@ -33,7 +33,7 @@ describe('skill command', () => {
             const skillPath = join(cwd, '.cursor', 'skills', 'grill-me');
             expect(existsSync(skillPath)).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -52,11 +52,11 @@ describe('skill command', () => {
             const program = createProgram({
                 cwd,
                 env: {},
-                fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-                stdout: (line) => writes.push(line),
                 prompts: {
                     checkbox: checkboxMock,
                 },
+                fetcher: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
+                stdout: (line) => writes.push(line),
             });
 
             await program.parseAsync(['skill', cwd], { from: 'user' });
@@ -68,7 +68,7 @@ describe('skill command', () => {
             const skillPath = join(cwd, '.cursor', 'skills', 'sparring-partner');
             expect(existsSync(join(skillPath, 'SKILL.md'))).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

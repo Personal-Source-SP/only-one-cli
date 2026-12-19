@@ -42,7 +42,6 @@ export function createSkillCommand(deps: ProgramDeps): Command {
                 }
 
                 const { availableSkills } = loadSkillManifestsStep(deps, options.global ? homedir() : pathArg);
-
                 if (!availableSkills?.length) {
                     return;
                 }
@@ -58,7 +57,6 @@ export function createSkillCommand(deps: ProgramDeps): Command {
                     targetTools,
                     Boolean(options.global),
                 );
-
                 if (!selectedSkills?.length) {
                     deps.stdout('No skills selected. Exiting.');
 
@@ -71,7 +69,6 @@ export function createSkillCommand(deps: ProgramDeps): Command {
                 await executeAndReportSkillsStep(deps, projectDir, targetTools, selectedSkills, overwriteList, options, ignoreTargets);
             },
         );
-
     cmd.command('outdated [path]')
         .description('Check skills freshness and update availability against upstream GitHub')
         .action(async (pathArg?: string) => {
@@ -84,19 +81,18 @@ export function createSkillCommand(deps: ProgramDeps): Command {
         .argument('[name]', 'Specific skill name to update')
         .option('--path <path>', 'Target project directory path')
         .option('--tool <tools>', 'Target IDE tools')
-        .action(async (nameArg: string | undefined, opts: { path?: string; tool?: string }) => {
+        .action(async (nameArg: string | undefined, opts: { tool?: string; path?: string }) => {
             const projectDir = resolve(opts.path || process.cwd());
             const targetTool = await selectSingleAllowedAgentTarget({
                 automatic: false,
                 explicit: opts.tool,
-                message: 'Select target IDEs/Tools for skill update:',
                 prompts: deps.prompts,
+                message: 'Select target IDEs/Tools for skill update:',
             });
             const targetTools: AgentToolOption[] = [targetTool];
             const lock = await readSkillsLockfile(projectDir);
 
             const skillNamesToUpdate = nameArg ? [nameArg] : Object.keys(lock.skills);
-
             if (skillNamesToUpdate.length === 0) {
                 deps.stdout('No skills found in lockfile to update.');
 
@@ -106,13 +102,12 @@ export function createSkillCommand(deps: ProgramDeps): Command {
             deps.stdout(`Updating ${skillNamesToUpdate.length} skill(s) from upstream GitHub...`);
 
             const overwriteList = skillNamesToUpdate.flatMap((s) => targetTools.map((t: AgentToolOption) => `${t.value}:${s}`));
-
             await installSkills({
                 deps,
                 projectDir,
+                overwriteList,
                 selectedTools: targetTools,
                 skillNames: skillNamesToUpdate,
-                overwriteList,
             });
 
             deps.stdout('\n✓ Skills update completed.');

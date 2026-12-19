@@ -28,15 +28,15 @@ export const executeGitCommandStep = async (deps: ProgramDeps, targetArg?: strin
             .filter(Boolean);
     } else {
         const choices = GIT_SNIPPETS.map((s) => ({
-            name: `${s.name} — ${s.description}`,
             value: s.id,
             checked: s.defaultSelected ?? false,
+            name: `${s.name} — ${s.description}`,
         }));
 
-        const selectCheckbox = (deps.prompts?.checkbox ?? searchableMultiSelect) as (config: any) => Promise<string[]>;
+        const selectCheckbox: (config: any) => Promise<string[]> = deps.prompts?.checkbox ?? searchableMultiSelect;
         selectedSnippetIds = await selectCheckbox({
-            message: 'Select Git & Shell configuration modules to apply:',
             choices,
+            message: 'Select Git & Shell configuration modules to apply:',
         });
     }
 
@@ -51,24 +51,21 @@ export const executeGitCommandStep = async (deps: ProgramDeps, targetArg?: strin
     const home = homedir();
     const manifestsToSync = [];
 
-    if (selectedProfile === 'bash' || selectedProfile === 'all') {
+    if (['bash', 'all'].includes(selectedProfile)) {
         manifestsToSync.push(GIT_MANIFESTS.gitbash);
     }
 
-    if ((selectedProfile === 'zsh' || selectedProfile === 'all') && process.platform === 'darwin') {
+    if (['zsh', 'all'].includes(selectedProfile) && process.platform === 'darwin') {
         manifestsToSync.push(GIT_MANIFESTS.zsh);
     }
 
-    // Build combined snippets text
     const snippetContents: string[] = [];
 
     for (const snippetId of selectedSnippetIds) {
         const snippet = GIT_SNIPPETS.find((s) => s.id === snippetId);
-
         if (!snippet) continue;
 
         const snippetPath = join(assetsGitDir, snippet.file);
-
         if (existsSync(snippetPath)) {
             snippetContents.push(readFileSync(snippetPath, 'utf8').trim());
         }

@@ -6,16 +6,16 @@
 import { COLORS } from '@/constants/index.js';
 
 interface Choice {
-    configured?: boolean;
-    detected?: boolean;
     name: string;
-    preSelected?: boolean;
     value: string;
+    detected?: boolean;
+    configured?: boolean;
+    preSelected?: boolean;
 }
 
 interface Config {
-    choices: Choice[];
     message: string;
+    choices: Choice[];
     pageSize?: number;
     validate?: (selected: string[]) => boolean | string;
 }
@@ -23,7 +23,6 @@ interface Config {
 async function createSearchableMultiSelect(): Promise<(config: Config) => Promise<string[]>> {
     const { createPrompt, useState, useKeypress, useMemo, usePrefix, isEnterKey, isBackspaceKey, isUpKey, isDownKey } =
         await import('@inquirer/core');
-
     return createPrompt((config: Config, done: (value: string[]) => void): string => {
         const { choices, message, pageSize = 15, validate } = config;
 
@@ -41,7 +40,6 @@ async function createSearchableMultiSelect(): Promise<(config: Config) => Promis
             }
 
             const term = searchText.toLowerCase();
-
             return choices.filter((c) => c.name.toLowerCase().includes(term) || c.value.toLowerCase().includes(term));
         }, [searchText, choices]);
 
@@ -56,7 +54,6 @@ async function createSearchableMultiSelect(): Promise<(config: Config) => Promis
             if (isEnterKey(key)) {
                 if (validate) {
                     const result = validate(selectedValues);
-
                     if (result !== true) {
                         setError(typeof result === 'string' ? result : 'Invalid');
 
@@ -72,7 +69,6 @@ async function createSearchableMultiSelect(): Promise<(config: Config) => Promis
 
             if (key.name === 'space') {
                 const choice = filteredChoices[cursor];
-
                 if (choice) {
                     if (selectedSet.has(choice.value)) {
                         setSelectedValues(selectedValues.filter((v) => v !== choice.value));
@@ -115,7 +111,6 @@ async function createSearchableMultiSelect(): Promise<(config: Config) => Promis
 
         if (status === 'done') {
             const names = selectedValues.map((v) => choiceMap.get(v)?.name ?? v).join(', ');
-
             return `${prefix} ${message} ${COLORS.success(names || '(none)')}`;
         }
 
@@ -161,6 +156,5 @@ async function createSearchableMultiSelect(): Promise<(config: Config) => Promis
 
 export const searchableMultiSelect = async (config: Config): Promise<string[]> => {
     const prompt = await createSearchableMultiSelect();
-
     return prompt(config);
 };

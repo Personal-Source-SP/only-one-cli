@@ -44,7 +44,6 @@ export class HybridApiClient extends BaseApiClient {
             method: 'GET',
             headers: this.formatHeaders(),
         });
-
         if (Array.isArray(payload)) {
             return payload;
         }
@@ -61,7 +60,6 @@ export class HybridApiClient extends BaseApiClient {
             method: 'GET',
             headers: this.formatHeaders(),
         });
-
         if (Array.isArray(payload)) {
             return payload as ProjectStructureInfo[];
         }
@@ -74,13 +72,13 @@ export class HybridApiClient extends BaseApiClient {
             method: 'POST',
             headers: this.formatHeaders({ json: true }),
             body: JSON.stringify({
-                defaultBranch: input.defaultBranch,
                 name: input.name,
-                organization: input.organization,
-                projectSlug: input.project,
-                sourceType: input.sourceType,
-                sourceUri: input.sourceUri,
                 tags: input.tags,
+                projectSlug: input.project,
+                sourceUri: input.sourceUri,
+                sourceType: input.sourceType,
+                organization: input.organization,
+                defaultBranch: input.defaultBranch,
             }),
         });
     }
@@ -107,8 +105,8 @@ export class HybridApiClient extends BaseApiClient {
         }
 
         return this.requestJson<SourceFileListResponse>(`/api/v1/projects/${encodeURIComponent(projectId)}/source/files`, {
-            method: 'GET',
             headers,
+            method: 'GET',
         });
     }
 
@@ -133,15 +131,14 @@ export class HybridApiClient extends BaseApiClient {
         return this.requestJson<SourceFileContentResponse>(
             `/api/v1/projects/${encodeURIComponent(projectId)}/source/file-content?${queryParams.toString()}`,
             {
-                method: 'GET',
                 headers,
+                method: 'GET',
             },
         );
     }
 
     async listJobs(options: ListJobsOptions = {}) {
         const query = options.projectId ? `?projectId=${encodeURIComponent(options.projectId)}` : '';
-
         return this.requestJson(`/api/v1/jobs${query}`, {
             method: 'GET',
             headers: this.formatHeaders(),
@@ -160,7 +157,6 @@ export class HybridApiClient extends BaseApiClient {
             method: 'GET',
             headers: this.formatHeaders(),
         });
-
         return this.parseSseLines(raw);
     }
 
@@ -182,8 +178,8 @@ export class HybridApiClient extends BaseApiClient {
             body: JSON.stringify({
                 name: input.name,
                 repoUrl: input.repoUrl,
-                branch: input.branch || undefined,
                 pat: input.pat || undefined,
+                branch: input.branch || undefined,
                 tags: input.tags?.length ? input.tags : undefined,
             }),
         });
@@ -199,9 +195,9 @@ export class HybridApiClient extends BaseApiClient {
         body.set('file', new Blob([archive], { type: 'application/zip' }), basename(input.zipPath));
 
         return this.requestJson('/api/v1/projects/upload', {
+            body,
             method: 'POST',
             headers: this.formatHeaders(),
-            body,
         });
     }
 
@@ -223,9 +219,9 @@ export class HybridApiClient extends BaseApiClient {
         body.set('file', new Blob([bundle], { type: 'application/gzip' }), basename(input.bundlePath));
 
         return this.requestJson('/api/v1/projects/prebuilt', {
+            body,
             method: 'POST',
             headers: this.formatHeaders(),
-            body,
         });
     }
 
@@ -249,7 +245,6 @@ export class HybridApiClient extends BaseApiClient {
             method: 'GET',
             headers: this.formatHeaders(),
         });
-
         if (Array.isArray(payload)) {
             return payload;
         }
@@ -276,7 +271,6 @@ export class HybridApiClient extends BaseApiClient {
             method: 'GET',
             headers: this.formatHeaders(),
         });
-
         if (Array.isArray(payload)) {
             return payload;
         }
@@ -292,9 +286,9 @@ export class HybridApiClient extends BaseApiClient {
         const scope = options.scope ?? 'per-project';
         const payload: Record<string, unknown> = {
             query,
-            projectId: options.projectId || undefined,
             scope,
             topK: options.topK ?? 10,
+            projectId: options.projectId || undefined,
         };
 
         if (options.tags?.length) {
@@ -307,8 +301,8 @@ export class HybridApiClient extends BaseApiClient {
 
         return this.requestJson('/api/v1/query/search', {
             method: 'POST',
-            headers: this.formatHeaders({ json: true }),
             body: JSON.stringify(payload),
+            headers: this.formatHeaders({ json: true }),
         });
     }
 
@@ -318,8 +312,8 @@ export class HybridApiClient extends BaseApiClient {
             headers: this.formatHeaders({ json: true }),
             body: JSON.stringify({
                 symbol,
-                projectId: options.projectId,
                 depth: options.depth ?? 3,
+                projectId: options.projectId,
             }),
         });
     }

@@ -12,10 +12,8 @@ const SOURCE_SKILLS_PREFIX_RE = /assets\/agents\/skills\//g;
 export function formatSkillsRootForIde(toolSkillsDir: string, projectDir: string, isGlobal = false): string {
     const baseDir = isGlobal ? homedir() : projectDir;
     const rel = relative(baseDir, toolSkillsDir);
-
     if (rel && !rel.startsWith('..')) {
         const posixRel = rel.split(sep).join('/');
-
         return isGlobal ? `~/${posixRel}` : posixRel;
     }
 
@@ -28,7 +26,6 @@ export function formatSkillsRootForIde(toolSkillsDir: string, projectDir: string
  */
 export function rewriteSkillScriptPaths(content: string, skillsRoot: string): string {
     const normalized = skillsRoot.split(sep).join('/').replace(/\/+$/, '');
-
     return content.replace(SOURCE_SKILLS_PREFIX_RE, `${normalized}/`);
 }
 
@@ -37,12 +34,10 @@ export function rewriteSkillScriptPaths(content: string, skillsRoot: string): st
  */
 export async function rewriteInstalledSkillMd(skillDestDir: string, skillsRoot: string): Promise<boolean> {
     const skillMdPath = join(skillDestDir, 'SKILL.md');
-
     if (!existsSync(skillMdPath)) return false;
 
     const original = await readFile(skillMdPath, 'utf-8');
     const updated = rewriteSkillScriptPaths(original, skillsRoot);
-
     if (updated === original) return false;
 
     await writeFile(skillMdPath, updated, 'utf-8');

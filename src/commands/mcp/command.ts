@@ -23,7 +23,6 @@ export function createMcpCommand(deps: ProgramDeps): Command {
             const selectedIdeIds = [selectedIde.id];
 
             const { selectedMcpIds, selectedManifests, allExisting } = await selectMcpsStep(deps, namesArg, manifests, selectedIde);
-
             if (!selectedMcpIds?.length) {
                 deps.stdout('No MCP servers selected. Exiting.');
 
@@ -33,6 +32,5 @@ export function createMcpCommand(deps: ProgramDeps): Command {
             const overwriteList = await confirmMcpOverwriteStep(deps, selectedMcpIds, allExisting);
             await executeAndReportMcpStep(deps, selectedIdeIds, selectedManifests, overwriteList);
         });
-
     return cmd;
 }

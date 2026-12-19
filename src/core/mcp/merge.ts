@@ -23,12 +23,10 @@ export const mergeMcpServers = (
 
     for (const manifest of manifests) {
         const hasExisting = Object.prototype.hasOwnProperty.call(servers, manifest.id);
-
         if (hasExisting) {
             const isConfirmed = ideId && overwriteList && overwriteList.includes(`${ideId}:${manifest.id}`);
-
             if (!isConfirmed) {
-                results.push({ credentialKeys: getMcpCredentialKeys(manifest), id: manifest.id, status: 'skipped' });
+                results.push({ id: manifest.id, status: 'skipped', credentialKeys: getMcpCredentialKeys(manifest) });
                 continue;
             }
         }
@@ -36,11 +34,11 @@ export const mergeMcpServers = (
         servers[manifest.id] = manifest.server;
         changed = true;
         const status: McpMergeStatus = hasExisting ? ('overwritten' as any) : 'added';
-        results.push({ credentialKeys: getMcpCredentialKeys(manifest), id: manifest.id, status });
+        results.push({ status, id: manifest.id, credentialKeys: getMcpCredentialKeys(manifest) });
     }
 
     if (!changed) {
-        return { changed: false, results, servers: existingServers };
+        return { results, changed: false, servers: existingServers };
     }
 
     return { changed, results, servers };

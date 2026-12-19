@@ -29,7 +29,7 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
             const lock = await readSkillsLockfile(cwd);
             expect(lock).toEqual({ version: 1, skills: {} });
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -39,11 +39,11 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
         try {
             await saveSkillToLockfile(cwd, 'test-skill', {
                 name: 'test-skill',
-                description: 'A test skill',
                 source: 'owner/repo',
                 sourceType: 'github',
-                skillPath: 'skills/test-skill',
                 computedHash: 'abc123hash',
+                description: 'A test skill',
+                skillPath: 'skills/test-skill',
             });
 
             const unifiedLockPath = join(cwd, 'only-one', 'installed.json');
@@ -63,7 +63,7 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
             expect(lock.skills['test-skill'].installedAt).toBeDefined();
             expect(lock.skills['test-skill'].updatedAt).toBeDefined();
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -83,10 +83,10 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
                             name: 'legacy-skill',
                             source: 'owner/repo',
                             sourceType: 'github',
-                            skillPath: 'skills/legacy-skill',
                             computedHash: 'legacy123',
-                            installedAt: '2026-01-01T00:00:00.000Z',
+                            skillPath: 'skills/legacy-skill',
                             updatedAt: '2026-01-01T00:00:00.000Z',
+                            installedAt: '2026-01-01T00:00:00.000Z',
                         },
                     },
                 }),
@@ -97,7 +97,7 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
             expect(lock.skills['legacy-skill']).toBeDefined();
             expect(lock.skills['legacy-skill'].computedHash).toBe('legacy123');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -109,15 +109,15 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
                 name: 'skill-1',
                 source: 'owner/repo',
                 sourceType: 'github',
-                skillPath: 'skills/skill-1',
                 computedHash: 'hash1',
+                skillPath: 'skills/skill-1',
             });
             await saveSkillToLockfile(cwd, 'skill-2', {
                 name: 'skill-2',
                 source: 'owner/repo',
                 sourceType: 'github',
-                skillPath: 'skills/skill-2',
                 computedHash: 'hash2',
+                skillPath: 'skills/skill-2',
             });
 
             await removeSkillFromLockfile(cwd, 'skill-1');
@@ -130,7 +130,7 @@ describe('skills lockfile resolution and management (Unified in installed.json)'
             expect(installed.installed.skills?.['skill-1']).toBeUndefined();
             expect(installed.installed.skills?.['skill-2']).toBeDefined();
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

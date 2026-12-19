@@ -8,9 +8,9 @@ import { getAllowedAgentTargets } from '@/core/target-selection/catalog.js';
 export interface PlanMcpOptions {
     targetIdeIds: string[];
     selectedMcpNames: string[];
-    origin?: ItemOrigin;
     reason?: string;
     homeDir?: string;
+    origin?: ItemOrigin;
     platform?: NodeJS.Platform;
 }
 
@@ -24,16 +24,15 @@ export async function planMcps(options: PlanMcpOptions): Promise<PlannedItem[]> 
         for (const mcpId of selectedMcpNames) {
             const existing = existingMcps.find((m) => m.ideId === ideId && m.mcpId === mcpId);
             const isExisting = existing ? existing.exists : false;
-
             items.push({
-                key: `mcp:${ideId}:${mcpId}`,
-                category: 'mcp',
+                origin,
+                reason,
                 name: mcpId,
                 target: ideId,
-                origin,
-                state: isExisting ? 'existing' : 'new',
-                reason,
+                category: 'mcp',
                 meta: { ideId, mcpId },
+                key: `mcp:${ideId}:${mcpId}`,
+                state: isExisting ? 'existing' : 'new',
             });
         }
     }
@@ -45,13 +44,13 @@ export interface PlanSkillOptions {
     projectDir: string;
     selectedTools: string[];
     selectedSkillNames: string[];
-    origin?: ItemOrigin;
     reason?: string;
+    origin?: ItemOrigin;
 }
 
 export async function planSkills(
     options: PlanSkillOptions,
-): Promise<{ skillItems: PlannedItem[]; workflowItems: PlannedItem[]; mcpItems: PlannedItem[] }> {
+): Promise<{ mcpItems: PlannedItem[]; skillItems: PlannedItem[]; workflowItems: PlannedItem[] }> {
     const { projectDir, selectedTools, selectedSkillNames, origin = 'selected', reason } = options;
 
     const skillItems: PlannedItem[] = [];
@@ -69,19 +68,18 @@ export async function planSkills(
         for (const skillName of selectedSkillNames) {
             const existing = existingSkills.find((s) => s.toolId === tool.value && s.skillName === skillName);
             const isExisting = existing ? existing.exists : false;
-
             skillItems.push({
-                key: `skill:${tool.value}:${skillName}`,
-                category: 'skill',
-                name: skillName,
-                target: tool.value,
                 origin,
-                state: isExisting ? 'existing' : 'new',
                 reason,
-                meta: { toolId: tool.value, skillName },
+                name: skillName,
+                category: 'skill',
+                target: tool.value,
+                state: isExisting ? 'existing' : 'new',
+                key: `skill:${tool.value}:${skillName}`,
+                meta: { skillName, toolId: tool.value },
             });
         }
     }
 
-    return { skillItems, workflowItems, mcpItems };
+    return { mcpItems, skillItems, workflowItems };
 }

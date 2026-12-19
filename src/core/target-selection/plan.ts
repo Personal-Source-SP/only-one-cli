@@ -7,9 +7,9 @@ export type TargetAssetItem = {
 };
 
 export type TargetAssetPlan<TAsset extends TargetAssetItem> = {
-    targetId: AllowedToolId | string;
-    assetIds: string[];
     assets: TAsset[];
+    assetIds: string[];
+    targetId: AllowedToolId | string;
 };
 
 export const filterCompatibleAssets = <TAsset extends TargetAssetItem>(
@@ -38,10 +38,8 @@ export const createTargetAssetPlan = <TAsset extends TargetAssetItem>(
 
         for (const reqId of requestedIds) {
             const found = compatible.find((a) => a.id === reqId);
-
             if (!found) {
                 const assetExists = assets.some((a) => a.id === reqId);
-
                 if (assetExists) {
                     throw new Error(`Asset '${reqId}' is not compatible with target '${targetId}'.`);
                 } else {
@@ -54,8 +52,8 @@ export const createTargetAssetPlan = <TAsset extends TargetAssetItem>(
 
         plans.push({
             targetId,
-            assetIds: selectedAssets.map((a) => a.id),
             assets: selectedAssets,
+            assetIds: selectedAssets.map((a) => a.id),
         });
     }
 
@@ -65,8 +63,8 @@ export const createTargetAssetPlan = <TAsset extends TargetAssetItem>(
 export const formatMissingArgumentError = (
     missingThing: 'target' | 'asset' | 'positional' | 'option',
     details: {
-        requiredArg?: string;
         optionFlag?: string;
+        requiredArg?: string;
         validValues?: readonly string[];
     },
 ): string => {

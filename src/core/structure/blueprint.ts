@@ -21,14 +21,14 @@ export const resolveStructureOutputDirLabel = (projectDir: string, output?: stri
 export const resolveBlueprintBasename = (blueprintPath: string): string => basename(blueprintPath);
 
 export type ResolveStructureBlueprintOptions = {
-    organization?: string;
     output?: string;
     project?: string;
+    organization?: string;
 };
 
 export const resolveStructureBlueprintFromIdentity = (projectDir: string, identity: StructurePathIdentity, output?: string): string =>
     resolveStructureBlueprintPath(projectDir, {
-        organization: identity.organization,
         output,
         project: identity.source,
+        organization: identity.organization,
     });

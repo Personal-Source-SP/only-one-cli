@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 
+import { isRecord } from '@/utils/index.js';
+
 import { jsonCodec, tomlCodec } from './codecs.js';
 import type { McpIdeAdapter } from './types.js';
 
@@ -10,11 +12,8 @@ export enum McpIdeId {
     Codex = 'codex',
 }
 
-import { isRecord } from '@/utils/index.js';
-
 const getObject = (config: Record<string, unknown>, key: string): Record<string, unknown> => {
     const value = config[key];
-
     return isRecord(value) ? value : {};
 };
 
@@ -31,42 +30,42 @@ const setTomlMcpServers = (config: Record<string, unknown>, servers: Record<stri
 
 export const antigravityMcpAdapter: McpIdeAdapter = {
     codec: jsonCodec,
-    id: McpIdeId.Antigravity,
     name: 'Antigravity',
-    getConfigPath: (homeDir) => join(homeDir, '.gemini', 'config', 'mcp_config.json'),
+    id: McpIdeId.Antigravity,
     getMcpServers: getRootMcpServers,
     setMcpServers: setRootMcpServers,
+    getConfigPath: (homeDir) => join(homeDir, '.gemini', 'config', 'mcp_config.json'),
 };
 
 export const claudeMcpAdapter: McpIdeAdapter = {
+    name: 'Claude',
     codec: jsonCodec,
     id: McpIdeId.Claude,
-    name: 'Claude',
-    getConfigPath: (homeDir) => join(homeDir, '.claude.json'),
     getMcpServers: getRootMcpServers,
     setMcpServers: setRootMcpServers,
+    getConfigPath: (homeDir) => join(homeDir, '.claude.json'),
 };
 
 export const cursorMcpAdapter: McpIdeAdapter = {
+    name: 'Cursor',
     codec: jsonCodec,
     id: McpIdeId.Cursor,
-    name: 'Cursor',
+    getMcpServers: getRootMcpServers,
+    setMcpServers: setRootMcpServers,
     getConfigPath(homeDir, platform) {
-        if (platform !== 'darwin' && platform !== 'win32') throw new Error(`Cursor MCP global config is unsupported on ${platform}`);
+        if (!['darwin', 'win32'].includes(platform)) throw new Error(`Cursor MCP global config is unsupported on ${platform}`);
 
         return join(homeDir, '.cursor', 'mcp.json');
     },
-    getMcpServers: getRootMcpServers,
-    setMcpServers: setRootMcpServers,
 };
 
 export const codexMcpAdapter: McpIdeAdapter = {
+    name: 'Codex',
     codec: tomlCodec,
     id: McpIdeId.Codex,
-    name: 'Codex',
-    getConfigPath: (homeDir) => join(homeDir, '.codex', 'config.toml'),
     getMcpServers: getTomlMcpServers,
     setMcpServers: setTomlMcpServers,
+    getConfigPath: (homeDir) => join(homeDir, '.codex', 'config.toml'),
 };
 
 export const mcpIdeAdapters: readonly McpIdeAdapter[] = [antigravityMcpAdapter, claudeMcpAdapter, cursorMcpAdapter, codexMcpAdapter];

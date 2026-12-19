@@ -10,20 +10,20 @@ export enum VsPlatform {
 }
 
 export interface VsEditorDescriptor {
-    id: VsEditorId;
     name: string;
+    id: VsEditorId;
     commandCandidates: string[];
     resolveSettingsPath: (homeDir: string, platform: VsPlatform) => string;
 }
 
 export interface VsFileSystem {
-    copyFile: (source: string, target: string) => Promise<void>;
+    rm: (path: string) => Promise<void>;
     mkdir: (path: string) => Promise<void>;
     readFile: (path: string) => Promise<string>;
     removeEmptyDir: (path: string) => Promise<void>;
     rename: (source: string, target: string) => Promise<void>;
-    rm: (path: string) => Promise<void>;
     stat: (path: string) => Promise<{ isFile: () => boolean }>;
+    copyFile: (source: string, target: string) => Promise<void>;
     writeFile: (path: string, content: string) => Promise<void>;
 }
 
@@ -38,7 +38,7 @@ export interface VsProcessRunner {
 }
 
 export interface VsProgressReporter {
-    start: (total: number, label: string) => void;
     step: (label: string) => void;
     rollback: (label: string) => void;
+    start: (total: number, label: string) => void;
 }

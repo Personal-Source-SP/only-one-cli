@@ -17,9 +17,18 @@ export const opencodeCommandAdapter: ToolCommandAdapter = {
         return join('.opencode', 'commands', `opsx-${commandId}.md`);
     },
 
+    formatFile(content: CommandContent): string {
+        const transformedBody = transformToHyphenCommands(content.body);
+        return `---
+description: ${content.description}
+---
+
+${transformedBody}
+`;
+    },
+
     getInvokeLabel(commandId: string): string {
         const filePath = this.getFilePath(commandId);
-
         if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
             return filePath;
         }
@@ -29,17 +38,5 @@ export const opencodeCommandAdapter: ToolCommandAdapter = {
         }
 
         return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
-    formatFile(content: CommandContent): string {
-        // Transform command references from colon to hyphen format for OpenCode
-        const transformedBody = transformToHyphenCommands(content.body);
-
-        return `---
-description: ${content.description}
----
-
-${transformedBody}
-`;
     },
 };

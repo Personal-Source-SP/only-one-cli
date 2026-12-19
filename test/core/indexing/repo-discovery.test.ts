@@ -13,7 +13,7 @@ describe('discoverRepos', () => {
     });
 
     afterEach(async () => {
-        await rm(scanRoot, { recursive: true, force: true });
+        await rm(scanRoot, { force: true, recursive: true });
     });
 
     it('discovers repos at depth 1', async () => {

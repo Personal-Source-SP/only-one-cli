@@ -1,51 +1,50 @@
 import { getToolsWithSkillsDir } from './tools.js';
 
 const AI_AGENT_ALIASES: Record<string, string> = {
-    'claude-code': 'claude',
     'codex-cli': 'codex',
     'cursor-cli': 'cursor',
     'gemini-cli': 'gemini',
+    'claude-code': 'claude',
     'github-copilot-cli': 'github-copilot',
 };
 
-const ACTIVE_AGENT_RULES: Array<{ isActive: (env: NodeJS.ProcessEnv) => boolean; toolId: string }> = [
+const ACTIVE_AGENT_RULES: Array<{ toolId: string; isActive: (env: NodeJS.ProcessEnv) => boolean }> = [
     {
-        isActive: (env) => Boolean(env.CURSOR_AGENT || env.CURSOR_EXTENSION_HOST_ROLE || env.CURSOR_TRACE_ID),
         toolId: 'cursor',
+        isActive: (env) => Boolean(env.CURSOR_AGENT || env.CURSOR_EXTENSION_HOST_ROLE || env.CURSOR_TRACE_ID),
     },
     {
-        isActive: (env) => Boolean(env.CLAUDECODE || env.CLAUDE_CODE),
         toolId: 'claude',
+        isActive: (env) => Boolean(env.CLAUDECODE || env.CLAUDE_CODE),
     },
     {
-        isActive: (env) => env.CODEX_SANDBOX === '1',
         toolId: 'codex',
+        isActive: (env) => env.CODEX_SANDBOX === '1',
     },
     {
-        isActive: (env) => Boolean(env.GEMINI_CLI),
         toolId: 'gemini',
+        isActive: (env) => Boolean(env.GEMINI_CLI),
     },
     {
-        isActive: (env) => Boolean(env.GITHUB_COPILOT || env.COPILOT_AGENT_ID),
         toolId: 'github-copilot',
+        isActive: (env) => Boolean(env.GITHUB_COPILOT || env.COPILOT_AGENT_ID),
     },
     {
-        isActive: (env) => Boolean(env.WINDSURF_SESSION_ID || env.WINDSURF_AGENT),
         toolId: 'windsurf',
+        isActive: (env) => Boolean(env.WINDSURF_SESSION_ID || env.WINDSURF_AGENT),
     },
     {
-        isActive: (env) => Boolean(env.OPENCODE_SESSION || env.OPENCODE),
         toolId: 'opencode',
+        isActive: (env) => Boolean(env.OPENCODE_SESSION || env.OPENCODE),
     },
     {
-        isActive: (env) => env.CONTINUE_DEVELOPMENT === 'true',
         toolId: 'continue',
+        isActive: (env) => env.CONTINUE_DEVELOPMENT === 'true',
     },
 ];
 
 const normalizeAiAgentValue = (raw: string): string => {
     const base = raw.trim().toLowerCase().split('@')[0] ?? '';
-
     return AI_AGENT_ALIASES[base] ?? base;
 };
 
@@ -58,10 +57,8 @@ export const detectActiveAgentToolId = (env: NodeJS.ProcessEnv = process.env): s
     const installable = new Set(getToolsWithSkillsDir());
 
     const aiAgent = env.AI_AGENT?.trim();
-
     if (aiAgent) {
         const normalized = normalizeAiAgentValue(aiAgent);
-
         if (isInstallableToolId(normalized, installable)) {
             return normalized;
         }

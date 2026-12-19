@@ -26,23 +26,22 @@ export function createDoctorCommand(deps: ProgramDeps): Command {
         .action(async (options: DoctorCommandOptions) => {
             let targetEditorId = options.editor;
             const nonInteractive = Boolean(options.json) || !process.stdout.isTTY;
-
             if (!targetEditorId && !nonInteractive && deps.prompts?.select) {
                 const choices = [
-                    { name: 'Antigravity + Claude (Default)', value: 'antigravity,claude' },
-                    ...getAllowedVsSettingsTargets().map((t) => ({ name: t.vs?.name || t.id, value: t.id })),
-                    { name: 'Check All Supported IDEs', value: 'all' },
+                    { value: 'antigravity,claude', name: 'Antigravity + Claude (Default)' },
+                    ...getAllowedVsSettingsTargets().map((t) => ({ value: t.id, name: t.vs?.name || t.id })),
+                    { value: 'all', name: 'Check All Supported IDEs' },
                 ];
                 targetEditorId = await deps.prompts.select({
-                    message: 'Select target IDE for doctor checks:',
                     choices,
+                    message: 'Select target IDE for doctor checks:',
                 });
             }
 
             const checks = await runDoctorChecksStep({
-                targetEditorId: targetEditorId || 'antigravity,claude',
                 cwd: deps.cwd,
                 security: options.security,
+                targetEditorId: targetEditorId || 'antigravity,claude',
             });
             reportDoctorResultsStep(deps, checks, Boolean(options.json));
         });

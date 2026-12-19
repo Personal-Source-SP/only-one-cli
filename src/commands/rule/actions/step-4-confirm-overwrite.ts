@@ -13,9 +13,9 @@ export const confirmRuleOverwriteStep = async (
         overwriteList = await deps.prompts.checkbox({
             message: 'The following rule files already exist. Select which ones you want to overwrite:',
             choices: alreadyExisting.map((r) => ({
-                name: `${r.ruleId} in ${r.toolName} (${r.destPath})`,
-                value: `${r.toolId}:${r.ruleId}`,
                 checked: true,
+                value: `${r.toolId}:${r.ruleId}`,
+                name: `${r.ruleId} in ${r.toolName} (${r.destPath})`,
             })),
         });
     }

@@ -6,40 +6,39 @@ import { resolveVsJournalPath, VsSyncTransaction } from './transaction.js';
 import type { VsEditorDescriptor, VsEditorId, VsFileSystem, VsProcessResult, VsProcessRunner } from './types.js';
 
 export interface ExistingVsExtensionCheck {
-    editorId: VsEditorId;
+    exists: boolean;
     editorName: string;
     extensionId: string;
-    exists: boolean;
+    editorId: VsEditorId;
 }
 
 export interface VsExtensionsSyncRequest {
     cwd: string;
     editorIds: VsEditorId[];
-    write: (line: string) => void;
     force?: boolean;
     prune?: boolean;
     fs?: VsFileSystem;
     libraryDir?: string;
-    runner?: VsProcessRunner;
     extensionIds?: string[];
+    runner?: VsProcessRunner;
     extensionIdsPerEditor?: Record<VsEditorId, string[]>;
     pruneExtensionIdsPerEditor?: Record<VsEditorId, string[]>;
+    write: (line: string) => void;
 }
 
 export interface VsExtensionsSyncResponse {
-    installed: number;
     pruned: number;
+    installed: number;
     results: Array<{
         editorName: string;
-        installedExtensions: string[];
         prunedExtensions: string[];
+        installedExtensions: string[];
     }>;
 }
 
 export const resolveVsEditorCommand = async (runner: VsProcessRunner, editor: VsEditorDescriptor): Promise<string> => {
     for (const candidate of editor.commandCandidates) {
         const check = await runner.run(candidate, ['--version']);
-
         if (check.code === 0) {
             return candidate;
         }
@@ -52,15 +51,14 @@ export const resolveVsEditorCommand = async (runner: VsProcessRunner, editor: Vs
 
 export const getVsInstalledExtensions = async (runner: VsProcessRunner, command: string): Promise<string[]> => {
     const result = await runner.run(command, ['--list-extensions']);
-
     if (result.code !== 0) throw new Error(result.stderr || `Failed to list extensions with ${command}`);
 
     return normalizeExtensionIds(result.stdout.split(/\r?\n/));
 };
 
 export const checkExistingVsExtensions = async (options: {
-    editorIds: VsEditorId[];
     extensionIds: string[];
+    editorIds: VsEditorId[];
     runner?: VsProcessRunner;
 }): Promise<ExistingVsExtensionCheck[]> => {
     const runner = options.runner ?? new NodeVsProcessRunner();
@@ -68,7 +66,6 @@ export const checkExistingVsExtensions = async (options: {
 
     for (const editorId of options.editorIds) {
         const editor = findVsEditor(editorId);
-
         if (!editor) continue;
 
         const command = await resolveVsEditorCommand(runner, editor);
@@ -85,8 +82,8 @@ export const checkExistingVsExtensions = async (options: {
         for (const extensionId of options.extensionIds) {
             checks.push({
                 editorId,
-                editorName: editor.name,
                 extensionId,
+                editorName: editor.name,
                 exists: installedSet.has(extensionId.toLowerCase()),
             });
         }
@@ -101,7 +98,6 @@ const extractProcessErrorMessage = (result: VsProcessResult, fallback: string): 
         .map((line) => line.trim())
         .filter((line) => line && !line.includes('extensionManagementService depends on antigravityAnalytics'))
         .join('\n');
-
     return raw || fallback;
 };
 
@@ -113,7 +109,6 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
     await transaction.recoverIfNeeded();
     const manifest = await loadVsLibraryManifest(fs, request.libraryDir);
     const editors = request.editorIds.map((id) => findVsEditor(id));
-
     if (editors.some((editor) => !editor)) throw new Error('Unsupported editor selected');
 
     const plans: Array<{ command: string; editorName: string; extensionIds: string[]; pruneExtensionIds: string[] }> = [];
@@ -135,16 +130,16 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
         if (request.force || isExplicitSelection) {
             plans.push({
                 command,
+                pruneExtensionIds,
                 editorName: editor.name,
                 extensionIds: targetExtensions,
-                pruneExtensionIds,
             });
         } else {
             plans.push({
                 command,
+                pruneExtensionIds,
                 editorName: editor.name,
                 extensionIds: targetExtensions.filter((id) => !installed.has(id.toLowerCase())),
-                pruneExtensionIds,
             });
         }
     }
@@ -156,7 +151,6 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
         await transaction.rollback();
         process.exit(130);
     };
-
     process.once('SIGINT', handleSignal);
     process.once('SIGTERM', handleSignal);
     progress.step('backup ready');
@@ -171,7 +165,6 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
 
             for (const extensionId of plan.extensionIds) {
                 const result = await runner.run(plan.command, ['--install-extension', extensionId]);
-
                 if (result.code !== 0) {
                     throw new Error(extractProcessErrorMessage(result, `Failed to install ${extensionId}`));
                 }
@@ -184,7 +177,6 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
 
             for (const extensionId of plan.pruneExtensionIds) {
                 const result = await runner.run(plan.command, ['--uninstall-extension', extensionId]);
-
                 if (result.code !== 0) {
                     throw new Error(extractProcessErrorMessage(result, `Failed to uninstall ${extensionId}`));
                 }
@@ -195,9 +187,9 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
             }
 
             results.push({
-                editorName: plan.editorName,
-                installedExtensions,
                 prunedExtensions,
+                installedExtensions,
+                editorName: plan.editorName,
             });
         }
 
@@ -206,7 +198,7 @@ export const syncVsExtensions = async (request: VsExtensionsSyncRequest): Promis
         await transaction.commit();
         progress.step('extensions committed');
 
-        return { installed: installedCount, pruned: prunedCount, results };
+        return { results, pruned: prunedCount, installed: installedCount };
     } catch (error) {
         process.off('SIGINT', handleSignal);
         process.off('SIGTERM', handleSignal);

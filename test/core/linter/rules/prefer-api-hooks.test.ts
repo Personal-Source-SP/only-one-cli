@@ -6,9 +6,9 @@ import { preferApiHooksRule } from '../../../../assets/devenv/linter/rules/nextj
 
 const tsRuleTester = new RuleTester({
     languageOptions: {
+        parser: tsParser,
         ecmaVersion: 2022,
         sourceType: 'module',
-        parser: tsParser,
     },
 });
 
@@ -17,34 +17,34 @@ describe('nextjs/prefer-api-hooks', () => {
         tsRuleTester.run('prefer-api-hooks', preferApiHooksRule, {
             valid: [
                 {
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     code: "import { useCustomDrawerForm, useCustomTable } from '@hooks';",
-                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                 },
                 {
-                    code: "import { useDrawerForm } from '@refinedev/antd';",
                     filename: 'src/hooks/api/useCustomDrawerForm.ts',
+                    code: "import { useDrawerForm } from '@refinedev/antd';",
                 },
                 {
-                    code: "import type { UseCustomDrawerFormResponse } from '@hooks';",
                     filename: 'src/app/(root)/users/components/UserDrawer.tsx',
+                    code: "import type { UseCustomDrawerFormResponse } from '@hooks';",
                 },
                 {
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     code: 'const table = useCustomTable({ resource: API_ENDPOINT.USERS });',
-                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                 },
                 {
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     code: "mutate.handleCustomMutationData({ url: API_ENDPOINT.ASSET_DEPOSIT.UNDO, method: 'post', values: {} });",
-                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                 },
                 {
-                    code: 'export const API_URL = process.env.NEXT_PUBLIC_API_URL;',
                     filename: 'src/config/env.ts',
+                    code: 'export const API_URL = process.env.NEXT_PUBLIC_API_URL;',
                 },
             ],
             invalid: [
                 {
-                    code: "import { useDrawerForm, useTable } from '@refinedev/antd';",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    code: "import { useDrawerForm, useTable } from '@refinedev/antd';",
                     errors: [
                         {
                             messageId: 'preferWrapperHook',
@@ -57,8 +57,8 @@ describe('nextjs/prefer-api-hooks', () => {
                     ],
                 },
                 {
-                    code: "import { useList, useCustomMutation } from '@refinedev/core';",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    code: "import { useList, useCustomMutation } from '@refinedev/core';",
                     errors: [
                         {
                             messageId: 'preferWrapperHook',
@@ -75,29 +75,29 @@ describe('nextjs/prefer-api-hooks', () => {
                     ],
                 },
                 {
-                    code: 'const drawerForm = { close: onClose } as unknown as UseCustomDrawerFormResponse<IItem, IForm>;',
                     filename: 'src/app/(root)/asset-declaration/components/AssetCardDrawer.tsx',
                     errors: [{ messageId: 'noFakeFormResponse', data: { target: 'UseCustomDrawerFormResponse' } }],
+                    code: 'const drawerForm = { close: onClose } as unknown as UseCustomDrawerFormResponse<IItem, IForm>;',
                 },
                 {
-                    code: "mutate.handleCustomMutationData({ url: API_ENDPOINT.USERS, method: 'delete' });",
-                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     errors: [{ messageId: 'preferCustomDelete' }],
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    code: "mutate.handleCustomMutationData({ url: API_ENDPOINT.USERS, method: 'delete' });",
                 },
                 {
-                    code: "const table = useCustomTable({ resource: '/users' });",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    code: "const table = useCustomTable({ resource: '/users' });",
                     errors: [{ messageId: 'hardcodedEndpoint', data: { key: 'resource', hook: 'useCustomTable' } }],
                 },
                 {
-                    code: 'const data = useCustomData({ url: `/users/${id}` });',
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    code: 'const data = useCustomData({ url: `/users/${id}` });',
                     errors: [{ messageId: 'hardcodedEndpoint', data: { key: 'url', hook: 'useCustomData' } }],
                 },
                 {
+                    errors: [{ messageId: 'directProcessEnv' }],
                     code: 'const url = process.env.NEXT_PUBLIC_API_URL;',
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
-                    errors: [{ messageId: 'directProcessEnv' }],
                 },
             ],
         });

@@ -11,11 +11,11 @@ export const STRUCTURE_SECTION_HEADINGS = [
 ] as const;
 
 export type StructureBlueprintStatus = {
+    path: string;
     exists: boolean;
     legacyExists: boolean;
-    legacyPath?: string;
     missingSections: string[];
-    path: string;
+    legacyPath?: string;
 };
 
 export type ReadBlueprintStatusOptions = {
@@ -27,23 +27,21 @@ export const readBlueprintStatus = (blueprintPath: string, options?: ReadBluepri
     if (!existsSync(blueprintPath)) {
         const legacyPath = options?.projectDir ? resolveLegacyBlueprintPath(options.projectDir, options.output) : undefined;
         const legacyExists = Boolean(legacyPath && existsSync(legacyPath));
-
         return {
-            exists: false,
             legacyExists,
-            legacyPath: legacyExists ? legacyPath : undefined,
-            missingSections: [...STRUCTURE_SECTION_HEADINGS],
+            exists: false,
             path: blueprintPath,
+            missingSections: [...STRUCTURE_SECTION_HEADINGS],
+            legacyPath: legacyExists ? legacyPath : undefined,
         };
     }
 
     const content = readFileSync(blueprintPath, 'utf-8');
     const missingSections = STRUCTURE_SECTION_HEADINGS.filter((heading) => !content.includes(heading));
-
     return {
         exists: true,
-        legacyExists: false,
         missingSections,
+        legacyExists: false,
         path: blueprintPath,
     };
 };
@@ -55,6 +53,5 @@ export const extractGeneratedByVersion = (skillPath: string): string | null => {
 
     const content = readFileSync(skillPath, 'utf-8');
     const match = content.match(/generatedBy:\s*"([^"]+)"/);
-
     return match?.[1] ?? null;
 };

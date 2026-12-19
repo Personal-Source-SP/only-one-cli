@@ -12,16 +12,16 @@ describe('Agent Planners (Tasks 3.1 - 3.7)', () => {
 
         try {
             const items = await planMcps({
-                targetIdeIds: ['cursor', 'antigravity'],
-                selectedMcpNames: ['github'],
                 homeDir: cwd,
+                selectedMcpNames: ['github'],
+                targetIdeIds: ['cursor', 'antigravity'],
             });
 
             expect(items.length).toBe(2);
             expect(items.some((i) => i.key === 'mcp:cursor:github')).toBe(true);
             expect(items.some((i) => i.key === 'mcp:antigravity:github')).toBe(true);
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -40,7 +40,7 @@ describe('Agent Planners (Tasks 3.1 - 3.7)', () => {
             expect(skillItems.length).toBe(1);
             expect(skillItems[0].key).toBe('skill:cursor:only-one-pr-git');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

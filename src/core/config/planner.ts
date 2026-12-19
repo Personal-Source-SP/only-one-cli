@@ -6,8 +6,8 @@ import type { ItemOrigin, PlannedItem } from '@/core/init/plan-types.js';
 export interface PlanConfigOptions {
     projectDir: string;
     selectedConfigNames: string[];
-    origin?: ItemOrigin;
     reason?: string;
+    origin?: ItemOrigin;
     configFilesMap?: Record<string, { src: string; dest: string }>;
 }
 
@@ -19,21 +19,19 @@ export async function planConfigs(options: PlanConfigOptions): Promise<PlannedIt
 
     for (const name of selectedConfigNames) {
         const mapping = configFilesMap[name.toLowerCase()];
-
         if (!mapping) continue;
 
         const destPath = join(projectDir, mapping.dest);
         const exists = existsSync(destPath);
-
         items.push({
-            key: `config:${name.toLowerCase()}`,
+            origin,
+            reason,
             category: 'config',
             name: name.toLowerCase(),
             destination: mapping.dest,
-            origin,
             state: exists ? 'existing' : 'new',
-            reason,
-            meta: { src: mapping.src, dest: mapping.dest, destPath },
+            key: `config:${name.toLowerCase()}`,
+            meta: { destPath, src: mapping.src, dest: mapping.dest },
         });
     }
 

@@ -14,15 +14,15 @@ describe('Skills-First Multi-IDE Thin Command Shims', () => {
     });
 
     afterEach(async () => {
-        await fs.rm(tempDir, { recursive: true, force: true });
+        await fs.rm(tempDir, { force: true, recursive: true });
     });
 
     it('tự sinh thin shims chuẩn cho antigravity, claude và cursor với only-one-* SDLC skills', async () => {
         const written = await syncSkillCommandShims({
+            isGlobal: false,
             projectDir: tempDir,
             toolIds: ['antigravity', 'claude', 'cursor'],
             skillNames: ['only-one-do', 'only-one-plan'],
-            isGlobal: false,
         });
         expect(written.length).toBe(6);
         const agyPath = path.join(tempDir, '.agents', 'workflows', 'only-one-do.md');
@@ -32,10 +32,10 @@ describe('Skills-First Multi-IDE Thin Command Shims', () => {
 
     it('bỏ qua không sinh shim cho skill vệ tinh không phải SDLC', async () => {
         const written = await syncSkillCommandShims({
+            isGlobal: false,
             projectDir: tempDir,
             toolIds: ['antigravity', 'claude'],
             skillNames: ['c4-diagrams', 'sparring-partner'],
-            isGlobal: false,
         });
         expect(written).toEqual([]);
     });

@@ -96,21 +96,21 @@ ${buildStructureSkillBody()}
 `;
 
 export const buildStructureCommandContent = (): import('../command-generation/types.js').CommandContent => ({
-    body: buildStructureSkillBody(),
     category: 'Workflow',
-    description: STRUCTURE_SKILL_DESCRIPTION,
     id: STRUCTURE_COMMAND_ID,
     name: STRUCTURE_SKILL_NAME,
+    body: buildStructureSkillBody(),
     tags: ['only-one', 'structure'],
+    description: STRUCTURE_SKILL_DESCRIPTION,
 });
 
 export const buildStructureCommandFile = (): string =>
     formatCursorCommandFile({
-        body: buildStructureSkillBody(),
         category: 'Workflow',
-        description: STRUCTURE_SKILL_DESCRIPTION,
         id: STRUCTURE_COMMAND_ID,
         slashName: STRUCTURE_SLASH,
+        body: buildStructureSkillBody(),
+        description: STRUCTURE_SKILL_DESCRIPTION,
     });
 
 export type StructurePlaybookStep = {

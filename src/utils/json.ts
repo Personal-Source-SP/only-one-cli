@@ -53,7 +53,6 @@ export const parseJsoncObject = (content: string): Record<string, unknown> => {
     const normalized = content.replace(/^\uFEFF/, '');
     const stripped = stripJsonComments(normalized).replace(/,(\s*[}\]])/g, '$1');
     const parsed = JSON.parse(stripped) as unknown;
-
     if (!isRecord(parsed)) throw new Error('Expected JSON object');
 
     return parsed;

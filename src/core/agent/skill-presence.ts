@@ -23,7 +23,6 @@ export const hasStructureSkillForTool = (
     }
 
     const commandPath = resolveStructureCommandPath(projectDir, toolId, commandId);
-
     if (commandPath && !existsSync(commandPath)) {
         return false;
     }
@@ -38,7 +37,6 @@ export const getMissingStructureTools = (
     commandId: string = STRUCTURE_COMMAND_ID,
 ): string[] => {
     const targets = toolIds.length ? toolIds : getToolsWithSkillsDir();
-
     return targets.filter((toolId) => !hasStructureSkillForTool(projectDir, toolId, skillName, commandId));
 };
 

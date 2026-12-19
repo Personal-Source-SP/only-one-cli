@@ -28,7 +28,7 @@ describe('Assets Lockfile Management', () => {
         const cwd = await mkdtemp(join(tmpdir(), 'asset-lock-global-'));
 
         try {
-            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', id: 'c4-diagrams', version: '0.0.1' }], true);
+            await recordInstalledAssetsBatch(cwd, [{ type: 'skills', version: '0.0.1', id: 'c4-diagrams' }], true);
 
             const globalLockPath = resolveInstalledLockfilePath(cwd, true);
             expect(existsSync(globalLockPath)).toBe(true);
@@ -37,7 +37,7 @@ describe('Assets Lockfile Management', () => {
             const state = await readInstalledLockfile(cwd, true);
             expect(state.installed.skills?.['c4-diagrams']?.version).toBe('0.0.1');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -49,7 +49,7 @@ describe('Assets Lockfile Management', () => {
             expect(state.schemaVersion).toBe(1);
             expect(state.installed).toEqual({});
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -58,8 +58,8 @@ describe('Assets Lockfile Management', () => {
 
         try {
             await recordInstalledAssetsBatch(cwd, [
-                { type: 'rules', id: 'next-architecture-stack', version: '0.0.1' },
-                { type: 'skills', id: 'c4-diagrams', version: '0.0.1' },
+                { type: 'rules', version: '0.0.1', id: 'next-architecture-stack' },
+                { type: 'skills', version: '0.0.1', id: 'c4-diagrams' },
             ]);
 
             const lockPath = resolveInstalledLockfilePath(cwd);
@@ -73,13 +73,13 @@ describe('Assets Lockfile Management', () => {
             expect(state.installed.rules?.['next-architecture-stack']?.installedAt).toBeDefined();
 
             // Bump version
-            await recordInstalledAssetsBatch(cwd, [{ type: 'rules', id: 'next-architecture-stack', version: '0.0.2' }]);
+            await recordInstalledAssetsBatch(cwd, [{ type: 'rules', version: '0.0.2', id: 'next-architecture-stack' }]);
 
             const updated = await readInstalledLockfile(cwd);
             expect(updated.installed.rules?.['next-architecture-stack']?.version).toBe('0.0.2');
             expect(updated.installed.skills?.['c4-diagrams']?.version).toBe('0.0.1');
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -104,7 +104,7 @@ describe('Assets Lockfile Management', () => {
             expect(state.installed.skills?.['only-one-idea']?.version).toBe('0.0.1');
             expect((state.installed as any).workflows).toBeUndefined();
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 
@@ -112,7 +112,7 @@ describe('Assets Lockfile Management', () => {
         const cwd = await mkdtemp(join(tmpdir(), 'asset-lock-'));
 
         try {
-            await recordInstalledAssetsBatch(cwd, [{ type: 'rules', id: 'next-architecture-stack', version: '0.0.1' }]);
+            await recordInstalledAssetsBatch(cwd, [{ type: 'rules', version: '0.0.1', id: 'next-architecture-stack' }]);
 
             let state = await readInstalledLockfile(cwd);
             expect(state.installed.rules?.['next-architecture-stack']).toBeDefined();
@@ -121,7 +121,7 @@ describe('Assets Lockfile Management', () => {
             state = await readInstalledLockfile(cwd);
             expect(state.installed.rules?.['next-architecture-stack']).toBeUndefined();
         } finally {
-            await rm(cwd, { recursive: true, force: true });
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

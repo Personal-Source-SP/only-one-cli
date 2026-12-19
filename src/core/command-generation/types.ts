@@ -1,31 +1,31 @@
 export type CommandContent = {
-    body: string;
-    category: string;
-    description: string;
     id: string;
+    body: string;
     name: string;
     tags: string[];
+    category: string;
+    description: string;
 };
 
 export type GeneratedCommand = {
-    content: string;
     path: string;
+    content: string;
 };
 
 export type ToolCommandAdapter = {
-    formatFile: (content: CommandContent) => string;
+    toolId: string;
     getFilePath: (commandId: string) => string;
     getInvokeLabel: (commandId: string) => string;
-    toolId: string;
+    formatFile: (content: CommandContent) => string;
 };
 
 export type SkillContent = {
     body: string;
-    description: string;
     name: string;
+    description: string;
 };
 
 export type GeneratedSkill = {
-    content: string;
     path: string;
+    content: string;
 };

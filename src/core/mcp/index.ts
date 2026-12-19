@@ -3,11 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { findMcpIdeAdapter, mcpIdeAdapters } from './adapters.js';
 
 export type ExistingMcp = {
-    configPath: string;
-    exists: boolean;
     ideId: string;
-    ideName: string;
     mcpId: string;
+    exists: boolean;
+    ideName: string;
+    configPath: string;
 };
 
 export const checkExistingMcps = async (
@@ -20,7 +20,6 @@ export const checkExistingMcps = async (
 
     for (const ideId of ideIds) {
         const adapter = findMcpIdeAdapter(ideId);
-
         if (!adapter) continue;
 
         const configPath = adapter.getConfigPath(homeDir, platform);
@@ -33,7 +32,7 @@ export const checkExistingMcps = async (
         const servers = adapter.getMcpServers(config);
 
         for (const mcpId of mcpIds) {
-            results.push({ configPath, exists: Object.prototype.hasOwnProperty.call(servers, mcpId), ideId, ideName: adapter.name, mcpId });
+            results.push({ ideId, mcpId, configPath, ideName: adapter.name, exists: Object.prototype.hasOwnProperty.call(servers, mcpId) });
         }
     }
 

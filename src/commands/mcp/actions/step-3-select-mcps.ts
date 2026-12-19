@@ -21,41 +21,37 @@ export const selectMcpsStep = async (
     );
 
     let selectedMcpIds = parseCsv(namesArg);
-
     if (!selectedMcpIds?.length) {
         if (!deps.prompts?.checkbox) {
             throw new Error('MCP server selection is required in non-interactive mode. Pass server names positionally.');
         } else {
             const choices = manifests.map((m) => {
                 const isExisting = allExisting.some((e) => e.mcpId === m.id && e.exists);
-
                 return {
-                    name: isExisting ? `${m.id} (already exists)` : m.id,
+                    isExisting,
                     value: m.id,
                     checked: !isExisting,
-                    isExisting,
+                    name: isExisting ? `${m.id} (already exists)` : m.id,
                 };
             });
             choices.sort((a, b) => Number(a.isExisting) - Number(b.isExisting));
 
             selectedMcpIds = await deps.prompts.checkbox({
-                message: `Select MCP servers to configure for ${selectedIde.name}:`,
                 choices: choices.map(({ isExisting, ...choice }) => choice),
+                message: `Select MCP servers to configure for ${selectedIde.name}:`,
             });
         }
     }
 
     if (!selectedMcpIds?.length) {
-        return { selectedMcpIds: [], selectedManifests: [], allExisting };
+        return { allExisting, selectedMcpIds: [], selectedManifests: [] };
     }
 
     const selectedManifests = selectedMcpIds.map((id) => {
         const found = manifests.find((m) => m.id === id);
-
         if (!found) throw new Error(`Unknown MCP server '${id}'`);
 
         return found;
     });
-
-    return { selectedMcpIds, selectedManifests, allExisting };
+    return { allExisting, selectedMcpIds, selectedManifests };
 };

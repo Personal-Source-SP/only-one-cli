@@ -11,12 +11,12 @@ export const executeAndReportStep = async (
     options: ExtensionsVsCommandOptions,
 ): Promise<void> => {
     const result = await syncVsExtensions({
-        cwd: deps.cwd,
         editorIds,
-        extensionIdsPerEditor,
+        cwd: deps.cwd,
+        write: deps.stdout,
         force: options.force,
         prune: options.prune,
-        write: deps.stdout,
+        extensionIdsPerEditor,
     });
 
     deps.stdout(COLORS.cli.header('\nSync Summary:'));

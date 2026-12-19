@@ -7,7 +7,6 @@ import { inferName } from './repo-name.js';
 /** Trả về đường dẫn kho improvements toàn cục hoặc thư mục con theo repo. */
 export function getGlobalImprovementsDir(repoName?: string): string {
     const base = join(homedir(), '.only-one', 'improvements');
-
     return repoName ? join(base, repoName) : base;
 }
 
@@ -23,14 +22,12 @@ export function resolveRepoIdentifierSync(baseDir = process.cwd()): string {
     try {
         const stdout = execSync('git config --get remote.origin.url', {
             cwd: baseDir,
+            timeout: 2000,
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'ignore'],
-            timeout: 2000,
         }).trim();
-
         if (stdout) {
             const inferred = inferName(stdout);
-
             if (inferred && inferred !== 'remote-repo') {
                 return inferred;
             }

@@ -12,20 +12,20 @@ import { resolveToolsArg, ResolveToolsArgError } from './resolve-tools.js';
 import { getInstallableAgentTools } from './tools.js';
 
 export type AgentSkillSetupRequest = {
-    force?: boolean;
-    noInstallSkill?: boolean;
-    preSelectedTools?: string[];
     projectDir: string;
-    skipOptInConfirm?: boolean;
+    force?: boolean;
     toolsArg?: string;
     skillName?: string;
     commandId?: string;
+    noInstallSkill?: boolean;
+    skipOptInConfirm?: boolean;
+    preSelectedTools?: string[];
 };
 
 export type AgentSkillSetupResult = {
-    artifacts?: InstallAgentArtifactsResult;
-    installRan: boolean;
     tools: string[];
+    installRan: boolean;
+    artifacts?: InstallAgentArtifactsResult;
 };
 
 export class AgentSkillSetupError extends Error {}
@@ -36,24 +36,22 @@ const buildToolChoices = (projectDir: string, configuredToolIds: Set<string>, pr
     const firstTimeSelection = configuredToolIds.size === 0;
     const shouldPreselectActive = firstTimeSelection && Boolean(activeAgentId);
     const shouldPreselectDetected = firstTimeSelection && !activeAgentId;
-
     return getInstallableAgentTools()
         .map((tool) => {
             const configured = configuredToolIds.has(tool.value);
             const detectedOnly = detected.has(tool.value) && !configured;
             const activeSession = tool.value === activeAgentId;
-
             return {
-                activeSession,
                 configured,
-                detected: detectedOnly,
+                activeSession,
                 name: tool.name,
+                value: tool.value,
+                detected: detectedOnly,
                 preSelected:
                     preSelectedTools.includes(tool.value) ||
                     configured ||
                     (shouldPreselectActive && activeSession) ||
                     (shouldPreselectDetected && detectedOnly),
-                value: tool.value,
             };
         })
         .sort((a, b) => {
@@ -87,24 +85,22 @@ const buildToolChoices = (projectDir: string, configuredToolIds: Set<string>, pr
 
 export const promptAgentSkillSetup = async (deps: ProgramDeps, request: AgentSkillSetupRequest): Promise<AgentSkillSetupResult> => {
     if (request.noInstallSkill) {
-        return { installRan: false, tools: [] };
+        return { tools: [], installRan: false };
     }
 
     const resolved = resolveToolsArg(request.toolsArg);
-
     if (resolved.kind === 'none') {
-        return { installRan: false, tools: [] };
+        return { tools: [], installRan: false };
     }
 
     if (resolved.kind === 'list') {
         const artifacts = await installAgentArtifacts(request.projectDir, {
-            cliVersion: readCliVersion(),
-            force: Boolean(request.force),
             tools: resolved.toolIds,
+            cliVersion: readCliVersion(),
             skillName: request.skillName,
             commandId: request.commandId,
+            force: Boolean(request.force),
         });
-
         return { artifacts, installRan: true, tools: resolved.toolIds };
     }
 
@@ -120,34 +116,31 @@ export const promptAgentSkillSetup = async (deps: ProgramDeps, request: AgentSki
             default: true,
             message: 'Install structure agent skills for your IDE/agent?',
         });
-
         if (!install) {
-            return { installRan: false, tools: [] };
+            return { tools: [], installRan: false };
         }
     }
 
     const activeAgentId = detectActiveAgentToolId();
-
     if (activeAgentId && configuredToolIds.size === 0) {
         deps.stdout(`Active agent detected: ${getAgentToolDisplayName(activeAgentId)} (pre-selected).`);
     }
 
-    const selectCheckbox = (deps.prompts?.checkbox ?? searchableMultiSelect) as (config: any) => Promise<string[]>;
+    const selectCheckbox: (config: any) => Promise<string[]> = deps.prompts?.checkbox ?? searchableMultiSelect;
     const selectedTools: string[] = await selectCheckbox({
+        pageSize: 15,
         choices: buildToolChoices(request.projectDir, configuredToolIds, request.preSelectedTools ?? []),
         message: `Select agents/IDEs to install structure skills (${getInstallableAgentTools().length} available)`,
-        pageSize: 15,
         validate: (selected: string[]) => selected.length > 0 || 'Select at least one tool',
     });
 
     const artifacts = await installAgentArtifacts(request.projectDir, {
-        cliVersion: readCliVersion(),
-        force: Boolean(request.force),
         tools: selectedTools,
+        cliVersion: readCliVersion(),
         skillName: request.skillName,
         commandId: request.commandId,
+        force: Boolean(request.force),
     });
-
     return { artifacts, installRan: true, tools: selectedTools };
 };
 

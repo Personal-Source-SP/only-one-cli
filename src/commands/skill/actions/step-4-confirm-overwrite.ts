@@ -18,9 +18,9 @@ export const confirmSkillOverwriteStep = async (
         overwriteList = await deps.prompts.checkbox({
             message: 'The following skills already exist. Select which ones you want to overwrite/reinstall:',
             choices: alreadyExisting.map((s) => ({
-                name: `${s.skillName} in ${s.toolName} (${s.destPath})`,
-                value: `${s.toolId}:${s.skillName}`,
                 checked: true,
+                value: `${s.toolId}:${s.skillName}`,
+                name: `${s.skillName} in ${s.toolName} (${s.destPath})`,
             })),
         });
     }

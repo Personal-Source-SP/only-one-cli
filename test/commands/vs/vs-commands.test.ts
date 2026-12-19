@@ -12,28 +12,28 @@ vi.mock('@src/core/vs/index.js', async (importOriginal) => {
             return editorIds.flatMap((editorId: VsEditorId) =>
                 extensionIds.map((ext: string) => ({
                     editorId,
-                    editorName: editorId === VsEditorId.Antigravity ? 'Antigravity' : 'Cursor',
                     extensionId: ext,
                     exists: ext === 'esbenp.prettier-vscode',
+                    editorName: editorId === VsEditorId.Antigravity ? 'Antigravity' : 'Cursor',
                 })),
             );
         }),
         checkExistingVsSettings: vi.fn().mockImplementation(async ({ editorIds }) => {
             return editorIds.flatMap((editorId: VsEditorId) => [
                 {
-                    currentValue: 'Gruvbox Dark Hard',
                     editorId,
-                    editorName: editorId === VsEditorId.Antigravity ? 'Antigravity' : 'Cursor',
                     exists: true,
-                    key: 'workbench.colorTheme',
                     newValue: 'Dracula Theme',
+                    key: 'workbench.colorTheme',
+                    currentValue: 'Gruvbox Dark Hard',
+                    editorName: editorId === VsEditorId.Antigravity ? 'Antigravity' : 'Cursor',
                 },
             ]);
         }),
         syncVsExtensions: vi.fn().mockResolvedValue({
-            installed: 2,
             pruned: 1,
-            results: [{ editorName: 'VSCode', installedExtensions: ['ext1', 'ext2'], prunedExtensions: ['pruned1'] }],
+            installed: 2,
+            results: [{ editorName: 'VSCode', prunedExtensions: ['pruned1'], installedExtensions: ['ext1', 'ext2'] }],
         }),
         syncVsSettings: vi.fn().mockResolvedValue({
             changed: 2,
@@ -45,8 +45,8 @@ vi.mock('@src/core/vs/index.js', async (importOriginal) => {
 describe('VS sync commands', () => {
     it('registers setting-vs and extensions-vs commands', () => {
         const program = createProgram({
-            cwd: process.cwd(),
             env: {},
+            cwd: process.cwd(),
             fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: () => undefined,
         });
@@ -57,8 +57,8 @@ describe('VS sync commands', () => {
     it('runs setting-vs for explicit editors and reports progress output', async () => {
         const writes: string[] = [];
         const program = createProgram({
-            cwd: '/repo',
             env: {},
+            cwd: '/repo',
             fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: (line) => writes.push(line),
         });
@@ -78,10 +78,10 @@ describe('VS sync commands', () => {
     it('uses checkbox selection for setting-vs when editors option is omitted', async () => {
         const checkbox = vi.fn().mockResolvedValue([VsEditorId.Antigravity]);
         const program = createProgram({
-            cwd: '/repo',
             env: {},
-            fetcher: (() => Promise.resolve({})) as typeof fetch,
+            cwd: '/repo',
             prompts: { checkbox },
+            fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: () => undefined,
         });
 
@@ -99,10 +99,10 @@ describe('VS sync commands', () => {
             .mockResolvedValueOnce(['antigravity:workbench.colorTheme']);
 
         const program = createProgram({
-            cwd: '/repo',
             env: {},
-            fetcher: (() => Promise.resolve({})) as typeof fetch,
+            cwd: '/repo',
             prompts: { checkbox },
+            fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: () => undefined,
         });
 
@@ -141,8 +141,8 @@ describe('VS sync commands', () => {
     it('runs extensions-vs for explicit editors and preserves command output conventions', async () => {
         const writes: string[] = [];
         const program = createProgram({
-            cwd: '/repo',
             env: {},
+            cwd: '/repo',
             fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: (line) => writes.push(line),
         });
@@ -155,8 +155,8 @@ describe('VS sync commands', () => {
 
     it('passes prune option to syncVsExtensions when --prune is specified', async () => {
         const program = createProgram({
-            cwd: '/repo',
             env: {},
+            cwd: '/repo',
             fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: () => undefined,
         });
@@ -173,10 +173,10 @@ describe('VS sync commands', () => {
             .mockResolvedValueOnce(['cursor:esbenp.prettier-vscode']);
 
         const program = createProgram({
-            cwd: '/repo',
             env: {},
-            fetcher: (() => Promise.resolve({})) as typeof fetch,
+            cwd: '/repo',
             prompts: { checkbox },
+            fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: () => undefined,
         });
 
@@ -214,8 +214,8 @@ describe('VS sync commands', () => {
 
     it('rejects VS Code before either sync command has side effects', async () => {
         const program = createProgram({
-            cwd: '/repo',
             env: {},
+            cwd: '/repo',
             fetcher: (() => Promise.resolve({})) as typeof fetch,
             stdout: () => undefined,
         });

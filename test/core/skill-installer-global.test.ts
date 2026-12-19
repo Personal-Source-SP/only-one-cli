@@ -20,7 +20,7 @@ describe('global skill destination sync', () => {
             expect(path).toBe(join(tempDir, '.gemini', 'config', 'skills', 'test-skill', 'SKILL.md'));
             expect(existsSync(path!)).toBe(true);
         } finally {
-            await rm(tempDir, { recursive: true, force: true });
+            await rm(tempDir, { force: true, recursive: true });
         }
     });
 });

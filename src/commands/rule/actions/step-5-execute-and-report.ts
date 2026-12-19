@@ -17,11 +17,11 @@ export const executeAndReportRulesStep = async (
 
     const { results } = await installRules({
         deps,
-        projectDir,
-        selectedTargets: targetTools,
-        ruleIds: selectedRuleIds,
-        overwriteList,
         isGlobal,
+        projectDir,
+        overwriteList,
+        ruleIds: selectedRuleIds,
+        selectedTargets: targetTools,
     });
 
     deps.stdout('\n==================================================');

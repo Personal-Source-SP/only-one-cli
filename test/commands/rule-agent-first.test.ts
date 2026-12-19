@@ -12,10 +12,9 @@ const testProjectDir = join(process.cwd(), 'tmp/rule-command-agent-first-test');
 describe('Rule Command Agent-First Selection & Per-Agent Choices (Tasks 2.3, 2.4, 2.5, 2.6)', () => {
     it('prompts agent first, then asks compatible rules per selected agent with checked defaults', async () => {
         const stdoutLogs: string[] = [];
-        const checkboxCalls: Array<{ message: string; choices: any[] }> = [];
+        const checkboxCalls: Array<{ choices: any[]; message: string }> = [];
 
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => stdoutLogs.push(msg),
             prompts: {
                 checkbox: async (opts) => {
                     checkboxCalls.push({ message: opts.message, choices: opts.choices });
@@ -31,9 +30,10 @@ describe('Rule Command Agent-First Selection & Per-Agent Choices (Tasks 2.3, 2.4
                     return [];
                 },
             },
+            stdout: (msg) => stdoutLogs.push(msg),
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createRuleCommand(deps as ProgramDeps);
@@ -44,28 +44,28 @@ describe('Rule Command Agent-First Selection & Per-Agent Choices (Tasks 2.3, 2.4
         expect(checkboxCalls[1].message).toContain('Claude');
         expect(checkboxCalls[1].choices.every((c) => c.checked)).toBe(true);
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 
     it('fails non-interactively if rule IDs are missing', async () => {
         const deps: Partial<ProgramDeps> = { stdout: () => {} };
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createRuleCommand(deps as ProgramDeps);
         await expect(cmd.parseAsync(['node', 'test', testProjectDir, '--tool', 'claude'])).rejects.toThrow();
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 
     it('fails non-interactively if tool target is missing', async () => {
         const deps: Partial<ProgramDeps> = { stdout: () => {} };
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(testProjectDir, { recursive: true });
 
         const cmd = createRuleCommand(deps as ProgramDeps);
         await expect(cmd.parseAsync(['node', 'test', testProjectDir, 'context-and-tools'])).rejects.toThrow();
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 });

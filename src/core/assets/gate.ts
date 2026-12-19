@@ -10,10 +10,10 @@ import { GIT_MANIFESTS, GIT_SNIPPETS } from '../../../assets/devenv/shell/index.
 import { compareDecimalVersions, isValidDecimalVersion } from './version.js';
 
 export interface AssetChangeViolation {
-    assetType: string;
-    assetId: string;
-    modifiedFile: string;
     error: string;
+    assetId: string;
+    assetType: string;
+    modifiedFile: string;
 }
 
 /**
@@ -33,21 +33,17 @@ export function detectChangedAssetFiles(baseRef = 'origin/main'): string[] {
             const files = stdout
                 .split('\n')
                 .map((line) => {
-                    // handle git status porcelain format
                     const trimmed = line.trim();
-
                     if (!trimmed) return '';
 
                     if (cmd.includes('status')) {
                         const parts = trimmed.split(/\s+/);
-
                         return parts[parts.length - 1];
                     }
 
                     return trimmed;
                 })
                 .filter((f) => f && f.startsWith('assets/'));
-
             if (files.length > 0) {
                 return Array.from(new Set(files));
             }
@@ -62,23 +58,18 @@ export function detectChangedAssetFiles(baseRef = 'origin/main'): string[] {
 /**
  * Maps a file inside assets/ to its corresponding asset type and id.
  */
-export function mapChangedFileToAsset(filePath: string): { type: string; id: string } | null {
+export function mapChangedFileToAsset(filePath: string): { id: string; type: string } | null {
     const normalized = filePath.replace(/\\/g, '/');
 
-    // skills: assets/skills/... or assets/agents/skills/...
     const skillMatch = normalized.match(/^assets\/(?:agents\/)?skills\/([^/]+)\//);
-
     if (skillMatch) {
         return { type: 'skills', id: skillMatch[1] };
     }
 
-    // rules: assets/rules/foo.md or assets/agents/rules/foo.md
     const ruleMatch = normalized.match(/^assets\/(?:agents\/)?rules\/([^/]+)\.md$/);
-
     if (ruleMatch) {
         const filename = `${ruleMatch[1]}.md`;
         const matchedRule = RULES.find((r) => r.sourceFile === filename);
-
         if (matchedRule) {
             return { type: 'rules', id: matchedRule.id };
         }
@@ -100,7 +91,6 @@ export function verifyAllAssetsHaveValidVersions(): { valid: boolean; errors: st
             errors.push(`[${type}] "${id}" has invalid decimal version "${version}". Must match format X.Y.Z (e.g. 0.0.1).`);
         }
     };
-
     RULES.forEach((r) => check('rules', r.id, r.version));
     SKILLS.forEach((s) => check('skills', s.name, s.version));
     MCPS.forEach((m) => check('mcps', m.id, m.version));
@@ -111,7 +101,7 @@ export function verifyAllAssetsHaveValidVersions(): { valid: boolean; errors: st
     check('vs', 'vs_library', VS_LIBRARY.version);
 
     return {
-        valid: errors.length === 0,
         errors,
+        valid: errors.length === 0,
     };
 }

@@ -39,7 +39,6 @@ export const validateMcpServerConfig = (id: string, value: unknown): McpServerCo
     };
 
     const nonEmptySecrets = getCredentialKeys(server).filter((key) => server.env?.[key]);
-
     if (nonEmptySecrets.length) {
         throw new Error(`MCP '${id}' env placeholders must be empty: ${nonEmptySecrets.join(', ')}`);
     }
@@ -73,11 +72,11 @@ export const readMcpManifests = async (directory?: string): Promise<ReadMcpManif
                 }
             }
 
-            return { manifests, warnings };
+            return { warnings, manifests };
         } catch {
             // fall back
         }
     }
 
-    return { manifests: MCPS, warnings: [] };
+    return { warnings: [], manifests: MCPS };
 };

@@ -16,23 +16,8 @@ export const crushCommandAdapter: ToolCommandAdapter = {
         return join('.crush', 'commands', 'opsx', `${commandId}.md`);
     },
 
-    getInvokeLabel(commandId: string): string {
-        const filePath = this.getFilePath(commandId);
-
-        if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
-            return filePath;
-        }
-
-        if (this.toolId === 'cursor') {
-            return `/${commandId}`;
-        }
-
-        return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
-    },
-
     formatFile(content: CommandContent): string {
         const tagsStr = content.tags.join(', ');
-
         return `---
 name: ${content.name}
 description: ${content.description}
@@ -42,5 +27,18 @@ tags: [${tagsStr}]
 
 ${content.body}
 `;
+    },
+
+    getInvokeLabel(commandId: string): string {
+        const filePath = this.getFilePath(commandId);
+        if (filePath.startsWith('/') || /^[A-Za-z]:\\/.test(filePath)) {
+            return filePath;
+        }
+
+        if (this.toolId === 'cursor') {
+            return `/${commandId}`;
+        }
+
+        return filePath.replace(/\/opsx\//g, '/').replace(new RegExp(`opsx-${commandId}`, 'g'), commandId);
     },
 };

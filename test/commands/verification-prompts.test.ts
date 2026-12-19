@@ -18,7 +18,7 @@ describe('Existing-resource verification prompts & non-TTY skip (Tasks 4.2 & 4.3
             stdout: (msg) => stdoutLogs.push(msg),
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(join(testProjectDir, '.agents/skills/only-one-pr-git'), { recursive: true });
         await writeFile(join(testProjectDir, '.agents/skills/only-one-pr-git/SKILL.md'), 'existing content');
 
@@ -29,7 +29,7 @@ describe('Existing-resource verification prompts & non-TTY skip (Tasks 4.2 & 4.3
         expect(fullLog).toContain('Skipped (Kept Existing)');
         expect(fullLog).toContain('only-one-pr-git in Antigravity');
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 
     it('rules: skips existing rule non-interactively without prompt', async () => {
@@ -38,7 +38,7 @@ describe('Existing-resource verification prompts & non-TTY skip (Tasks 4.2 & 4.3
             stdout: (msg) => stdoutLogs.push(msg),
         };
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
         await mkdir(join(testProjectDir, '.agents/rules'), { recursive: true });
         await writeFile(join(testProjectDir, '.agents/rules/01-context-and-tools.md'), 'existing rule');
 
@@ -49,6 +49,6 @@ describe('Existing-resource verification prompts & non-TTY skip (Tasks 4.2 & 4.3
         expect(fullLog).toContain('Skipped:');
         expect(fullLog).toContain('context-and-tools in Antigravity');
 
-        await rm(testProjectDir, { recursive: true, force: true });
+        await rm(testProjectDir, { force: true, recursive: true });
     });
 });

@@ -36,11 +36,11 @@ describe('Package Verification & Non-TTY Reinstall Safety (Tasks 4.1 & 4.3)', ()
 
         const result = await executePackageActions({
             deps: deps as ProgramDeps,
-            projectDir: '/tmp/test-project',
             packageManifests: PACKAGES,
-            selectedPackageIds: ['ui-ux-pro-max-cli'],
-            overwriteList: ['ui-ux-pro-max-cli'],
             execFileAsync: execFileSpy,
+            projectDir: '/tmp/test-project',
+            overwriteList: ['ui-ux-pro-max-cli'],
+            selectedPackageIds: ['ui-ux-pro-max-cli'],
         });
 
         expect(result.summary.installed).toContain('ui-ux-pro-max-cli');

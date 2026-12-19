@@ -59,15 +59,15 @@ describe('Global Commands Integration (--global flag)', () => {
 
     afterEach(async () => {
         if (tempHome && existsSync(tempHome)) {
-            await rm(tempHome, { recursive: true, force: true });
+            await rm(tempHome, { force: true, recursive: true });
         }
     });
 
     it('installs skills globally into simulated user home directory', async () => {
         const logs: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => logs.push(msg),
             cwd: tempHome,
+            stdout: (msg) => logs.push(msg),
         };
 
         const cmd = createSkillCommand(deps as ProgramDeps);
@@ -91,8 +91,8 @@ describe('Global Commands Integration (--global flag)', () => {
     it('installs rules globally into simulated user home directory', async () => {
         const logs: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => logs.push(msg),
             cwd: tempHome,
+            stdout: (msg) => logs.push(msg),
         };
 
         const cmd = createRuleCommand(deps as ProgramDeps);
@@ -109,8 +109,8 @@ describe('Global Commands Integration (--global flag)', () => {
     it('applies combo globally across IDE destinations and records combo entry', async () => {
         const logs: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => logs.push(msg),
             cwd: tempHome,
+            stdout: (msg) => logs.push(msg),
         };
 
         const cmd = createComboCommand(deps as ProgramDeps);
@@ -130,8 +130,8 @@ describe('Global Commands Integration (--global flag)', () => {
     it('updates globally installed assets when update --global is invoked', async () => {
         const logs: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => logs.push(msg),
             cwd: tempHome,
+            stdout: (msg) => logs.push(msg),
         };
 
         // Preinstall a skill globally
@@ -150,8 +150,8 @@ describe('Global Commands Integration (--global flag)', () => {
     it('installs skills globally into specific IDE directory when --tool cursor is specified', async () => {
         const logs: string[] = [];
         const deps: Partial<ProgramDeps> = {
-            stdout: (msg) => logs.push(msg),
             cwd: tempHome,
+            stdout: (msg) => logs.push(msg),
         };
 
         const cmd = createSkillCommand(deps as ProgramDeps);

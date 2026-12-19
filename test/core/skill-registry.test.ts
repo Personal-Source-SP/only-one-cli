@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { SKILLS } from '@assets/skills/index.js';
 import { describe, expect, it } from 'vitest';
 
+import { resolvePackageRoot } from '@/core/runtime/package-root.js';
+
 const SDLC_SKILLS = [
     'only-one-idea',
     'only-one-plan',
@@ -16,7 +18,6 @@ const SDLC_SKILLS = [
     'only-one-evolve',
     'only-one-flash',
 ];
-import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 const packageRoot = resolvePackageRoot(import.meta.url);
 const skillsDir = join(packageRoot, 'assets/agents/skills');
@@ -46,8 +47,8 @@ describe('skill registry integrity', () => {
 
         expect(skill).toMatchObject({
             version: '0.0.1',
-            source: 'ayghri/i-have-adhd',
             sourceType: 'skills.sh',
+            source: 'ayghri/i-have-adhd',
         });
         expect(existsSync(join(skillsDir, 'i-have-adhd'))).toBe(false);
     });
@@ -63,9 +64,9 @@ describe('skill registry integrity', () => {
 
             expect(skill).toMatchObject({
                 version: '0.0.2',
-                source: 'intent-driven-dev/skills',
                 sourceType: 'skills.sh',
                 skillPath: expected.skillPath,
+                source: 'intent-driven-dev/skills',
             });
             expect(existsSync(join(skillsDir, expected.name))).toBe(false);
         }
@@ -86,9 +87,9 @@ describe('skill registry integrity', () => {
 
             expect(skill, `ECC skill '${name}' must be registered`).toMatchObject({
                 version: '0.0.1',
-                source: 'affaan-m/everything-claude-code',
                 sourceType: 'skills.sh',
                 skillPath: `skills/${name}/SKILL.md`,
+                source: 'affaan-m/everything-claude-code',
             });
             expect(existsSync(join(skillsDir, name))).toBe(false);
         }

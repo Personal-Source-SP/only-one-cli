@@ -13,7 +13,7 @@ afterEach(async () => {
     while (tempDirs.length > 0) {
         const dir = tempDirs.pop();
 
-        if (dir) await fs.rm(dir, { recursive: true, force: true });
+        if (dir) await fs.rm(dir, { force: true, recursive: true });
     }
 });
 
@@ -26,8 +26,8 @@ describe('only-one setup --linter', () => {
         const outputs: string[] = [];
         const deps: ProgramDeps = {
             cwd: dir,
-            stdout: (msg) => outputs.push(msg),
             stderr: () => {},
+            stdout: (msg) => outputs.push(msg),
         };
 
         await createSetupCommand(deps).parseAsync(['node', 'setup', dir, '--linter', '--dry-run', '--json']);
@@ -47,8 +47,8 @@ describe('only-one setup --linter', () => {
         const outputs: string[] = [];
         const deps: ProgramDeps = {
             cwd: dir,
-            stdout: (msg) => outputs.push(msg),
             stderr: () => {},
+            stdout: (msg) => outputs.push(msg),
         };
 
         await createSetupCommand(deps).parseAsync([

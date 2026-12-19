@@ -14,20 +14,20 @@ describe('only-one-review Hybrid Deduplicator & Fail-Closed Verifier', () => {
     it('gộp finding trùng evidence giữa nhiều chiều và giữ severity cao nhất', () => {
         const deduped = deduplicateFindings([
             {
-                dimension: 'quality',
                 ok: true,
-                findings: [{ title: 'Raw SQL', severity: 'MEDIUM', file: 'src/db.ts', evidence: 'db.query(rawSql)' }],
+                dimension: 'quality',
+                findings: [{ title: 'Raw SQL', file: 'src/db.ts', severity: 'MEDIUM', evidence: 'db.query(rawSql)' }],
             },
             {
-                dimension: 'security',
                 ok: true,
+                dimension: 'security',
                 findings: [
                     {
-                        title: 'SQL Injection',
-                        severity: 'CRITICAL',
                         file: 'src/db.ts',
-                        evidence: 'db.query(rawSql)',
+                        severity: 'CRITICAL',
+                        title: 'SQL Injection',
                         proof: 'Unsanitized input',
+                        evidence: 'db.query(rawSql)',
                     },
                 ],
             },
@@ -40,12 +40,12 @@ describe('only-one-review Hybrid Deduplicator & Fail-Closed Verifier', () => {
 
     it('chỉ hạ lỗi xuống advisory khi skeptic bác bỏ với confidence >= 0.8', () => {
         const blocking = [
-            { id: 'REV-HIGH-001', title: 'FP', severity: 'HIGH' as const, file: 'a.ts', evidence: 'x', dimensions: ['quality'] },
-            { id: 'REV-HIGH-002', title: 'Uncertain', severity: 'HIGH' as const, file: 'b.ts', evidence: 'y', dimensions: ['quality'] },
+            { title: 'FP', file: 'a.ts', evidence: 'x', id: 'REV-HIGH-001', dimensions: ['quality'], severity: 'HIGH' as const },
+            { file: 'b.ts', evidence: 'y', id: 'REV-HIGH-002', title: 'Uncertain', dimensions: ['quality'], severity: 'HIGH' as const },
         ];
         const out = evaluateSkepticVerdicts(blocking, {
-            'REV-HIGH-001': { isReal: false, confidence: 0.9, reasoning: 'Guarded upstream' },
             'REV-HIGH-002': { isReal: false, confidence: 0.6, reasoning: 'Not sure' },
+            'REV-HIGH-001': { isReal: false, confidence: 0.9, reasoning: 'Guarded upstream' },
         });
         expect(out.advisory.map((f) => f.id)).toEqual(['REV-HIGH-001']);
         expect(out.blocking.map((f) => f.id)).toEqual(['REV-HIGH-002']);
@@ -53,7 +53,7 @@ describe('only-one-review Hybrid Deduplicator & Fail-Closed Verifier', () => {
     });
 
     it('giữ trạng thái fail-closed khi chiều reviewer thất bại hoặc verdict null', () => {
-        const deduped = deduplicateFindings([{ dimension: 'security', ok: false, error: 'timeout', findings: [] }]);
+        const deduped = deduplicateFindings([{ ok: false, findings: [], error: 'timeout', dimension: 'security' }]);
         expect(deduped.incomplete).toBe(true);
         expect(deduped.failedDimensions).toHaveLength(1);
         const out = evaluateSkepticVerdicts([], {}, deduped.failedDimensions);

@@ -29,7 +29,6 @@ export function createComboCommand(deps: ProgramDeps): Command {
         .action(async (pathArg: string | undefined, namesArg: string | undefined, options: ComboCommandOptions) => {
             const targetDir = options.global ? homedir() : pathArg;
             const { projectDir, availableCombos } = await loadComboManifestsStep(deps, targetDir);
-
             if (!availableCombos?.length) {
                 return;
             }
@@ -45,7 +44,6 @@ export function createComboCommand(deps: ProgramDeps): Command {
                 targetTools,
                 Boolean(options.global),
             );
-
             if (!selectedComboNames?.length) {
                 deps.stdout('No combos selected. Exiting.');
 
@@ -58,7 +56,6 @@ export function createComboCommand(deps: ProgramDeps): Command {
                 const combo = availableCombos.find(
                     (c) => c.id.toLowerCase() === comboName.toLowerCase() || c.name.toLowerCase() === comboName.toLowerCase(),
                 );
-
                 if (!combo) {
                     throw new Error(`Combo '${comboName}' not found in assets/combos`);
                 }
@@ -84,6 +81,5 @@ export function createComboCommand(deps: ProgramDeps): Command {
                 await executeAndReportComboStep(deps, projectDir, combo, targetTools, overwriteList, options, ignoreTargets);
             }
         });
-
     return cmd;
 }
