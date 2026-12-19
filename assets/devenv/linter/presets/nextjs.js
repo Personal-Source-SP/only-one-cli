@@ -3,7 +3,7 @@ import { reactjsPreset } from './reactjs.js';
 export const nextjsPresetMeta = {
     id: 'presets/nextjs',
     group: 'nextjs',
-    version: '1.2.0',
+    version: '1.3.0',
     extends: ['reactjs'],
     requiredPlugins: [
         'eslint-config-next',
@@ -54,6 +54,19 @@ export const nextjsScopedConfigs = [
     {
         files: ['src/app/**/page.tsx'],
         rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] },
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [
+                        { name: 'next-i18next', message: 'Use next-intl instead of legacy next-i18next.' },
+                    ],
+                },
+            ],
+        },
     },
 ];
 

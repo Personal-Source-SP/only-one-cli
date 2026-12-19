@@ -3,13 +3,10 @@ import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
 import { asyncSafetyRule } from '../../../assets/devenv/linter/rules/clean-code/async-safety.js';
-import { noDbCouplingInDtoRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-coupling-in-dto.js';
-import { noDbInControllerRule } from '../../../assets/devenv/linter/rules/nestjs/no-db-in-controller.js';
-import { noEntityInSharedRule } from '../../../assets/devenv/linter/rules/nestjs/no-entity-in-shared.js';
+import { layerBoundariesRule } from '../../../assets/devenv/linter/rules/nestjs/layer-boundaries.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
-import { noHttpInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-http-in-service.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
-import { noServerImportInClientRule } from '../../../assets/devenv/linter/rules/nextjs/no-server-import-in-client.js';
+import { clientBoundaryRule } from '../../../assets/devenv/linter/rules/nextjs/client-boundary.js';
 import { noRawFetchInUiRule } from '../../../assets/devenv/linter/rules/reactjs/no-raw-fetch-in-ui.js';
 import { typeConventionsRule } from '../../../assets/devenv/linter/rules/reactjs/type-conventions.js';
 import { noTrivialAssertionsRule } from '../../../assets/devenv/linter/rules/tests/no-trivial-assertions.js';
@@ -45,18 +42,18 @@ describe('Grouped ESLint v9 Custom Rules', () => {
     });
 
     it('validates nestjs rules', () => {
-        tsRuleTester.run('no-db-in-controller', noDbInControllerRule, {
+        tsRuleTester.run('layer-boundaries-controller', layerBoundariesRule, {
             valid: [{ code: 'import { UserService } from "./user.service";', filename: 'user.controller.ts' }],
             invalid: [
                 {
                     code: 'import { EntityManager } from "@mikro-orm/core";',
                     filename: 'user.controller.ts',
-                    errors: [{ messageId: 'noDbInController' }],
+                    errors: [{ messageId: 'noDbInController' }, { messageId: 'noDbInController' }],
                 },
             ],
         });
 
-        tsRuleTester.run('no-http-in-service', noHttpInServiceRule, {
+        tsRuleTester.run('layer-boundaries-service', layerBoundariesRule, {
             valid: [{ code: 'import { Injectable } from "@nestjs/common";', filename: 'user.service.ts' }],
             invalid: [
                 {
@@ -78,7 +75,7 @@ describe('Grouped ESLint v9 Custom Rules', () => {
             ],
         });
 
-        tsRuleTester.run('no-db-coupling-in-dto', noDbCouplingInDtoRule, {
+        tsRuleTester.run('layer-boundaries-dto', layerBoundariesRule, {
             valid: [{ code: 'import { IsString } from "class-validator";', filename: 'dtos/create-user.dto.ts' }],
             invalid: [
                 {
@@ -100,7 +97,7 @@ describe('Grouped ESLint v9 Custom Rules', () => {
             ],
         });
 
-        tsRuleTester.run('no-entity-in-shared', noEntityInSharedRule, {
+        tsRuleTester.run('layer-boundaries-shared', layerBoundariesRule, {
             valid: [{ code: 'export const formatDate = (d: Date) => d.toISOString();', filename: 'src/shared/date.ts' }],
             invalid: [
                 {
@@ -149,11 +146,13 @@ describe('Grouped ESLint v9 Custom Rules', () => {
             ],
         });
 
-        tsRuleTester.run('no-server-import-in-client', noServerImportInClientRule, {
-            valid: [{ code: '"use client";\nimport { useState } from "react";', filename: 'Widget.tsx' }],
+        tsRuleTester.run('client-boundary', clientBoundaryRule, {
+            valid: [
+                { code: '"use client";\nimport { useState } from "react";\nexport const W = () => useState(0);', filename: 'Widget.tsx' },
+            ],
             invalid: [
                 {
-                    code: '"use client";\nimport fs from "node:fs";',
+                    code: '"use client";\nimport fs from "node:fs";\nexport function Bad() { return <button onClick={() => {}}>x</button>; }',
                     filename: 'Widget.tsx',
                     errors: [{ messageId: 'noServerImportInClient' }],
                 },

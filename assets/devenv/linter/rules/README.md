@@ -1,6 +1,14 @@
 # Only-One Custom AST Rules Reference
 
-Bộ **43 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
+Bộ **37 custom standalone ESM rules** (mức `'error'`) phân theo **9 nhóm thư mục** trong `eslint-rules/rules/`.
+
+## Rule hợp nhất & Strict Blueprint mới (BE/FE)
+- `nestjs/layer-boundaries`: Hợp nhất kiểm soát boundary cho controller, service, dto và `shared/` (`noDbInController`, `noHttpInService`, `noDbCouplingInDto`, `noEntityInShared`).
+- `nestjs/controller-conventions`: Hợp nhất ordering endpoint, custom REST decorator và cấm response envelope thủ công.
+- `nestjs/profile-conventions`: Bắt buộc `*.profile.ts` kế thừa `AutomapperProfile` và cấm import ORM/repository.
+- `nestjs/blueprint-base-classes` *(opt-in)*: Kiểm tra `BaseController`/`BaseService`/`AbstractEntity` và `@Access`/`@Auth`.
+- `nextjs/client-boundary`: Hợp nhất cấm server-only import và cấm `'use client'` thừa.
+- `nextjs/app-router-conventions`: Hợp nhất colocation, subfolder parts, no wrapper page và page export isolation (hỗ trợ `allowedRouteFiles`).
 
 ## 1. `architecture/` (2 rules)
 | Tên rule | Mô tả làm gì |

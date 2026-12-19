@@ -11,8 +11,7 @@ import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 
 import { architecturalBoundariesRule } from '../../../assets/devenv/linter/rules/architecture/architectural-boundaries.js';
 import { directoryConventionsRule } from '../../../assets/devenv/linter/rules/architecture/directory-conventions.js';
 import { classMemberOrderingRule } from '../../../assets/devenv/linter/rules/nestjs/class-member-ordering.js';
-import { controllerResponseRule } from '../../../assets/devenv/linter/rules/nestjs/controller-response.js';
-import { controllerStructureRule } from '../../../assets/devenv/linter/rules/nestjs/controller-structure.js';
+import { controllerConventionsRule } from '../../../assets/devenv/linter/rules/nestjs/controller-conventions.js';
 import { noHardcodedExceptionStringRule } from '../../../assets/devenv/linter/rules/nestjs/no-hardcoded-exception-string.js';
 import { noTypesInServiceRule } from '../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
 import { memberOrderingRule } from '../../../assets/devenv/linter/rules/typescript/member-ordering.js';
@@ -26,7 +25,7 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('Consolidated ESLint Rules & Manifest', () => {
-    it('keeps 43 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
+    it('keeps 37 standalone rules across 11 groups with error defaultSeverity and README docs', () => {
         expect(manifest.groups).toEqual([
             'architecture',
             'typescript',
@@ -40,8 +39,8 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             'design-system',
             'i18n',
         ]);
-        expect(manifest.rules).toHaveLength(43);
-        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(43);
+        expect(manifest.rules).toHaveLength(37);
+        expect(Object.keys(customRulesPlugin.rules)).toHaveLength(37);
 
         const ids = new Set(manifest.rules.map((r) => r.id));
         const removedIds = [
@@ -65,6 +64,18 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             'nestjs/bank-driver-layout',
             'nestjs/require-automap-decorator',
             'nextjs/react-hooks-order',
+            'nestjs/no-db-in-controller',
+            'nestjs/no-http-in-service',
+            'nestjs/no-db-coupling-in-dto',
+            'nestjs/no-entity-in-shared',
+            'nestjs/controller-structure',
+            'nestjs/controller-response',
+            'nextjs/no-server-import-in-client',
+            'nextjs/no-unnecessary-use-client',
+            'nextjs/app-colocation',
+            'nextjs/app-parts',
+            'nextjs/no-wrapper-page',
+            'nextjs/page-file-isolation',
         ];
 
         for (const removed of removedIds) {
@@ -238,32 +249,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             ],
         });
 
-        tsRuleTester.run('controller-response', controllerResponseRule, {
-            valid: [
-                { code: 'class C { get() { return new UserDto(); } }', filename: 'u.controller.ts' },
-                { code: 'class C { get() { return this.svc.find(); } }', filename: 'u.controller.ts' },
-                {
-                    code: 'class C { get() { return { id: 1 }; } }',
-                    filename: 'u.controller.ts',
-                    options: [{ requireDtoResponse: false }],
-                },
-            ],
-            invalid: [
-                {
-                    code: 'class C { get() { return { id: 1 }; } }',
-                    filename: 'u.controller.ts',
-                    errors: [{ messageId: 'forbidObjectLiteralReturn' }],
-                },
-                {
-                    code: 'class C { get() { return { statusCode: 200, data: [] }; } }',
-                    filename: 'u.controller.ts',
-                    options: [{ requireDtoResponse: false }],
-                    errors: [{ messageId: 'forbidManualResponseWrapper' }],
-                },
-            ],
-        });
-
-        tsRuleTester.run('controller-structure', controllerStructureRule, {
+        tsRuleTester.run('controller-conventions', controllerConventionsRule, {
             valid: [
                 {
                     code: 'class C {\n@Get({ summary: "ok", responseDto: Dto }) a() {}\n@Post({ summary: "ok", responseDto: Dto }) b() {}\n}',

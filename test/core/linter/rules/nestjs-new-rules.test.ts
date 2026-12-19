@@ -4,7 +4,7 @@ import { describe, it } from 'vitest';
 
 import { classMemberOrderingRule } from '../../../../assets/devenv/linter/rules/nestjs/class-member-ordering.js';
 import { dtoLayoutRule } from '../../../../assets/devenv/linter/rules/nestjs/dto-layout.js';
-import { noEntityInSharedRule } from '../../../../assets/devenv/linter/rules/nestjs/no-entity-in-shared.js';
+import { layerBoundariesRule } from '../../../../assets/devenv/linter/rules/nestjs/layer-boundaries.js';
 import { noTypesInServiceRule } from '../../../../assets/devenv/linter/rules/nestjs/no-types-in-service.js';
 
 const tsRuleTester = new RuleTester({
@@ -96,8 +96,8 @@ describe('NestJS New & Upgraded ESLint Rules', () => {
         });
     });
 
-    it('validates upgraded nestjs/no-entity-in-shared allowing modules constants', () => {
-        tsRuleTester.run('no-entity-in-shared', noEntityInSharedRule, {
+    it('validates upgraded nestjs/layer-boundaries allowing modules constants in shared', () => {
+        tsRuleTester.run('layer-boundaries', layerBoundariesRule, {
             valid: [
                 {
                     code: 'import { USER_ERR } from "@/modules/user/constants/errors";',

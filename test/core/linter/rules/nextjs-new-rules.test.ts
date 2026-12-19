@@ -2,8 +2,7 @@ import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
-import { appPartsRule } from '../../../../assets/devenv/linter/rules/nextjs/app-parts.js';
-import { noWrapperPageRule } from '../../../../assets/devenv/linter/rules/nextjs/no-wrapper-page.js';
+import { appRouterConventionsRule } from '../../../../assets/devenv/linter/rules/nextjs/app-router-conventions.js';
 import { typesPerEntityRule } from '../../../../assets/devenv/linter/rules/nextjs/types-per-entity.js';
 import { declarationOrderRule } from '../../../../assets/devenv/linter/rules/reactjs/declaration-order.js';
 import { jsxSpacingRule } from '../../../../assets/devenv/linter/rules/reactjs/jsx-spacing.js';
@@ -70,8 +69,8 @@ describe('Next.js New & Upgraded ESLint Rules', () => {
         });
     });
 
-    it('validates nextjs/app-parts', () => {
-        tsxRuleTester.run('app-parts', appPartsRule, {
+    it('validates nextjs/app-router-conventions (parts)', () => {
+        tsxRuleTester.run('app-router-conventions', appRouterConventionsRule, {
             valid: [
                 { code: 'export { UserModal } from "./UserModal";', filename: '/repo/src/app/users/components/index.ts' },
                 { code: 'export const STATUS = "ACTIVE";', filename: '/repo/src/app/users/constants/status.ts' },
@@ -116,8 +115,8 @@ describe('Next.js New & Upgraded ESLint Rules', () => {
         });
     });
 
-    it('validates nextjs/no-wrapper-page', () => {
-        tsxRuleTester.run('no-wrapper-page', noWrapperPageRule, {
+    it('validates nextjs/app-router-conventions (wrapper)', () => {
+        tsxRuleTester.run('app-router-conventions', appRouterConventionsRule, {
             valid: [
                 {
                     code: 'import { UsersView } from "./components";\nexport default function Page() { return <UsersView />; }',

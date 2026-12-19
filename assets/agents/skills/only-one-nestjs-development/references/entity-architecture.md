@@ -13,17 +13,17 @@ Entities map domain persistence models to database tables, columns, indexes, and
 
 ```ts
 import { AutoMap } from '@automapper/classes';
-import { Column, Entity, Index, ManyToOne, OneToMany } from 'typeorm';
-import { AbstractEntity } from '@/common/abstract.entity';
+import { Column, Entity, ManyToOne, OneToMany, Unique } from 'typeorm';
+import { AbstractEntity } from '@/common/entities/abstract.entity';
 
-@Entity({ tableName: 'features' })
-@Unique({ properties: ['code'], options: { cond: { deletedAt: null } } })
+@Entity({ name: 'features', synchronize: false })
+@Unique(['code'])
 export class FeatureEntity extends AbstractEntity {
-  @Property({ length: 100 })
+  @Column({ length: 100 })
   @AutoMap()
   code!: string;
 
-  @Property({ default: true })
+  @Column({ default: true })
   @AutoMap()
   enabled = true;
 

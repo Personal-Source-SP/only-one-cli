@@ -27,15 +27,11 @@ export class FeatureProfile extends AutomapperProfile {
         FeatureDto,
         forMember(
           (dest) => dest.owner,
-          mapWith(OwnerDto, OwnerEntity, (src) =>
-            src.owner && wrap(src.owner).isInitialized() ? src.owner : null,
-          ),
+          mapWith(OwnerDto, OwnerEntity, (src) => src.owner ?? null),
         ),
         forMember(
           (dest) => dest.items,
-          mapWith(ItemDto, ItemEntity, (src) =>
-            src.items?.isInitialized() ? src.items.getItems() : [],
-          ),
+          mapWith(ItemDto, ItemEntity, (src) => src.items ?? []),
         ),
       );
 

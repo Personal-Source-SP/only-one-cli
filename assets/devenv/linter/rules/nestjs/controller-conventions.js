@@ -43,10 +43,10 @@ function getEndpointInfo(member) {
     return null;
 }
 
-export const controllerStructureRule = {
+export const controllerConventionsRule = {
     meta: {
-        type: 'layout',
-        docs: { description: 'Order controller endpoints and require custom REST decorators with metadata keys' },
+        type: 'problem',
+        docs: { description: 'Order controller endpoints, require custom REST decorators, and forbid raw response envelopes' },
         fixable: 'code',
         schema: [
             {
@@ -56,6 +56,13 @@ export const controllerStructureRule = {
                     requireRestApiDecorator: { type: 'boolean' },
                     requiredOptionKeys: { type: 'array', items: { type: 'string' } },
                     decoratorImportHint: { type: 'string' },
+                    requireDtoResponse: { type: 'boolean' },
+                    noManualEnvelope: { type: 'boolean' },
+                    forbiddenKeys: { type: 'array', items: { type: 'string' } },
+                    forbiddenPairs: {
+                        type: 'array',
+                        items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 },
+                    },
                 },
                 additionalProperties: false,
             },
@@ -64,6 +71,8 @@ export const controllerStructureRule = {
             invalidEndpointOrder: 'Endpoint "{{name}}" (@{{httpMethod}} "{{routePath}}") violates ordering.',
             forbidNestCommonHttpDecorator: 'Import {{name}} from {{hint}} instead of @nestjs/common.',
             requireRestApiOptionsObject: 'Decorator @{{name}}(...) must pass an options object containing {{keys}}.',
+            forbidObjectLiteralReturn: 'Return a Response DTO class or service result instead of a raw object literal.',
+            forbidManualResponseWrapper: 'Do not manually wrap standard response envelopes in controllers; return DTO data directly.',
         },
     },
     create(context) {
@@ -74,6 +83,10 @@ export const controllerStructureRule = {
         const checkDecorator = opts.requireRestApiDecorator !== false;
         const requiredKeys = opts.requiredOptionKeys || ['summary', 'responseDto'];
         const hint = opts.decoratorImportHint || 'custom REST decorators';
+        const checkDto = opts.requireDtoResponse !== false;
+        const checkEnvelope = opts.noManualEnvelope !== false;
+        const forbiddenKeys = opts.forbiddenKeys || ['statusCode', 'isSuccess'];
+        const forbiddenPairs = opts.forbiddenPairs || [['data', 'message']];
         const sourceCode = context.sourceCode;
 
         return {
@@ -115,7 +128,19 @@ export const controllerStructureRule = {
                     context.report({ node, messageId: 'requireRestApiOptionsObject', data: { name, keys: requiredKeys.join(', ') } });
                 }
             },
+            'MethodDefinition ReturnStatement'(node) {
+                const arg = node.argument;
+                if (!arg || arg.type !== 'ObjectExpression') return;
+                if (checkDto) context.report({ node: arg, messageId: 'forbidObjectLiteralReturn' });
+                if (checkEnvelope) {
+                    const keys = new Set(arg.properties.map((p) => p.key?.name || p.key?.value).filter(Boolean));
+                    const hasKey = forbiddenKeys.some((k) => keys.has(k));
+                    const hasPair = forbiddenPairs.some(([a, b]) => keys.has(a) && keys.has(b));
+                    if (hasKey || hasPair) context.report({ node, messageId: 'forbidManualResponseWrapper' });
+                }
+            },
         };
     },
 };
-export default controllerStructureRule;
+
+export default controllerConventionsRule;

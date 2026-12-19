@@ -1,15 +1,8 @@
+const SERVER_ONLY_PATTERN = /^(?:node:)?(?:fs|path|child_process|crypto|net|tls)(?:\/|$)|^(?:server-only|prisma|@mikro-orm|typeorm|pg|mysql2|ioredis)(?:\/|$)|[/\\]server[/\\]/;
 const BROWSER_GLOBALS = new Set([
-    'window',
-    'document',
-    'navigator',
-    'localStorage',
-    'sessionStorage',
-    'IntersectionObserver',
-    'ResizeObserver',
-    'MutationObserver',
-    'matchMedia',
+    'window', 'document', 'navigator', 'localStorage', 'sessionStorage',
+    'IntersectionObserver', 'ResizeObserver', 'MutationObserver', 'matchMedia',
 ]);
-
 const CLIENT_REACT_APIS = new Set(['createContext', 'forwardRef', 'createPortal']);
 const HOOK_NAME = /^use[A-Z]/;
 const EVENT_ATTR = /^on[A-Z]/;
@@ -24,31 +17,28 @@ const isObjectKey = (node) => {
     if (parent.type === 'Property' && parent.key === node && !parent.computed) return true;
     if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) return true;
     if (parent.type === 'ImportSpecifier' || parent.type === 'ImportDefaultSpecifier') return true;
-    if (parent.type === 'VariableDeclarator' && parent.id === node) return true;
-    return false;
+    return parent.type === 'VariableDeclarator' && parent.id === node;
 };
 
-export const noUnnecessaryUseClientRule = {
+export const clientBoundaryRule = {
     meta: {
-        type: 'suggestion',
-        docs: { description: 'Disallow unnecessary "use client" directive when file has no client signals' },
+        type: 'problem',
+        docs: { description: 'Enforce Next.js "use client" boundary: block server-only imports and disallow unnecessary directives' },
         schema: [
             {
                 type: 'object',
-                properties: {
-                    allowedImports: { type: 'array', items: { type: 'string' } },
-                },
+                properties: { allowedImports: { type: 'array', items: { type: 'string' } } },
                 additionalProperties: false,
             },
         ],
         messages: {
+            noServerImportInClient: 'Cannot import server-only module "{{source}}" inside a "use client" file.',
             unnecessaryUseClient: 'Directive "use client" is unnecessary; remove it to keep this module server-compatible.',
         },
     },
     create(context) {
         const filename = (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
-        if (/\/page\.tsx$/.test(filename)) return {};
-
+        const isPage = /\/page\.tsx$/.test(filename);
         const allowedImports = context.options?.[0]?.allowedImports ?? [];
         let directiveNode = null;
         let needsClient = false;
@@ -59,9 +49,12 @@ export const noUnnecessaryUseClientRule = {
                 if (isClientDirective(first)) directiveNode = first;
             },
             ImportDeclaration(node) {
-                if (!directiveNode || needsClient) return;
+                if (!directiveNode) return;
                 const source = node.source?.value;
-                if (typeof source === 'string' && allowedImports.some((pkg) => source === pkg || source.startsWith(`${pkg}/`))) {
+                if (typeof source === 'string' && SERVER_ONLY_PATTERN.test(source)) {
+                    context.report({ node, messageId: 'noServerImportInClient', data: { source } });
+                }
+                if (!needsClient && typeof source === 'string' && allowedImports.some((pkg) => source === pkg || source.startsWith(`${pkg}/`))) {
                     needsClient = true;
                 }
             },
@@ -81,7 +74,7 @@ export const noUnnecessaryUseClientRule = {
                 if (BROWSER_GLOBALS.has(node.name) && !isObjectKey(node)) needsClient = true;
             },
             'Program:exit'() {
-                if (directiveNode && !needsClient) {
+                if (directiveNode && !isPage && !needsClient) {
                     context.report({ node: directiveNode, messageId: 'unnecessaryUseClient' });
                 }
             },
@@ -89,4 +82,4 @@ export const noUnnecessaryUseClientRule = {
     },
 };
 
-export default noUnnecessaryUseClientRule;
+export default clientBoundaryRule;

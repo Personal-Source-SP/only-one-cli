@@ -10,7 +10,10 @@ description: MUST use when creating, modifying, reviewing, or refactoring NestJS
 This skill enforces enterprise architectural standards, patterns, and reuse-first principles across NestJS backend services.
 
 ## Deterministic ESLint Enforcement (`assets/devenv/linter/combos.json` — `nestjs-api`)
-- `[ENFORCED BY ESLINT]`: `architecture/*`, `typescript/*` (`member-ordering`), `clean-code/*` (`async-safety`), `imports/*`, `nestjs/*` (`enum-conventions`, `class-member-ordering`, `controller-response`, `controller-structure`, `dto-layout`), `tests/*`, `jest/*` (Jest only). Run `/only-one-eslint-setup` to enable them.
+- `[ENFORCED BY ESLINT]`: `architecture/architectural-boundaries`, `architecture/directory-conventions`, `typescript/member-ordering`, `clean-code/async-safety`, `nestjs/layer-boundaries`, `nestjs/controller-conventions`, `nestjs/class-member-ordering`, `nestjs/dto-layout`, `nestjs/enum-conventions`, `nestjs/profile-conventions`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, opt-in `nestjs/blueprint-base-classes`. Run `/only-one-eslint-setup` to enable them.
+- `[REPO STRUCTURE GATE]`: Run `check-structure.ts` (`validateNestStructure`) before reporting completion. Stop and ask the user before creating any directory outside the Strict Blueprint allowlist (`src/{common,constant,database,decorators,exceptions,filters,guards,interceptors,interfaces,migrations,modules,shared,types}` and module `{constants,controllers,dtos,entities,enums,helpers,interfaces,profiles,services,_tests}`).
+- **AutoMapper Mandate**: Keep `*.profile.ts` extending `AutomapperProfile` (`@automapper/nestjs`, `@automapper/core`, `@automapper/classes`) — never put DB/ORM calls inside profiles.
+- **Enforcement Priority**: ESLint plugin rules (`'error'`) → ESLint custom rules → `check-structure.ts` → this skill (only rules ESLint cannot check).
 
 ## 0. Mandatory Reuse-First Invariant (Anti-Reinvention Rules)
 

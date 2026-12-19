@@ -61,18 +61,18 @@ describe('Linter Sync Engine', () => {
 
         const result = await applyLinterSync(dir, { stacks: ['clean-code', 'imports', 'nestjs'], severity: 'error' });
         expect(result.copiedFiles.some((f) => f.includes('rules/clean-code/async-safety.js'))).toBe(true);
-        expect(result.copiedFiles.some((f) => f.includes('rules/nestjs/no-db-in-controller.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('rules/nestjs/layer-boundaries.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('presets/clean-code.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('presets/nestjs.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('rules/nextjs/'))).toBe(false);
 
         const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one.config.mjs'), 'utf-8');
-        expect(configContent).toContain("'only-one/no-db-in-controller': 'error'");
+        expect(configContent).toContain("'only-one/layer-boundaries': 'error'");
         expect(configContent).toContain("'only-one/async-safety': 'error'");
         expect(result.proposal.missingPresetPlugins.some((p) => p.preset === 'nestjs')).toBe(true);
 
         const lockfile = await readInstalledLockfile(dir);
-        expect(lockfile.installed.linter?.['nestjs/no-db-in-controller']?.version).toBe('1.0.0');
+        expect(lockfile.installed.linter?.['nestjs/layer-boundaries']?.version).toBe('1.0.0');
     });
 
     it('prunes orphaned linter rules from disk and lockfile when prune is enabled', async () => {
@@ -80,10 +80,10 @@ describe('Linter Sync Engine', () => {
         await applyLinterSync(dir, { stacks: ['clean-code', 'nestjs'], severity: 'warn' });
 
         const res = await applyLinterSync(dir, { stacks: ['clean-code'], prune: true });
-        expect(res.prunedIds).toContain('nestjs/no-db-in-controller');
+        expect(res.prunedIds).toContain('nestjs/layer-boundaries');
 
         const lockfile = await readInstalledLockfile(dir);
-        expect(lockfile.installed.linter?.['nestjs/no-db-in-controller']).toBeUndefined();
+        expect(lockfile.installed.linter?.['nestjs/layer-boundaries']).toBeUndefined();
     });
 
     it('auto-detects tests without jest for vitest repos and detects design-system for antd/tailwind', async () => {

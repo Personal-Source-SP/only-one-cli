@@ -2,7 +2,7 @@ import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import { describe, it } from 'vitest';
 
-import { noUnnecessaryUseClientRule } from '../../../../assets/devenv/linter/rules/nextjs/no-unnecessary-use-client.js';
+import { clientBoundaryRule } from '../../../../assets/devenv/linter/rules/nextjs/client-boundary.js';
 
 const tsxRuleTester = new RuleTester({
     languageOptions: {
@@ -15,7 +15,7 @@ const tsxRuleTester = new RuleTester({
 
 describe('nextjs/no-unnecessary-use-client', () => {
     it('flags unnecessary use client directive and allows valid client signals', () => {
-        tsxRuleTester.run('no-unnecessary-use-client', noUnnecessaryUseClientRule, {
+        tsxRuleTester.run('client-boundary', clientBoundaryRule, {
             valid: [
                 { code: 'export function Card() { return <div>Hi</div>; }', filename: 'src/components/Card.tsx' },
                 {
