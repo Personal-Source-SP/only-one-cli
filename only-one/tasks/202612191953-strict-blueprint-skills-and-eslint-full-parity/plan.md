@@ -525,7 +525,7 @@ flowchart TD
 +export default nestjsStructureRule;
 ```
 
-### 6b. `[NEW]` `assets/devenv/linter/rules/architecture/nextjs-structure.js`
+### 39. `[NEW]` `assets/devenv/linter/rules/architecture/nextjs-structure.js`
 
 - **Status**: `[ ]`
 - **Task Type**: `code`
@@ -614,7 +614,7 @@ flowchart TD
 +export default nextjsStructureRule;
 ```
 
-### 6c. `[DELETE]` `assets/devenv/linter/rules/architecture/directory-conventions.js`
+### 40. `[DELETE]` `assets/devenv/linter/rules/architecture/directory-conventions.js`
 
 - **Status**: `[ ]`
 - **Task Type**: `code`
@@ -1575,3 +1575,27 @@ flowchart TD
          sourceType: 'local',
      },
 ```
+
+### 41. `[MODIFY]` `assets/devenv/linter/index.js`
+
+- **Status**: `[ ]`
+- **Task Type**: `code`
+- **Wave**: `2 (Track Dev)`
+- **Context**: Thay thế import và export `directory-conventions` bằng `nestjs-structure` và `nextjs-structure`.
+- **Target Symbols / AST Seams**: `customRulesPlugin.rules`.
+- **Invariants**: Đồng bộ 38 rules với `manifest.json`.
+- **Depends On**: `assets/devenv/linter/rules/architecture/nestjs-structure.js`, `assets/devenv/linter/rules/architecture/nextjs-structure.js`.
+
+> **Action**: Đăng ký `nestjs-structure` và `nextjs-structure`, gỡ `directory-conventions`.
+
+### 42. `[MODIFY]` `assets/devenv/linter/rules/README.md`
+
+- **Status**: `[ ]`
+- **Task Type**: `non-code`
+- **Wave**: `2 (Track Dev)`
+- **Context**: Đồng bộ tài liệu rule count (37 → 38), bỏ nhãn opt-in ở `nestjs/blueprint-base-classes`, thay `directory-conventions` bằng `nestjs-structure` & `nextjs-structure`.
+- **Target Symbols / AST Seams**: Rule Reference Table.
+- **Invariants**: Mọi rule name trong `manifest.json` đều có mặt trong `rules/README.md`.
+- **Depends On**: `assets/devenv/linter/manifest.json`.
+
+> **Action**: Cập nhật tài liệu tổng hợp custom rules.
