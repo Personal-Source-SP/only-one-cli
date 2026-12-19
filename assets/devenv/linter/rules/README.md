@@ -209,7 +209,7 @@ const ROLES = ['admin', 'user'] as const;
 | :--- | :--- |
 | `only-one/async-safety` | Bắt buộc `await` các lời gọi `*Async(...)` (`return await` giao cho `@typescript-eslint/return-await`). |
 | `only-one/no-await-in-condition` | Cấm đặt `await` trực tiếp trong `if`/`while`/`for`/ternary (autofix). |
-| `only-one/no-plain-comments` | Cấm comment `//` thường; chỉ cho JSDoc, `TODO`, và directive. |
+| `only-one/no-plain-comments` | Cấm comment vô hiệu hóa rule (`eslint-disable*`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `prettier-ignore`, `biome-ignore`, `oxlint-ignore`) và comment `//` thường; chỉ cho JSDoc, `TODO`, `istanbul`/`c8`. |
 | `only-one/statement-spacing` | Cách dòng trước control/`return`; giữ liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`. |
 | `only-one/prefer-includes` | Gộp so sánh `===` (`||`) hoặc `!==` (`&&`) lặp lại trên cùng một biến sang `[...].includes(x)` (autofix, hỗ trợ `minCount`, mặc định `2`). |
 
@@ -237,8 +237,18 @@ if (exists) { /* ... */ }
 ```
 
 ### `only-one/no-plain-comments`
+- Báo lỗi (không autofix) cho các comment vô hiệu hóa rule: `eslint-disable*`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `prettier-ignore`, `biome-ignore`, `oxlint-ignore`.
+- Báo lỗi (có autofix xóa) cho comment `//` thường; giữ lại JSDoc và `TODO`.
+- **Mẹo chống lách rule**: bật `linterOptions: { noInlineConfig: true }` trong `eslint.config.mjs` để `/* eslint-disable */` không thể tắt chính rule này.
+
 ```ts
-// ❌
+// ❌ Comment vô hiệu hóa rule
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// @ts-ignore
+// @ts-nocheck
+// prettier-ignore
+
+// ❌ Comment thường
 // Kiểm tra và tạo hồ sơ người dùng
 export function createProfile() {}
 
@@ -382,7 +392,7 @@ export function UserPanel({ userId }: IUserPanelProps) { return <div>{userId}</d
 | `only-one/no-default-export-in-components` | Cấm `export default` trong `src/components/`; bắt buộc named export. |
 | `only-one/barrel-imports` | Ép import shared qua alias barrel (`@components`, `@hooks`, `@utils`...); `@utils/server` chỉ dùng ở server. |
 | `only-one/types-per-entity` | File `<entity>.type.ts` trong `src/app/**/types/` chỉ export type của đúng entity đó. |
-| `only-one/prefer-api-hooks` | Ép dùng wrapper `@hooks/api` thay vì import trực tiếp Refine hook, cấm fake/cast object `as unknown as UseCustomDrawerFormResponse` / `UseCustomModalFormResponse`, cấm dùng `useCustomMutationData` với `method: 'delete'`. |
+| `only-one/prefer-api-hooks` | Ép dùng wrapper `@hooks/api`, dùng `API_ENDPOINT`/`RESOURCE` (cấm hardcode endpoint), cấm đọc `process.env` ngoài `src/config/env.ts`, cấm fake/cast `UseCustomDrawerFormResponse`/`UseCustomModalFormResponse`, cấm `method: 'delete'` qua `useCustomMutationData`. |
 
 ### `only-one/app-router-conventions`
 ```text
@@ -438,15 +448,22 @@ export interface IUser {}
 - Chặn import trực tiếp `useDrawerForm`/`useModalForm`/`useTable` (`@refinedev/antd`) và `useList`/`useCustom`/`useCustomMutation` (`@refinedev/core`) bên ngoài `/hooks/api/`.
 - Chặn fake object rồi cast `as unknown as UseCustomDrawerFormResponse` / `UseCustomModalFormResponse`.
 - Chặn gọi `handleCustomMutationData({ method: 'delete', ... })` — bắt buộc dùng `useCustomDelete`.
+- Chặn hardcode `resource` / `url` trong các hook API — bắt buộc dùng `API_ENDPOINT` hoặc `RESOURCE` từ `@constants`.
+- Chặn đọc trực tiếp `process.env` bên ngoài `src/config/env.ts` và `next.config.*` — bắt buộc import từ `@config`.
 
 ```ts
 // ❌
 import { useDrawerForm } from '@refinedev/antd';
+const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+const table = useCustomTable({ resource: '/users' });
 const drawerForm = { close: onClose } as unknown as UseCustomDrawerFormResponse<IItem, IForm>;
-mutate.handleCustomMutationData({ url: '/items/1', method: 'delete' });
+mutate.handleCustomMutationData({ url: API_ENDPOINT.ITEMS, method: 'delete' });
 
 // ✅
-import { useCustomDelete, useCustomDrawerForm } from '@hooks';
+import { ENV } from '@config';
+import { API_ENDPOINT } from '@constants';
+import { useCustomDelete, useCustomDrawerForm, useCustomTable } from '@hooks';
+const table = useCustomTable({ resource: API_ENDPOINT.USERS });
 const drawerForm = useCustomDrawerForm<IItem, IForm>({ resource: API_ENDPOINT.ITEMS });
 const deleteItem = useCustomDelete({ resource: API_ENDPOINT.ITEMS });
 ```

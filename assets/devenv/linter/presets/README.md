@@ -437,6 +437,7 @@ export { formatName, loadConfig, z };
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `react/no-multi-comp` | Mỗi file chỉ khai báo 1 React component. |
+| `react/function-component-definition` | Bắt buộc viết React component bằng arrow function (`export const X = () => ...`). *(Chừa các file mặc định Next.js App Router ở `nextjs.js`.)* |
 | `react/jsx-key` | Bắt buộc prop `key` cho mỗi phần tử render trong danh sách. |
 | `react/no-array-index-key` | Cấm dùng index mảng làm `key` trong JSX. |
 | `react-hooks/rules-of-hooks` | Chỉ gọi Hooks ở top-level component/custom hook. |
@@ -508,13 +509,14 @@ Bắt buộc prop `key` ổn định cho phần tử render trong danh sách; c�
 {items.map((item) => <Row key={item.id} item={item} />)}
 ```
 
-## 5. `nextjs.js` *(kế thừa `reactjs.js`, v1.3.0)*
+## 5. `nextjs.js` *(kế thừa `reactjs.js`, v1.4.0)*
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `no-relative-import-paths/no-relative-import-paths` | Dùng alias `@/` thay cho relative sâu (route `src/app/` cho phép độ sâu 2). |
 | `simple-import-sort/imports` (FE) | Xếp `react`/`next`/package → alias → relative → `.css/.scss`. |
 | `max-lines` (`src/app/**/page.tsx`) | Giới hạn tối đa `300` dòng mỗi file `page.tsx`. |
 | `no-restricted-imports` (`src/**/*.{ts,tsx}`) | Chặn legacy `next-i18next` (khuyến nghị `next-intl` nếu dự án cần i18n). |
+| `react/function-component-definition` *(override `off`)* | Cho phép `export default function` ở các file quy ước Next.js App Router: `page`, `layout`, `loading`, `error`, `global-error`, `not-found`, `forbidden`, `unauthorized`, `template`, `default`. |
 
 ### `no-relative-import-paths/no-relative-import-paths`
 Dùng alias `@/` thay cho relative sâu (route `src/app/` cho phép độ sâu 2).

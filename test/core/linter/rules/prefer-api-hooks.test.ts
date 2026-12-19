@@ -13,7 +13,7 @@ const tsRuleTester = new RuleTester({
 });
 
 describe('nextjs/prefer-api-hooks', () => {
-    it('enforces @hooks/api wrappers, forbids fake form casts, and flags delete via useCustomMutationData', () => {
+    it('enforces @hooks/api wrappers, API_ENDPOINT/RESOURCE constants, env.ts, and clean mutations', () => {
         tsRuleTester.run('prefer-api-hooks', preferApiHooksRule, {
             valid: [
                 {
@@ -29,8 +29,16 @@ describe('nextjs/prefer-api-hooks', () => {
                     filename: 'src/app/(root)/users/components/UserDrawer.tsx',
                 },
                 {
-                    code: "mutate.handleCustomMutationData({ url: '/undo', method: 'post', values: {} });",
+                    code: "const table = useCustomTable({ resource: API_ENDPOINT.USERS });",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                },
+                {
+                    code: "mutate.handleCustomMutationData({ url: API_ENDPOINT.ASSET_DEPOSIT.UNDO, method: 'post', values: {} });",
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                },
+                {
+                    code: 'export const API_URL = process.env.NEXT_PUBLIC_API_URL;',
+                    filename: 'src/config/env.ts',
                 },
             ],
             invalid: [
@@ -56,9 +64,24 @@ describe('nextjs/prefer-api-hooks', () => {
                     errors: [{ messageId: 'noFakeFormResponse', data: { target: 'UseCustomDrawerFormResponse' } }],
                 },
                 {
-                    code: "mutate.handleCustomMutationData({ url: '/items/1', method: 'delete' });",
+                    code: "mutate.handleCustomMutationData({ url: API_ENDPOINT.USERS, method: 'delete' });",
                     filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
                     errors: [{ messageId: 'preferCustomDelete' }],
+                },
+                {
+                    code: "const table = useCustomTable({ resource: '/users' });",
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    errors: [{ messageId: 'hardcodedEndpoint', data: { key: 'resource', hook: 'useCustomTable' } }],
+                },
+                {
+                    code: 'const data = useCustomData({ url: `/users/${id}` });',
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    errors: [{ messageId: 'hardcodedEndpoint', data: { key: 'url', hook: 'useCustomData' } }],
+                },
+                {
+                    code: 'const url = process.env.NEXT_PUBLIC_API_URL;',
+                    filename: 'src/app/(root)/users/hooks/useUsersPage.ts',
+                    errors: [{ messageId: 'directProcessEnv' }],
                 },
             ],
         });

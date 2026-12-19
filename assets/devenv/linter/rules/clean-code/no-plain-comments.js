@@ -1,20 +1,24 @@
 const getFilename = (context) => (context.filename || context.getFilename?.() || '').replace(/\\/g, '/');
 const isTestFile = (filename) => /\.spec\.ts$/.test(filename) || filename.includes('/_tests/');
 
-const ALLOWED_COMMENT = /^\s*(eslint[\s-]|@ts-(expect-error|ignore|nocheck|check)\b|prettier-ignore|istanbul|c8 |TODO\b|\/)/;
+const DISABLE_DIRECTIVE =
+    /^\s*(eslint-disable(?:-next-line|-line)?\b|@ts-(?:ignore|nocheck|expect-error)\b|prettier-ignore\b|biome-ignore\b|oxlint-ignore\b)/;
+const ALLOWED_COMMENT = /^\s*(eslint-(?!disable)|istanbul|c8 |TODO\b|\/)/;
 
 /**
  * Rule `only-one/no-plain-comments`:
- * Disallow `//` and block comments. JSDoc, tool directives (`eslint-*`, `@ts-*`, `prettier-ignore`) and `TODO` stay allowed.
- * The fixer removes the comment. A comment that is the only content of a pair of braces is reported but kept.
+ * Disallow rule-disable directives (`eslint-disable*`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `prettier-ignore`, etc.)
+ * and plain comments. JSDoc, `TODO`, `istanbul`/`c8`, and triple-slash directives stay allowed.
+ * Plain comments are autofixed by removal; disable directives are reported without autofix.
  */
 export const noPlainCommentsRule = {
     meta: {
         type: 'suggestion',
-        docs: { description: 'Disallow plain comments; use clear names or a JSDoc reason' },
+        docs: { description: 'Disallow rule-disable directives and plain comments; use clear names or a JSDoc reason' },
         fixable: 'code',
         schema: [],
         messages: {
+            disableDirective: 'Do not use comments to disable lint, TypeScript, or formatter rules. Fix the underlying violation instead.',
             plainComment: 'Do not use plain comments. Use a clear name, or write the reason as JSDoc.',
         },
     },
@@ -27,7 +31,6 @@ export const noPlainCommentsRule = {
 
         const isAllowed = (comment) => {
             if (comment.type === 'Shebang') return true;
-
             if (comment.type === 'Block' && comment.value.startsWith('*')) return true;
 
             return ALLOWED_COMMENT.test(comment.value);
@@ -58,6 +61,14 @@ export const noPlainCommentsRule = {
         return {
             Program() {
                 for (const comment of sourceCode.getAllComments()) {
+                    if (DISABLE_DIRECTIVE.test(comment.value)) {
+                        context.report({
+                            loc: comment.loc,
+                            messageId: 'disableDirective',
+                        });
+                        continue;
+                    }
+
                     if (isAllowed(comment)) continue;
 
                     const canFix = !isOnlyContentOfBraces(comment);

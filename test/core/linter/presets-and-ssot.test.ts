@@ -38,12 +38,15 @@ describe('Linter Stack Presets & SSOT Rules', () => {
                 expect(severity, `${stack}:${ruleName} must be error`).toBe('error');
             }
 
+            const ALLOWED_SCOPED_OFF = new Set(['nextjs:scoped:react/function-component-definition']);
             const scoped = (preset as { scopedConfigs?: Array<{ rules: Record<string, unknown> }> }).scopedConfigs ?? [];
 
             for (const block of scoped) {
                 for (const [ruleName, config] of Object.entries(block.rules)) {
+                    const key = `${stack}:scoped:${ruleName}`;
+                    if (ALLOWED_SCOPED_OFF.has(key)) continue;
                     const severity = extractSeverity(config);
-                    expect(severity, `${stack}:scoped:${ruleName} must be error`).toBe('error');
+                    expect(severity, `${key} must be error`).toBe('error');
                 }
             }
         }

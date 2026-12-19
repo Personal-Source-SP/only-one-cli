@@ -3,7 +3,7 @@ import { reactjsPreset } from './reactjs.js';
 export const nextjsPresetMeta = {
     id: 'presets/nextjs',
     group: 'nextjs',
-    version: '1.3.0',
+    version: '1.4.0',
     extends: ['reactjs'],
     requiredPlugins: [
         'eslint-config-next',
@@ -54,6 +54,14 @@ export const nextjsScopedConfigs = [
     {
         files: ['src/app/**/page.tsx'],
         rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] },
+    },
+    {
+        files: [
+            'src/app/**/{page,layout,loading,error,global-error,not-found,forbidden,unauthorized,template,default}.tsx',
+        ],
+        rules: {
+            'react/function-component-definition': 'off',
+        },
     },
     {
         files: ['src/**/*.{ts,tsx}'],
