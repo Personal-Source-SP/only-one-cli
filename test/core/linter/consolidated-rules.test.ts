@@ -83,7 +83,7 @@ describe('Consolidated ESLint Rules & Manifest', () => {
             }
         }
 
-        const readmePath = path.resolve(process.cwd(), 'assets/devenv/linter/README.md');
+        const readmePath = path.resolve(process.cwd(), 'assets/devenv/linter/rules/README.md');
         expect(fs.existsSync(readmePath)).toBe(true);
         const readme = fs.readFileSync(readmePath, 'utf-8');
 

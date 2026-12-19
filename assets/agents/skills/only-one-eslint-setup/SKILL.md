@@ -24,6 +24,7 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
    ```
 2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `presetItems`, `missingPresetPlugins`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
 3. **Filter to Essential Rules for Target `src/`**:
+   - Read `assets/devenv/linter/combos.json` to match **1 main combo** (`nextjs-app`, `reactjs-spa`, `nestjs-api`, or `typescript-lib`) and applicable **add-on combos** (`design-system`, `tests-jest`, `tests-vitest`, `i18n`) using `detect.anyDeps`, `detect.noneDeps`, and `detect.requiredDirsAny`.
    - Inspect top-level `src/` structure (distinguish greenfield vs brownfield repos).
    - Match exact semantic presets: `typescript`, `clean-code`, `imports`, `reactjs` (pure React SPA), `nextjs` (extends `reactjs`), `nestjs`, `jest` (ONLY for Jest repos, never Vitest), and `design-system` (`antd` / `tailwindcss`). Enable opt-in rules (`no-manual-memo`, `strict-design-tokens`, `no-raw-ui-primitives`, `strict-i18n`) ONLY when corresponding packages/wrappers exist.
    - Exclude rules tied to directory conventions the target brownfield repo does not adopt (e.g., `src/app/` App Router rules on Pages Router repos; `dtos/requests` or `_tests/` rules when unused), and list excluded rules with reasons in the proposal.

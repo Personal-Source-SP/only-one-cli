@@ -413,7 +413,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-eslint-setup',
-        version: '0.0.4',
+        version: '0.0.5',
         description:
             'Agent-First ESLint v9 setup skill profiling stack, package.json, and src/ structure to sync minimal presets/ + rules/ + protected custom/ with import-only eslint.config.mjs.',
         sourceType: 'local',

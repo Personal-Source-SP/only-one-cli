@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "combos": [
+    {
+      "id": "nextjs-app",
+      "kind": "main",
+      "description": "Next.js App Router frontend (includes ReactJS rules)",
+      "detect": {
+        "anyDeps": ["next"],
+        "requiredDirsAny": ["src/app", "app"]
+      },
+      "presets": ["presets/typescript", "presets/clean-code", "presets/imports", "presets/reactjs", "presets/nextjs"],
+      "ruleGroups": ["architecture", "typescript", "clean-code", "reactjs", "nextjs"],
+      "suggestedAddons": ["design-system", "i18n", "tests-jest", "tests-vitest"]
+    },
+    {
+      "id": "reactjs-spa",
+      "kind": "main",
+      "description": "Standalone ReactJS SPA / Vite frontend without Next.js",
+      "detect": {
+        "anyDeps": ["react"],
+        "noneDeps": ["next"]
+      },
+      "presets": ["presets/typescript", "presets/clean-code", "presets/imports", "presets/reactjs"],
+      "excludePresets": ["presets/nextjs"],
+      "ruleGroups": ["architecture", "typescript", "clean-code", "reactjs"],
+      "suggestedAddons": ["design-system", "i18n", "tests-jest", "tests-vitest"]
+    },
+    {
+      "id": "nestjs-api",
+      "kind": "main",
+      "description": "NestJS Backend API with strict layering and async safety",
+      "detect": {
+        "anyDeps": ["@nestjs/core", "@nestjs/common"]
+      },
+      "presets": ["presets/typescript", "presets/clean-code", "presets/imports", "presets/nestjs"],
+      "ruleGroups": ["architecture", "typescript", "clean-code", "nestjs"],
+      "suggestedAddons": ["tests-jest", "tests-vitest"]
+    },
+    {
+      "id": "typescript-lib",
+      "kind": "main",
+      "description": "Pure TypeScript CLI, SDK, or Node.js library",
+      "detect": {
+        "anyDeps": ["typescript"],
+        "noneDeps": ["react", "next", "@nestjs/core", "@nestjs/common"]
+      },
+      "presets": ["presets/typescript", "presets/clean-code", "presets/imports"],
+      "ruleGroups": ["architecture", "typescript", "clean-code"],
+      "suggestedAddons": ["tests-jest", "tests-vitest"]
+    },
+    {
+      "id": "design-system",
+      "kind": "addon",
+      "description": "TailwindCSS class hygiene, Antd deep-import guard, design tokens, and wrapper rules",
+      "detect": {
+        "anyDeps": ["antd", "tailwindcss"]
+      },
+      "presets": ["presets/design-system"],
+      "ruleGroups": ["design-system"],
+      "optionalRules": ["design-system/no-raw-ui-primitives", "design-system/strict-design-tokens"]
+    },
+    {
+      "id": "tests-jest",
+      "kind": "addon",
+      "description": "Jest preset + custom User Story & assertion quality rules",
+      "detect": {
+        "anyDeps": ["jest", "@jest/globals"]
+      },
+      "presets": ["presets/jest"],
+      "ruleGroups": ["tests"]
+    },
+    {
+      "id": "tests-vitest",
+      "kind": "addon",
+      "description": "Vitest test repos: custom User Story & assertion rules only (no presets/jest)",
+      "detect": {
+        "anyDeps": ["vitest"],
+        "noneDeps": ["jest", "@jest/globals"]
+      },
+      "presets": [],
+      "excludePresets": ["presets/jest"],
+      "ruleGroups": ["tests"]
+    },
+    {
+      "id": "i18n",
+      "kind": "addon",
+      "description": "Hardcoded JSX text guard for internationalized frontends",
+      "detect": {
+        "anyDeps": ["next-intl", "i18next", "react-i18next"]
+      },
+      "presets": [],
+      "ruleGroups": ["i18n"]
+    }
+  ]
+}
