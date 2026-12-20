@@ -26,7 +26,7 @@ export const COMBOS: ComboManifest[] = [
     },
     {
         id: 'only-one-setup',
-        version: '0.0.27',
+        version: '0.0.28',
         name: 'Only One Universal Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
@@ -34,7 +34,19 @@ export const COMBOS: ComboManifest[] = [
         supportedAgents: ['antigravity', 'cursor', 'claude', 'codex'],
         mcps: ['fetch', 'tavily', 'github', 'postgres', 'playwright-browser'],
         packages: ['doubt-driven-development'],
-        subagents: ['codebase-scout', 'terminal-runner', 'browser-tester', 'api-tester', 'security-reviewer', 'skeptic-verifier'],
+        subagents: [
+            'codebase-scout',
+            'terminal-runner',
+            'browser-tester',
+            'api-tester',
+            'security-reviewer',
+            'skeptic-verifier',
+            'github-analyst',
+            'ui-ux-designer',
+            'progress-assistant',
+            'project-ba',
+            'database-advisor',
+        ],
         skills: [
             'i-have-adhd',
             'grill-with-docs',
