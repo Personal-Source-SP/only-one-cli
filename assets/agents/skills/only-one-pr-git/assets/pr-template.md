@@ -1,33 +1,30 @@
 # Pull Request Template
 
-The GitHub PR body MUST be English only and MUST use this exact Markdown structure. Write `N/A` for items that do not apply.
+Nội dung PR trên GitHub PHẢI viết bằng **tiếng Việt** (giữ nguyên tên code symbol, command, và file path bằng tiếng Anh) và PHẢI tuân thủ đúng cấu trúc Markdown dưới đây. Ghi `N/A` cho mục không áp dụng.
 
-## 🎯 Objective
-- (Briefly summarize the new feature, bug fix, or purpose)
-- (Explain WHY this change is necessary)
+## 📌 Task
+- **Task Name:** `<slug hoặc tên thư mục task>`
+- **Branch:** `<tên nhánh nguồn>`
 
-## 🔗 Related Issues
-- Closes # (Extract Issue/Ticket ID from current branch if possible, otherwise `N/A`)
+## 🎯 Mục tiêu
+- (Tóm tắt ngắn gọn tính năng mới, lỗi cần sửa, hoặc mục đích thay đổi)
+- (Giải thích TẠI SAO thay đổi này là cần thiết)
 
-## 🛠️ Technical Changes
-- (List the main changes in logic, components, or file structure)
-- (Briefly explain complex code or important design decisions)
+## 🛠️ Thay đổi kỹ thuật
+- (Liệt kê các thay đổi chính về logic, component, hoặc cấu trúc file)
+- (Giải thích ngắn gọn các đoạn phức tạp hoặc quyết định thiết kế quan trọng)
 
-## ⚠️ Impact & Environment
-- **New Dependencies:** (List packages added to package manifests, or `None`)
-- **Environment Variables:** (List `.env` changes, or `None`)
-- **Database Changes:** (List schema/migration changes, or `None`)
+## ⚠️ Ảnh hưởng & Môi trường
+- **Dependencies mới:** (Liệt kê package mới thêm, hoặc `Không`)
+- **Biến môi trường:** (Liệt kê thay đổi `.env`, hoặc `Không`)
+- **Thay đổi Database:** (Liệt kê schema/migration, hoặc `Không`)
 
-## 📋 Test Cases Coverage
-- **Happy Paths:** (List scenarios where everything works perfectly)
-- **Edge/Negative Cases:** (List validation, error handling, or boundary cases)
+## 📋 Phạm vi kiểm thử
+- **Happy Paths:** (Liệt kê các kịch bản chính chạy đúng)
+- **Edge / Negative Cases:** (Liệt kê kịch bản biên, validate, hoặc xử lý lỗi)
 
-## 🧪 How to test
-- (Provide step-by-step local testing instructions)
+## 🧪 Cách kiểm thử
+- (Hướng dẫn các bước kiểm thử local)
 
 ## 📸 Screenshots
-- *Please drag and drop screenshots or video recordings here if there are UI changes.*
-
-# Vietnamese Summary Rule
-
-The chat summary may be Vietnamese, but it must never be included in the GitHub PR body.
+- *Kéo thả ảnh chụp màn hình hoặc video vào đây nếu có thay đổi UI.*

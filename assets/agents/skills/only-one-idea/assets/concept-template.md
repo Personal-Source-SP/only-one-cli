@@ -2,9 +2,12 @@
 slug: {{slug}}
 created_at: {{created_at}}
 status: concept
+depends_on: []
 ---
 
 # Concept: {{title}}
+
+> **Phụ thuộc (`depends_on`)**: Không *(nếu phụ thuộc task khác, ghi `depends_on: [<slug>]` để đợi đợt teamwork trước xong)*
 
 ## 1. Problem & Goal
 

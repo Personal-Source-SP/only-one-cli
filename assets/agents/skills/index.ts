@@ -307,7 +307,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-idea',
-        version: '0.0.15',
+        version: '0.0.16',
         description:
             'Clarify business problems, define strict scope boundaries, build domain models, update CONTEXT.md & ADRs, and produce a lean concept.md specification.',
         sourceType: 'local',
@@ -315,7 +315,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-plan',
-        version: '0.0.18',
+        version: '0.0.19',
         description:
             'Research current code and create a focused, diff-centric implementation plan with Directory Structure, machine-readable File Changes, Unified Diffs, and Verification.',
         sourceType: 'local',
@@ -323,15 +323,23 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-apply',
-        version: '0.0.15',
+        version: '0.0.16',
         description:
             'Implement tasks from an approved plan.md, debug.md, or selected findings in review.md with dependency-ordered verification.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'test-driven-development', 'ponytail'],
     },
     {
+        name: 'only-one-teamwork',
+        version: '0.0.1',
+        description:
+            'Scan active worktree-no-merge plans, partition disjoint parallel batches, and dispatch Antigravity teamwork workers to run /only-one-apply and auto-open Vietnamese PRs.',
+        sourceType: 'local',
+        requiredSkills: ['only-one-apply', 'only-one-pr-git'],
+    },
+    {
         name: 'only-one-debug',
-        version: '0.0.15',
+        version: '0.0.16',
         description:
             'Perform systematic RCA in a three-section debug.md and formulate executable file-centric patch blocks with a red feedback loop.',
         sourceType: 'local',
@@ -353,7 +361,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-pr-git',
-        version: '0.0.6',
+        version: '0.0.7',
         description: 'Create or update a GitHub PR from the current branch using validated Git state and GitHub MCP.',
         sourceType: 'local',
         requiredMcps: ['github'],

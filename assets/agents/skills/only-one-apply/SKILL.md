@@ -251,7 +251,11 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    - Nếu xảy ra xung đột: Kích hoạt `/only-one-conflict` giải quyết ngay trong worktree.
 2. Hoàn tất theo `apply_mode`:
    - `worktree-auto-merge`: Gọi `mergeWorktreeBack` (mặc định `--no-ff`); nếu nhánh gốc dirty hoặc conflict, giữ nguyên worktree và báo bàn giao `/only-one-conflict`.
-   - `worktree-no-merge`: Giữ nguyên nhánh `task/<slug>` và worktree để người dùng review hoặc chạy `/only-one-pr-git`.
+   - `worktree-no-merge`:
+     1. Call `pushWorktreeBranch` to push `task/<slug>` safely (no `--force`, protected branches blocked).
+     2. Automatically hand off to `/only-one-pr-git --cwd .worktrees/<slug> --branch main --task <slug> --auto` to open a real Vietnamese PR containing `Task Name` (skip confirmation only during this automated handoff).
+     3. Record `branch` and `pr_url` in `plan.md` frontmatter via a single `edit_file` call at close-out.
+     4. Call `cleanupWorktree` only after receiving a valid `pr_url` (keep the remote branch); on failure, keep the local worktree and report the reason.
    - `current-branch` / `new-branch`: Giữ nguyên thay đổi tại nhánh hiện tại; baseline đã tự động dọn bởi `close-out.ts`.
 
 3. **In-Chat Walkthrough Presentation (Zero walkthrough.md File Creation)**:

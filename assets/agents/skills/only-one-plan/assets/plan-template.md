@@ -7,10 +7,13 @@ completed_at: ~
 pr_url: ~
 branch: ~
 apply_mode: current-branch | worktree-auto-merge | worktree-no-merge | new-branch
+depends_on: []
 ---
 
 # Plan: {{title}}
 
+> **Phụ thuộc (`depends_on`)**: Không *(nếu phụ thuộc task khác, ghi `depends_on: [<slug>]` để đợi đợt teamwork trước xong)*
+>
 > **Chế độ Apply (`apply_mode`)**: `{{apply_mode}}` *(Gợi ý mặc định)*
 > - [ ] `current-branch` — Apply trực tiếp trên nhánh hiện tại (dùng Baseline Snapshot)
 > - [ ] `worktree-auto-merge` — Worktree riêng + tự động merge và dọn khi 100% test PASS

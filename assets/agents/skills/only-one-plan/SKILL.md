@@ -26,6 +26,10 @@ This skill researches current codebase implementations, evaluates architectural 
   ```bash
   npx tsx assets/agents/skills/only-one-plan/scripts/validate-plan.ts <path-to-plan.md>
   ```
+- **`scripts/check-task-overlaps.ts`**: Scan pending tasks in `only-one/tasks/` and warn about file or topic overlaps without hard-blocking.
+  ```bash
+  npx tsx assets/agents/skills/only-one-plan/scripts/check-task-overlaps.ts
+  ```
 
 ## Role
 
@@ -176,6 +180,8 @@ Use the canonical 4-section template in `assets/plan-template.md` and verify out
 2. Stop after presenting the plan.
 3. Do not implement project changes before explicit user approval.
 4. **Chọn chế độ Apply (Mặc định `current-branch` + 1 chạm)**:
+   - Run `check-task-overlaps.ts` before finalizing; if overlaps exist, warn with 3 options (`merge`, `sequence`, `continue`) and let the user decide.
+   - Do not hardcode `apply_mode`: keep `current-branch` as the default and let the task creator switch to any of the 4 modes (`worktree-no-merge` opts the task into `/only-one-teamwork` and auto-PR).
    - Đặt mặc định `current-branch` (kèm Baseline Snapshot); hiển thị khối checkbox 4 chế độ (`current-branch`, `worktree-auto-merge`, `worktree-no-merge`, `new-branch`) ngay đầu `plan.md` và trên khung chat để người dùng đổi nếu cần.
    - Xuất 1 khối code duy nhất chỉ chứa đúng dòng lệnh tiếp theo để dễ sao chép:
      ```text

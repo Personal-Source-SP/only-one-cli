@@ -19,6 +19,7 @@ export interface RecommendApplyModeInput {
     isDirtyTree: boolean;
     preferWorktree?: boolean;
     isBreakingOrLargeRefactor?: boolean;
+    preferPrWorkflow?: boolean;
 }
 
 export interface MergeWorktreeResult {
@@ -28,8 +29,16 @@ export interface MergeWorktreeResult {
     error?: string;
 }
 
+export interface PushWorktreeResult {
+    success: boolean;
+    branch: string;
+    error?: string;
+}
+
+const PROTECTED_BRANCHES = new Set(['main', 'master', 'production']);
+
 export function recommendApplyMode(input: RecommendApplyModeInput): ApplyMode {
-    if (input.isBreakingOrLargeRefactor) {
+    if (input.isBreakingOrLargeRefactor || input.preferPrWorkflow) {
         return 'worktree-no-merge';
     }
     if (input.preferWorktree) {
@@ -149,6 +158,24 @@ export function mergeWorktreeBack(options: WorktreeOptions & { strategy?: 'no-ff
         }
         const output = String(err.stderr || err.stdout || err.message || '');
         return { success: false, conflict: true, dirtyRoot: false, error: output };
+    }
+}
+
+export function pushWorktreeBranch(options: WorktreeOptions & { remote?: string; worktreePath?: string }): PushWorktreeResult {
+    const { projectDir, slug, remote = 'origin', worktreePath = resolveWorktreePath(projectDir, slug) } = options;
+    try {
+        const branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: worktreePath, encoding: 'utf8' }).trim();
+        if (PROTECTED_BRANCHES.has(branch)) {
+            return {
+                success: false,
+                branch,
+                error: `Refusing to push protected branch '${branch}' from worktree helper.`,
+            };
+        }
+        execSync(`git push -u "${remote}" "${branch}"`, { cwd: worktreePath, stdio: 'pipe' });
+        return { success: true, branch };
+    } catch (err: any) {
+        return { success: false, branch: `task/${slug}`, error: String(err.stderr || err.stdout || err.message || '') };
     }
 }
 

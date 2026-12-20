@@ -25,6 +25,10 @@ This skill isolates bug triggers, reproduces failures via red feedback loops, an
   ```bash
   npx tsx assets/agents/skills/only-one-debug/scripts/validate-debug.ts <path-to-debug.md>
   ```
+- **`../only-one-plan/scripts/check-task-overlaps.ts`**: Scan pending `plan.md` and `debug.md` tasks for file or topic overlaps without hard-blocking.
+  ```bash
+  npx tsx assets/agents/skills/only-one-plan/scripts/check-task-overlaps.ts
+  ```
 
 ## Role
 
@@ -83,7 +87,7 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 ### Step 0 — Initialize `debug.md`
 
 1. Create or locate the task folder (`only-one/tasks/<slug>/`).
-2. Initialize frontmatter with `status: diagnosing` and `created_at: <ISO-8601>`.
+2. Initialize frontmatter with `status: diagnosing`, `created_at: <ISO-8601>`, `apply_mode: current-branch` (user may switch to `worktree-no-merge` for `/only-one-teamwork` and auto-PR), and `depends_on: []`.
 3. Read `only-one/INDEX.md` first (< 200 tokens). Match diagnosed subsystem files against `Trigger Globs` to load `only-one/rules/<domain>.md` and referenced `archives/`. Always enforce `only-one/rules/core.md` and `only-one/rules/workflow.md`.
 
 ### Step 1 — Reproduce Red

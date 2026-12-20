@@ -5,9 +5,21 @@ created_at: <ISO-8601>
 started_at: <YYYY-MM-DD HH:mm:ss>
 completed_at: ~
 reproduction_test: <Command or test path>
+pr_url: ~
+branch: ~
+apply_mode: current-branch | worktree-auto-merge | worktree-no-merge | new-branch
+depends_on: []
 ---
 
 # Debug: <Defect / Issue Name>
+
+> **Phụ thuộc (`depends_on`)**: Không *(nếu phụ thuộc task khác, ghi `depends_on: [<slug>]` để đợi đợt teamwork trước xong)*
+>
+> **Chế độ Apply (`apply_mode`)**: `current-branch` *(Mặc định; người tạo task tự đổi nếu cần)*
+> - [x] `current-branch` — Apply trực tiếp trên nhánh hiện tại (dùng Baseline Snapshot)
+> - [ ] `worktree-auto-merge` — Worktree riêng + tự động merge và dọn khi 100% test PASS
+> - [ ] `worktree-no-merge` — Worktree riêng + tự động mở PR tiếng Việt + ghi `task name` + dọn worktree khi có PR URL
+> - [ ] `new-branch` — Tạo nhánh `task/<slug>` ngay tại chỗ (không nhân đôi worktree)
 
 ## Section 1. Diagnosis & Directory Structure Changes
 

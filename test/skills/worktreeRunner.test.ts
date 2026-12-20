@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
     mergeWorktreeBack,
+    pushWorktreeBranch,
     recommendApplyMode,
     resolveWorktreePath,
 } from '../../assets/agents/skills/only-one-apply/scripts/worktree-runner.js';
@@ -34,6 +35,25 @@ describe('Worktree Runner Invariants', () => {
         expect(recommendApplyMode({ fileCount: 6, waveCount: 3, isDirtyTree: false, isBreakingOrLargeRefactor: true })).toBe(
             'worktree-no-merge',
         );
+        expect(recommendApplyMode({ fileCount: 2, waveCount: 1, isDirtyTree: false, preferPrWorkflow: true })).toBe('worktree-no-merge');
+    });
+
+    it('blocks pushWorktreeBranch on protected branch', () => {
+        const repoDir = mkdtempSync(join(tmpdir(), 'only-one-wt-push-'));
+        tempDirs.push(repoDir);
+        execSync('git init -b main', { cwd: repoDir, stdio: 'pipe' });
+        execSync('git config user.email "test@only-one.dev"', { cwd: repoDir, stdio: 'pipe' });
+        execSync('git config user.name "Test"', { cwd: repoDir, stdio: 'pipe' });
+        writeFileSync(join(repoDir, 'README.md'), 'init\n', 'utf8');
+        execSync('git add . && git commit -m "init"', { cwd: repoDir, stdio: 'pipe' });
+
+        const res = pushWorktreeBranch({
+            projectDir: repoDir,
+            slug: 'demo-task',
+            worktreePath: repoDir,
+        });
+        expect(res.success).toBe(false);
+        expect(res.error).toContain('protected branch');
     });
 
     it('aborts mergeWorktreeBack safely without deleting worktree when root is dirty', () => {

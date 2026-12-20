@@ -12,18 +12,21 @@ This skill prepares, validates, and publishes GitHub pull requests from local br
 ## Input
 
 ```text
-/only-one-pr-git [--branch <base-branch>] [--tag <conventional-type>]
+/only-one-pr-git [--branch <base-branch>] [--tag <conventional-type>] [--cwd <worktree-path>] [--task <task-name>] [--auto]
 ```
 
 - `--branch`: Base branch. Default: `main`.
 - `--tag`: Conventional Commit type. Default: `feat`.
+- `--cwd`: Target repository or `.worktrees/<slug>` path. Default: current working directory.
+- `--task`: Task name (`<slug>` or task folder) recorded in the PR body for traceability.
+- `--auto`: Used when handed off from `/only-one-apply` (`worktree-no-merge`) to create/update the PR immediately after tests and preflight checks pass.
 - Supported tags: `feat`, `fix`, `refactor`, `style`, `chore`, `docs`, `test`, `perf`, `ci`, `build`.
 
 ## Available Scripts
 
 - **`scripts/check-git-status.ts`**: Deterministically checks branch readiness, uncommitted files, and unpushed commits.
   ```bash
-  npx tsx assets/agents/skills/only-one-pr-git/scripts/check-git-status.ts
+  npx tsx assets/agents/skills/only-one-pr-git/scripts/check-git-status.ts [--cwd <path>] [--base <base-branch>]
   ```
 
 ## Role
@@ -57,20 +60,20 @@ Validate Git state via `scripts/check-git-status.ts` and create or update a GitH
 
 ### Step 1 — Git Preflight Checks
 
-1. Run `scripts/check-git-status.ts` to deterministically verify git readiness.
+1. Run `scripts/check-git-status.ts --cwd <cwd> --base <base-branch>` to deterministically verify git readiness.
 2. Verify current branch differs from `<base-branch>`.
 3. Check working tree state has no uncommitted files.
 4. Ensure source branch has commits or diff against `<base-branch>`.
 
 ### Step 2 — Draft PR Title and Description
 
-1. Title: `<tag>: <imperative summary in English>`.
-2. English PR body MUST use the exact Markdown structure from `assets/pr-template.md`.
-3. Display title, base branch, body, and concise Vietnamese summary for user review in chat.
+1. Title: `<tag>: <imperative summary in Vietnamese>`.
+2. PR body MUST be written in **Vietnamese** following the exact Markdown structure from `assets/pr-template.md` (keep code symbols, commands, and file paths in English).
+3. Always record **Task Name** (`--task` or inferred from branch `task/<slug>`) in the PR `Task` section.
 
 ### Step 3 — Confirmation & GitHub Mutation
 
-1. Request explicit confirmation before GitHub MCP mutation.
+1. When invoked standalone (without `--auto`), request explicit confirmation before GitHub MCP mutation. When invoked with `--auto` from `/only-one-apply` and `readyForPr: true`, create or update the real PR immediately.
 2. Check existing open PR for branch.
 3. Update existing PR or create new PR through GitHub MCP.
 4. Output final PR URL and status.
@@ -88,7 +91,7 @@ Validate Git state via `scripts/check-git-status.ts` and create or update a GitH
 
 ## Guardrails
 
-- Never call GitHub mutation tools before explicit user confirmation.
-- Never write Vietnamese into GitHub PR body.
+- When invoked standalone without `--auto`, never call GitHub mutation tools before explicit user confirmation.
+- Always write PR title summary and PR body in Vietnamese, keeping Conventional Commit tags, symbols, commands, and paths in English.
 - Do not commit, push, or delete branches during this workflow.
 - If GitHub MCP is unavailable, stop and instruct the user to run `only-one init mcp github`.
