@@ -1,5 +1,93 @@
 # Changelog
 
+### [1.1.1] - 2026-12-20
+
+#### Added
+- add specialist subagents for database, github, ui/ux, project ba, and progress analysis
+- add subagent markdown contracts and manifests for testing agents
+- add agent skills and task templates for workflow automation
+- add core configuration loading, resolution, and persistence logic
+- add combo installation and core sync modules
+- add linter sync implementation for project asset management
+- implement linter sync core logic for rule asset management and stack detection
+- implement linter sync core logic for project stack inspection and asset management
+- add linter manifest, import presets, and sync core module
+- add linter manifest, clean-code presets, and installed modules configuration
+- add custom eslint rules and update lint script targets
+- add core modules, VS code actions, and Next.js development skill
+- initial implementation of CLI with core commands, agents, and asset management
+- add custom eslint rules and linter manifest configuration
+- add linter assets, sync core, and tests
+- add linter manifest, presets, rules, and corresponding tests
+- add custom linter rules, Next.js hooks architecture docs, and test suites
+- add linter manifest, design-system and reactjs rules, and tests
+- add only-one-nextjs-development skill and reference documentation
+- add only-one-nestjs-development agent skill and reference documentation
+- add nestjs development skill and architectural references for real code parity
+- add strict blueprint parity plan for NestJS and Next.js skills and ESLint rules
+- add strict blueprint skills and full ESLint linter parity rules
+- standardize nest and next skills, linters, and tests
+- add frontend accessibility and client-side usage linter rules
+- add nestjs and nextjs agent skills with custom linter rules and tests
+- resolve linter preset and rule conflicts with consolidated rules and sync mechanism
+- add linter assets, agent skills index, and associated tests
+- add comprehensive linter stack, custom rules, and agent skills
+- add new agent skills for ESLint setup and rule generation
+- add linter stack presets, import-only eslint config, and agent skills registry
+- add agent skill manifests, workflow rules, and tests
+- add custom eslint rule authoring skills and linter sync core module
+- add ESLint linter standard assets and synchronization support
+- add setting-vs command and settings-sync core module
+- add VS editor settings synchronization and transaction support
+- add path rewriting utility for installed skill script references and update plan templates
+- add and standardize new global and NestJS ESLint rules in devenv linter
+- add Claude Code and Remote SSH VS Code extensions
+- add force option to bypass prompts in doctor and skill commands
+- add doctor step-1 checks execution action
+- add doctor checks step for environment, IDE, MCPs, and skills
+- add new admin skills and test suite for skill contracts
+- add doctor subagents, skills, and IDE prompt configurations
+- add only-one-apply skill, close-out script, and workflow rules
+- add agent skill definitions and implementation scripts for only-one cli
+- initialize knowledge index, architecture archives, and domain rule catalogs
+- add post-stop hook dispatcher and apply closeout gate scripts
+- add ECC gap skills and combo manifests with core skill installer and tests
+- add skill registry manifest and tests for skills.sh migration
+- add deterministic linter governance, agents, rules, and skills assets
+- add agent skill manifests and IDE setup configuration
+- add agent skill manifests and setup documentation
+- add core asset sync logic and tests
+- add doctor step-1-run-checks command action implementation
+- transition to unified agent-first setup cli with runtime hooks and health auditing
+- add agent assets, rules, skills, and corresponding tests
+- add setup and doctor commands with core security audit and agent skill assets
+- add agent hooks, memory management, and clean skill assets
+- add subagents, combos, skill scripts, and related tests
+- implement runtime hooks engine with dispatchers and tests
+- add core skills and combo manifests for upgraded workflows
+- add only-one-ui binary script
+
+#### Changed
+- add workflow and SDLC systems archive documentation
+- add CLI and workflow system archive documentation
+- add documentation for ESLint suite presets, rules, and combos
+- add entity and mapping profile architecture reference guides for nestjs skill
+- add documentation for ESLint presets and rules
+- add knowledge index and core architecture archives
+- add workflow and SDLC systems archive documentation
+- add knowledge index and core architectural archives
+- add whitespace in cleanup loop of rewrite-paths test
+- format skill path rewrite code and tests to single-line statements
+- consolidate and standardize ESLint rules in cli ecosystem archive
+- consolidate related linter rules and update manifest and tests
+- v1.1.0
+- add architecture and system archive documentation files
+- add archive for workflow and SDLC systems
+- add index and architecture archive documentation for core, workflow, and cli domains
+- remove go tui engine and related toolchain scripts
+- update package-lock.json dependencies
+- add knowledge index, CLI and workflow rules, and tests
+
 ### [1.1.0] - 2026-12-14
 
 #### Added
