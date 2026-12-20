@@ -12,7 +12,7 @@ triggers:
   - "eslint-rules/**"
   - "eslint.config.mjs"
   - "package.json"
-archived_at: 2026-12-18T00:53:06+07:00
+archived_at: 2026-12-20T15:46:11+07:00
 status: active
 references:
   - only-one/archives/workflow-and-sdlc-systems.md
@@ -38,7 +38,7 @@ affected_modules:
 - **5-Command Public CLI Surface (`CLI-014`)**: [src/cli/index.ts](../../src/cli/index.ts) exposes 5 public commands (`setup`, `doctor`, `setting-vs`, `extensions-vs`, `git`); legacy install subcommands remain hidden via `{ hidden: true }`.
 - **Unified Setup Facade (`src/commands/setup/command.ts`)**: Single entrypoint supporting `--combo`, `--skill`, `--rule`, `--mcp`, `--package`, `--configs`, `--linter [stacks] --severity <warn|error>`, `--update`, `--prune`, `--dry-run`, `--yes`, `--json`.
 - **Deterministic ESLint v9 Governance (`CORE-014`)**:
-  - **38 standalone ESM rules across 6 groups + 3 stack presets** (`presets/{global,nestjs,nextjs,index}.js` — 100% `error`, zero `off`/`warn`, documented in [assets/devenv/linter/README.md](../../assets/devenv/linter/README.md) & [manifest.json](../../assets/devenv/linter/manifest.json)):
+  - **8 Semantic Presets & 9 Custom Rule Groups (`CORE-014`, `CORE-015`)**: Upgraded from 38 rules/3 presets to 8 semantic presets (`presets/`) and 9 custom rule groups (`rules/`) with READMEs, full code showcase, stack combos, conflict/duplicate resolution, frontend a11y/client rules (`no-unnecessary-use-client`, `no-raw-html-elements`, `icon-button-a11y`), and strict blueprint ESLint parity (100% `error`, zero `off`/`warn`, documented in [assets/devenv/linter/README.md](../../assets/devenv/linter/README.md) & [manifest.json](../../assets/devenv/linter/manifest.json)):
     - `global/` (12): `architectural-boundaries`, `async-safety` *(allows `return await` in `try/catch`; `{ noDirectReturnAwait: false }` for `nestjs`)*, `directory-conventions`, `interface-member-ordering` *(autofix + `groupHandlers` + `TSTypeLiteral`)*, `max-params-interface`, `no-await-in-condition`, `no-inline-object-type`, `no-plain-comments`, `no-type-alias`, `no-type-assertion`, `object-key-order` *(skips top-level return `{}` in `use*.ts`)*, `statement-spacing` *(SSOT replacing `no-blank-line-after-declaration`, defers `.tsx`/`use*.ts` to `declaration-order`)*.
     - `nextjs/` (12): `app-colocation`, `app-parts`, `barrel-imports`, `declaration-order`, `jsx-spacing`, `no-manual-memo` *(opt-in)*, `no-raw-fetch-in-ui`, `no-server-import-in-client`, `no-wrapper-page`, `page-file-isolation`, `type-conventions`, `types-per-entity`.
     - `nestjs/` (10): `class-member-ordering` *(6 groups + `#private`)*, `controller-response`, `controller-structure`, `dto-layout`, `no-db-coupling-in-dto`, `no-db-in-controller`, `no-entity-in-shared`, `no-hardcoded-exception-string`, `no-http-in-service`, `no-types-in-service`.
