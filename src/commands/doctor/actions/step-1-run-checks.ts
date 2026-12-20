@@ -20,7 +20,49 @@ import {
 import type { RunDoctorOptions } from '@/core/doctor/types.js';
 import { findMcpIdeAdapter } from '@/core/mcp/index.js';
 import { getAllowedVsSettingsTargets } from '@/core/target-selection/index.js';
-import { findVsEditor } from '@/core/vs/index.js';
+import { findVsEditor, VsEditorId } from '@/core/vs/index.js';
+
+const EXTENSION_DIR_CANDIDATES: Record<VsEditorId, string[]> = {
+    [VsEditorId.VSCode]: ['.vscode'],
+    [VsEditorId.Cursor]: ['.cursor'],
+    [VsEditorId.Antigravity]: ['.antigravity-ide', '.antigravity'],
+};
+
+const readInstalledExtensionsFromDisk = async (home: string, editorId: VsEditorId): Promise<string[]> => {
+    const dirCandidates = EXTENSION_DIR_CANDIDATES[editorId] ?? [];
+
+    for (const dirName of dirCandidates) {
+        const extensionsJsonPath = join(home, dirName, 'extensions', 'extensions.json');
+        if (!existsSync(extensionsJsonPath)) continue;
+
+        try {
+            const parsed: unknown = JSON.parse(await readFile(extensionsJsonPath, 'utf-8'));
+            if (!Array.isArray(parsed)) continue;
+
+            const ids: string[] = [];
+
+            for (const entry of parsed) {
+                if (
+                    entry &&
+                    typeof entry === 'object' &&
+                    'identifier' in entry &&
+                    entry.identifier &&
+                    typeof entry.identifier === 'object' &&
+                    'id' in entry.identifier &&
+                    typeof entry.identifier.id === 'string'
+                ) {
+                    ids.push(entry.identifier.id.trim().toLowerCase());
+                }
+            }
+
+            return ids.filter(Boolean);
+        } catch {
+            // Try next candidate directory
+        }
+    }
+
+    return [];
+};
 
 export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promise<CheckResult[]> => {
     const results: CheckResult[] = [];
@@ -131,6 +173,7 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
 
         if (editorDescriptor && editorDescriptor.commandCandidates.length) {
             let installedExts: string[] = [];
+            let cliSucceeded = false;
 
             const cleanEnv = { ...process.env };
             delete cleanEnv.NODE_OPTIONS;
@@ -149,10 +192,15 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
                         .split(/\r?\n/)
                         .map((e) => e.trim().toLowerCase())
                         .filter(Boolean);
+                    cliSucceeded = true;
                     break;
                 } catch {
                     // Command candidate failed
                 }
+            }
+
+            if (!cliSucceeded) {
+                installedExts = await readInstalledExtensionsFromDisk(home, editorDescriptor.id);
             }
 
             for (const extId of VS_LIBRARY.extensions) {
