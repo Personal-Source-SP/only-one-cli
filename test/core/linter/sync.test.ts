@@ -123,12 +123,12 @@ describe('Linter Sync Engine', () => {
         ]);
     });
 
-    it('scaffolds empty custom/index.mjs once and never overwrites existing custom config', async () => {
+    it('scaffolds empty custom.config.mjs once and never overwrites existing custom config', async () => {
         const dir = await createTempProject({ devDependencies: { typescript: '^5.0.0' } });
 
         const first = await applyLinterSync(dir, { stacks: ['clean-code'] });
         expect(first.customConfigCreated).toBe(true);
-        expect(first.customConfigPath).toContain(path.join('eslint-rules', 'custom', 'index.mjs'));
+        expect(first.customConfigPath).toContain(path.join('eslint-rules', 'custom.config.mjs'));
 
         const customMarker = '// user-owned custom rules config\nexport default [];\n';
         await fs.writeFile(first.customConfigPath, customMarker, 'utf-8');

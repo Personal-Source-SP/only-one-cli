@@ -116,7 +116,7 @@ export interface LinterSyncResult {
 }
 
 const CUSTOM_DIR_NAME = 'custom';
-const CUSTOM_CONFIG_FILENAME = 'index.mjs';
+const CUSTOM_CONFIG_FILENAME = 'custom.config.mjs';
 const PRESETS_DIR_NAME = 'presets';
 const RULES_DIR_NAME = 'rules';
 
@@ -175,7 +175,7 @@ async function scanUntrackedLocalRules(
 
             if (relFromTarget === `${PRESETS_DIR_NAME}/index.js`) continue;
 
-            if (relFromTarget === `${CUSTOM_DIR_NAME}/${CUSTOM_CONFIG_FILENAME}`) {
+            if (relFromTarget === CUSTOM_CONFIG_FILENAME) {
                 hasCustomConfig = true;
                 continue;
             }
@@ -375,58 +375,184 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     };
 }
 
+function toCamelVar(group: string): string {
+    return group.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+}
+
+function groupRulesByFiles(
+    pluginName: string,
+    rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>,
+): Array<{ filesKey: string; entries: string[] }> {
+    const grouped = new Map<string, string[]>();
+
+    for (const r of rules) {
+        const key = JSON.stringify(r.manifest.files);
+        const list = grouped.get(key) ?? [];
+        list.push(`'${pluginName}/${r.manifest.ruleName}': '${r.severity}'`);
+        grouped.set(key, list);
+    }
+
+    return Array.from(grouped.entries()).map(([filesKey, entries]) => ({ filesKey, entries }));
+}
+
+function formatGroupedRuleBlocks(
+    pluginName: string,
+    rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>,
+): string[] {
+    return groupRulesByFiles(pluginName, rules).map(({ filesKey, entries }) => {
+        if (entries.length === 1) {
+            return `    {\n        files: ${filesKey},\n        rules: { ${entries[0]} },\n    },`;
+        }
+
+        const inner = entries.map((e) => `            ${e},`).join('\n');
+        return `    {\n        files: ${filesKey},\n        rules: {\n${inner}\n        },\n    },`;
+    });
+}
+
 function generateStandaloneConfig(
     pluginName: string,
     presets: LinterPresetManifest[],
     rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>,
 ): string {
-    const presetGroups = new Set(presets.map((p) => p.group));
+    const presetByGroup = new Map<string, LinterPresetManifest>(presets.map((p) => [p.group, p]));
+    const rulesByGroup = new Map<string, Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>>();
+
+    for (const r of rules) {
+        const group = r.manifest.file.includes('/') ? r.manifest.file.split('/')[0] : 'architecture';
+        const list = rulesByGroup.get(group) ?? [];
+        list.push(r);
+        rulesByGroup.set(group, list);
+    }
+
     const extraPluginImports: string[] = [];
-    const extraPluginEntries: string[] = [];
 
-    if (presetGroups.has('clean-code')) {
-        extraPluginImports.push("import sonarjs from 'eslint-plugin-sonarjs';");
-        extraPluginEntries.push('            sonarjs,');
+    if (presetByGroup.has('clean-code')) extraPluginImports.push("import sonarjs from 'eslint-plugin-sonarjs';");
+
+    if (presetByGroup.has('reactjs') || presetByGroup.has('nextjs')) {
+        extraPluginImports.push(
+            "import reactPlugin from 'eslint-plugin-react';",
+            "import reactCompiler from 'eslint-plugin-react-compiler';",
+            "import reactHooks from 'eslint-plugin-react-hooks';",
+        );
     }
 
-    if (presetGroups.has('reactjs') || presetGroups.has('nextjs')) {
-        extraPluginImports.push("import reactPlugin from 'eslint-plugin-react';");
-        extraPluginImports.push("import reactCompiler from 'eslint-plugin-react-compiler';");
-        extraPluginImports.push("import reactHooks from 'eslint-plugin-react-hooks';");
-        extraPluginEntries.push('            react: reactPlugin,');
-        extraPluginEntries.push("            'react-hooks': reactHooks,");
-        extraPluginEntries.push("            'react-compiler': reactCompiler,");
-    }
-
-    if (presetGroups.has('nextjs')) {
+    if (presetByGroup.has('nextjs')) {
         extraPluginImports.push("import noRelativeImportPaths from 'eslint-plugin-no-relative-import-paths';");
-        extraPluginEntries.push("            'no-relative-import-paths': noRelativeImportPaths,");
     }
 
-    if (presetGroups.has('jest')) {
-        extraPluginImports.push("import jestPlugin from 'eslint-plugin-jest';");
-        extraPluginEntries.push('            jest: jestPlugin,');
-    }
+    if (presetByGroup.has('jest')) extraPluginImports.push("import jestPlugin from 'eslint-plugin-jest';");
 
-    if (presetGroups.has('design-system')) {
-        extraPluginImports.push("import tailwindcss from 'eslint-plugin-tailwindcss';");
-        extraPluginEntries.push('            tailwindcss,');
-    }
+    if (presetByGroup.has('design-system')) extraPluginImports.push("import tailwindcss from 'eslint-plugin-tailwindcss';");
 
     const presetImportLines = presets.map((p) => {
-        const varName = `${p.group.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}Preset`;
-        return { varName, line: `import ${varName} from './${PRESETS_DIR_NAME}/${p.file}';` };
+        const varName = `${toCamelVar(p.group)}Preset`;
+        return `import ${varName} from './${PRESETS_DIR_NAME}/${p.file}';`;
     });
     const ruleImports = rules.map((r) => `import ${r.manifest.exportName} from './${RULES_DIR_NAME}/${r.manifest.file}';`).join('\n');
     const pluginEntries = rules.map((r) => `            '${r.manifest.ruleName}': ${r.manifest.exportName},`).join('\n');
-    const presetRuleSpreads = presetImportLines.map((p) => `            ...(${p.varName}.rules ?? {}),`).join('\n');
-    const presetScopedSpreads = presetImportLines.map((p) => `    ...(${p.varName}.scopedConfigs ?? []),`).join('\n');
-    const ruleConfigs = rules
-        .map(
-            (r) =>
-                `    {\n        files: ${JSON.stringify(r.manifest.files)},\n        rules: { '${pluginName}/${r.manifest.ruleName}': '${r.severity}' },\n    },`,
-        )
-        .join('\n');
+
+    const domainPlugins: Record<string, string[]> = {
+        'clean-code': presetByGroup.has('clean-code') ? ['sonarjs'] : [],
+        reactjs: presetByGroup.has('reactjs') ? ['react: reactPlugin', "'react-hooks': reactHooks", "'react-compiler': reactCompiler"] : [],
+        jest: presetByGroup.has('jest') ? ['jest: jestPlugin'] : [],
+        'design-system': presetByGroup.has('design-system') ? ['tailwindcss'] : [],
+    };
+
+    const orderedGroups = Array.from(new Set(['typescript', 'imports', ...presets.map((p) => p.group), ...rulesByGroup.keys()]));
+    const domainSections: string[] = [];
+    const exportedDomainVars: string[] = ['baseConfig'];
+
+    for (const group of orderedGroups) {
+        const preset = presetByGroup.get(group);
+        const groupRules = rulesByGroup.get(group) ?? [];
+
+        if (!preset && groupRules.length === 0 && group !== 'typescript' && group !== 'imports') continue;
+
+        const varName = `${toCamelVar(group)}Config`;
+        const presetVar = `${toCamelVar(group)}Preset`;
+        exportedDomainVars.push(varName);
+
+        const lines: string[] = [`// --- ${group} ---`, `const ${varName} = [`];
+
+        if (group === 'typescript') {
+            lines.push(
+                '    ...tseslint.configs.recommended,',
+                '    {',
+                "        files: ['**/*.ts', '**/*.tsx'],",
+                '        languageOptions: {',
+                '            parser: tsParser,',
+                '            parserOptions: {',
+                "                project: ['./tsconfig.json'],",
+                '                tsconfigRootDir: projectRoot,',
+                '                ecmaVersion: 2022,',
+                "                sourceType: 'module',",
+                '            },',
+                '            globals: {',
+                "                process: 'readonly',",
+                "                __dirname: 'readonly',",
+                "                __filename: 'readonly',",
+                "                Buffer: 'readonly',",
+                "                console: 'readonly',",
+                "                module: 'readonly',",
+                "                require: 'readonly',",
+                "                setTimeout: 'readonly',",
+                "                clearTimeout: 'readonly',",
+                "                setInterval: 'readonly',",
+                "                clearInterval: 'readonly',",
+                "                describe: 'readonly',",
+                "                it: 'readonly',",
+                "                test: 'readonly',",
+                "                expect: 'readonly',",
+                "                beforeEach: 'readonly',",
+                "                afterEach: 'readonly',",
+                "                beforeAll: 'readonly',",
+                "                afterAll: 'readonly',",
+                "                jest: 'readonly',",
+                '            },',
+                '        },',
+                ...(preset ? ['        rules: {', `            ...(${presetVar}.rules ?? {}),`, '        },'] : []),
+                '    },',
+            );
+        } else if (group === 'imports') {
+            const importPlugins = ["'simple-import-sort': simpleImportSort"];
+
+            if (presetByGroup.has('nextjs')) importPlugins.push("'no-relative-import-paths': noRelativeImportPaths");
+
+            lines.push(
+                '    importPlugin.flatConfigs.recommended,',
+                '    importPlugin.flatConfigs.typescript,',
+                '    {',
+                "        files: ['**/*.ts', '**/*.tsx'],",
+                `        plugins: { ${importPlugins.join(', ')} },`,
+                '        settings: {',
+                "            'import/resolver': {",
+                '                typescript: {',
+                "                    project: path.resolve(projectRoot, 'tsconfig.json'),",
+                '                },',
+                '            },',
+                '        },',
+                ...(preset ? ['        rules: {', `            ...(${presetVar}.rules ?? {}),`, '        },'] : []),
+                '    },',
+            );
+        } else if (preset) {
+            const pluginsList = domainPlugins[group] ?? [];
+            lines.push('    {', "        files: ['**/*.ts', '**/*.tsx'],");
+
+            if (pluginsList.length > 0) lines.push(`        plugins: { ${pluginsList.join(', ')} },`);
+
+            lines.push('        rules: {', `            ...(${presetVar}.rules ?? {}),`, '        },', '    },');
+        }
+
+        lines.push(...formatGroupedRuleBlocks(pluginName, groupRules));
+
+        if (preset) lines.push(`    ...(${presetVar}.scopedConfigs ?? []),`);
+
+        lines.push('];', '');
+        domainSections.push(lines.join('\n'));
+    }
+
+    exportedDomainVars.push('testConfig');
+
     return [
         "import path from 'node:path';",
         "import { fileURLToPath } from 'node:url';",
@@ -439,7 +565,7 @@ function generateStandaloneConfig(
         ...extraPluginImports,
         "import tseslint from 'typescript-eslint';",
         '',
-        ...presetImportLines.map((p) => p.line),
+        ...presetImportLines,
         ruleImports,
         '',
         'const __dirname = path.dirname(fileURLToPath(import.meta.url));',
@@ -451,7 +577,8 @@ function generateStandaloneConfig(
         '    },',
         '};',
         '',
-        'export default [',
+        '// --- base ---',
+        'const baseConfig = [',
         '    {',
         '        ignores: [',
         "            'dist/**',",
@@ -470,58 +597,15 @@ function generateStandaloneConfig(
         '        },',
         '    },',
         '    js.configs.recommended,',
-        '    ...tseslint.configs.recommended,',
-        '    importPlugin.flatConfigs.recommended,',
-        '    importPlugin.flatConfigs.typescript,',
         '    prettierRecommended,',
         '    {',
-        "        files: ['**/*.ts', '**/*.tsx'],",
-        '        languageOptions: {',
-        '            parser: tsParser,',
-        '            parserOptions: {',
-        "                project: ['./tsconfig.json'],",
-        '                tsconfigRootDir: projectRoot,',
-        '                ecmaVersion: 2022,',
-        "                sourceType: 'module',",
-        '            },',
-        '            globals: {',
-        "                process: 'readonly',",
-        "                __dirname: 'readonly',",
-        "                __filename: 'readonly',",
-        "                Buffer: 'readonly',",
-        "                console: 'readonly',",
-        "                module: 'readonly',",
-        "                require: 'readonly',",
-        "                setTimeout: 'readonly',",
-        "                clearTimeout: 'readonly',",
-        "                setInterval: 'readonly',",
-        "                clearInterval: 'readonly',",
-        "                describe: 'readonly',",
-        "                it: 'readonly',",
-        "                test: 'readonly',",
-        "                expect: 'readonly',",
-        "                beforeEach: 'readonly',",
-        "                afterEach: 'readonly',",
-        "                beforeAll: 'readonly',",
-        "                afterAll: 'readonly',",
-        "                jest: 'readonly',",
-        '            },',
-        '        },',
-        '        plugins: {',
-        "            'simple-import-sort': simpleImportSort,",
-        ...extraPluginEntries,
-        '        },',
-        '        settings: {',
-        "            'import/resolver': {",
-        '                typescript: {',
-        "                    project: path.resolve(projectRoot, 'tsconfig.json'),",
-        '                },',
-        '            },',
-        '        },',
-        '        rules: {',
-        presetRuleSpreads,
-        '        },',
+        `        plugins: { '${pluginName}': onlyOnePlugin },`,
         '    },',
+        '];',
+        '',
+        ...domainSections,
+        '// --- test ---',
+        'const testConfig = [',
         '    {',
         "        files: ['test/**/*.{ts,tsx}'],",
         '        languageOptions: {',
@@ -536,18 +620,13 @@ function generateStandaloneConfig(
         "            '@typescript-eslint/switch-exhaustiveness-check': 'off',",
         '        },',
         '    },',
-        presetScopedSpreads,
-        '    {',
-        `        plugins: { '${pluginName}': onlyOnePlugin },`,
-        '    },',
-        ruleConfigs,
         '];',
         '',
-    ]
-        .filter((line) => line !== '')
-        .join('\n')
-        .replace(/;\nexport /g, ';\n\nexport ')
-        .replace(/;\nconst __dirname/g, ';\n\nconst __dirname');
+        'export default [',
+        ...exportedDomainVars.map((v) => `    ...${v},`),
+        '];',
+        '',
+    ].join('\n');
 }
 
 export async function applyLinterSync(projectDir: string, options: LinterSyncOptions = {}): Promise<LinterSyncResult> {
@@ -597,14 +676,12 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, proposal.presetItems, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
-    const customDir = path.join(destRoot, CUSTOM_DIR_NAME);
-    const customConfigPath = path.join(customDir, CUSTOM_CONFIG_FILENAME);
+    const customConfigPath = path.join(destRoot, CUSTOM_CONFIG_FILENAME);
     let customConfigCreated = false;
 
     try {
         await fs.access(customConfigPath);
     } catch {
-        await fs.mkdir(customDir, { recursive: true });
         await fs.writeFile(customConfigPath, generateEmptyCustomConfig(), 'utf-8');
         customConfigCreated = true;
     }
