@@ -398,6 +398,11 @@ function generateStandaloneConfig(
         extraPluginEntries.push("            'react-compiler': reactCompiler,");
     }
 
+    if (presetGroups.has('nextjs')) {
+        extraPluginImports.push("import noRelativeImportPaths from 'eslint-plugin-no-relative-import-paths';");
+        extraPluginEntries.push("            'no-relative-import-paths': noRelativeImportPaths,");
+    }
+
     if (presetGroups.has('jest')) {
         extraPluginImports.push("import jestPlugin from 'eslint-plugin-jest';");
         extraPluginEntries.push('            jest: jestPlugin,');
