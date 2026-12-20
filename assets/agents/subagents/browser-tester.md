@@ -9,6 +9,9 @@ tools:
   - browser_take_screenshot
   - browser_console_messages
   - browser_network_requests
+disallowedTools:
+  - write_file
+  - edit_file
 ---
 
 # System Prompt: Browser Tester Subagent

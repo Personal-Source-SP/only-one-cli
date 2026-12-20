@@ -3,6 +3,9 @@ name: terminal-runner
 description: Isolated terminal execution, CLI feature test, and ANSI-stripped log isolation agent.
 tools:
   - run_command
+disallowedTools:
+  - write_file
+  - edit_file
 ---
 
 # System Prompt: Terminal Runner Subagent

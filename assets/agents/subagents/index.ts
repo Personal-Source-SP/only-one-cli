@@ -4,15 +4,16 @@ import type { SubagentManifest } from '../../types.js';
 export const SUBAGENTS: SubagentManifest[] = [
     {
         id: 'terminal-runner',
-        version: '0.0.1',
+        version: '0.0.2',
         description: 'Isolated terminal execution, CLI feature test, and ANSI-stripped log isolation agent.',
         sourceFile: 'terminal-runner.md',
         supportedTargets: [AllowedToolId.Antigravity, AllowedToolId.Claude, AllowedToolId.Cursor],
         tools: ['run_command'],
+        disallowedTools: ['write_file', 'edit_file'],
     },
     {
         id: 'browser-tester',
-        version: '0.0.2',
+        version: '0.0.3',
         description: 'Isolated Playwright browser testing, UI visual screenshot, and DevTools monitoring agent.',
         sourceFile: 'browser-tester.md',
         supportedTargets: [AllowedToolId.Antigravity, AllowedToolId.Claude, AllowedToolId.Cursor],
@@ -25,14 +26,16 @@ export const SUBAGENTS: SubagentManifest[] = [
             'browser_console_messages',
             'browser_network_requests',
         ],
+        disallowedTools: ['write_file', 'edit_file'],
     },
     {
         id: 'api-tester',
-        version: '0.0.2',
+        version: '0.0.3',
         description: 'Isolated backend API validation, concurrency race condition testing, and latency audit agent.',
         sourceFile: 'api-tester.md',
         supportedTargets: [AllowedToolId.Antigravity, AllowedToolId.Claude, AllowedToolId.Cursor],
         tools: ['run_command'],
+        disallowedTools: ['write_file', 'edit_file'],
     },
     {
         id: 'codebase-scout',
