@@ -66,7 +66,7 @@ describe('Linter Sync Engine', () => {
         expect(result.copiedFiles.some((f) => f.includes('presets/nestjs.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('rules/nextjs/'))).toBe(false);
 
-        const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one.config.mjs'), 'utf-8');
+        const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one-rule', 'only-one.config.mjs'), 'utf-8');
         expect(configContent).toContain("'only-one/layer-boundaries': 'error'");
         expect(configContent).toContain("'only-one/async-safety': 'error'");
         expect(configContent).toContain('noInlineConfig: true');
@@ -128,7 +128,7 @@ describe('Linter Sync Engine', () => {
 
         const first = await applyLinterSync(dir, { stacks: ['clean-code'] });
         expect(first.customConfigCreated).toBe(true);
-        expect(first.customConfigPath).toContain(path.join('eslint-rules', 'custom.config.mjs'));
+        expect(first.customConfigPath).toContain(path.join('eslint-rules', 'custom', 'custom.config.mjs'));
 
         const customMarker = '// user-owned custom rules config\nexport default [];\n';
         await fs.writeFile(first.customConfigPath, customMarker, 'utf-8');

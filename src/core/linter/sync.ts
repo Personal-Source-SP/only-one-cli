@@ -117,6 +117,7 @@ export interface LinterSyncResult {
 
 const CUSTOM_DIR_NAME = 'custom';
 const CUSTOM_CONFIG_FILENAME = 'custom.config.mjs';
+const ONLY_ONE_DIR_NAME = 'only-one-rule';
 const PRESETS_DIR_NAME = 'presets';
 const RULES_DIR_NAME = 'rules';
 
@@ -171,11 +172,11 @@ async function scanUntrackedLocalRules(
 
             const relFromProject = path.relative(projectDir, fullPath).replace(/\\/g, '/');
             const relFromTarget = path.relative(rootDir, fullPath).replace(/\\/g, '/');
-            if (relFromTarget === 'only-one.config.mjs') continue;
+            if (relFromTarget === `${ONLY_ONE_DIR_NAME}/only-one.config.mjs`) continue;
 
-            if (relFromTarget === `${PRESETS_DIR_NAME}/index.js`) continue;
+            if (relFromTarget === `${ONLY_ONE_DIR_NAME}/${PRESETS_DIR_NAME}/index.js`) continue;
 
-            if (relFromTarget === CUSTOM_CONFIG_FILENAME) {
+            if (relFromTarget === `${CUSTOM_DIR_NAME}/${CUSTOM_CONFIG_FILENAME}`) {
                 hasCustomConfig = true;
                 continue;
             }
@@ -569,7 +570,7 @@ function generateStandaloneConfig(
         ruleImports,
         '',
         'const __dirname = path.dirname(fileURLToPath(import.meta.url));',
-        "const projectRoot = path.resolve(__dirname, '..');",
+        "const projectRoot = path.resolve(__dirname, '../..');",
         '',
         'export const onlyOnePlugin = {',
         '    rules: {',
@@ -633,7 +634,8 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     const { assetsDir, manifest } = await loadLinterManifest();
     const proposal = await inspectLinterSync(projectDir, options);
     const destRoot = path.join(projectDir, proposal.targetDir);
-    await fs.mkdir(destRoot, { recursive: true });
+    const onlyOneRoot = path.join(destRoot, ONLY_ONE_DIR_NAME);
+    await fs.mkdir(onlyOneRoot, { recursive: true });
 
     const ruleById = new Map(manifest.rules.map((r) => [r.id, r]));
     const copiedFiles: string[] = [];
@@ -649,39 +651,41 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         activeRules.push({ manifest: rule, severity: item.severity });
 
         const srcFile = path.join(assetsDir, 'rules', rule.file);
-        const destFile = path.join(destRoot, RULES_DIR_NAME, rule.file);
+        const destFile = path.join(onlyOneRoot, RULES_DIR_NAME, rule.file);
         await fs.mkdir(path.dirname(destFile), { recursive: true });
         await fs.copyFile(srcFile, destFile);
-        const relFile = path.join(proposal.targetDir, RULES_DIR_NAME, rule.file).replace(/\\/g, '/');
+        const relFile = path.join(proposal.targetDir, ONLY_ONE_DIR_NAME, RULES_DIR_NAME, rule.file).replace(/\\/g, '/');
         copiedFiles.push(relFile);
         lockEntries.push({ id: rule.id, type: 'linter', files: [relFile], version: rule.version });
     }
 
     if (proposal.presetItems.length > 0) {
-        const presetsDestDir = path.join(destRoot, PRESETS_DIR_NAME);
+        const presetsDestDir = path.join(onlyOneRoot, PRESETS_DIR_NAME);
         await fs.mkdir(presetsDestDir, { recursive: true });
 
         for (const preset of proposal.presetItems) {
             const srcPreset = path.join(assetsDir, PRESETS_DIR_NAME, preset.file);
             const destPreset = path.join(presetsDestDir, preset.file);
             await fs.copyFile(srcPreset, destPreset);
-            copiedFiles.push(path.join(proposal.targetDir, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
+            copiedFiles.push(path.join(proposal.targetDir, ONLY_ONE_DIR_NAME, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
         }
 
         await fs.copyFile(path.join(assetsDir, PRESETS_DIR_NAME, 'index.js'), path.join(presetsDestDir, 'index.js'));
-        copiedFiles.push(path.join(proposal.targetDir, PRESETS_DIR_NAME, 'index.js').replace(/\\/g, '/'));
+        copiedFiles.push(path.join(proposal.targetDir, ONLY_ONE_DIR_NAME, PRESETS_DIR_NAME, 'index.js').replace(/\\/g, '/'));
     }
 
-    const configPath = path.join(destRoot, 'only-one.config.mjs');
+    const configPath = path.join(onlyOneRoot, 'only-one.config.mjs');
     await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, proposal.presetItems, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
-    const customConfigPath = path.join(destRoot, CUSTOM_CONFIG_FILENAME);
+    const customDir = path.join(destRoot, CUSTOM_DIR_NAME);
+    const customConfigPath = path.join(customDir, CUSTOM_CONFIG_FILENAME);
     let customConfigCreated = false;
 
     try {
         await fs.access(customConfigPath);
     } catch {
+        await fs.mkdir(customDir, { recursive: true });
         await fs.writeFile(customConfigPath, generateEmptyCustomConfig(), 'utf-8');
         customConfigCreated = true;
     }
