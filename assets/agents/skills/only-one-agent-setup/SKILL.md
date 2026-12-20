@@ -19,17 +19,21 @@ Manages AI agent workspace and global assets (`skills`, `rules`, `hooks`, `mcps`
 ## Step-by-Step Protocol
 
 ### Step 1 — Understand Request & Dry-Run Proposal (Read-Only)
-1. Map the user's request to unified CLI flags:
+1. **Resolve the CLI binary first**:
+   - Inside `only-one-cli` (when `./dist/src/index.js` exists and local `package.json` version is newer than `npx only-one --version`), use `node ./dist/src/index.js` (otherwise `npx only-one@latest`).
+   - Call this `<cli>` in the commands below.
+2. Map the user's request to unified CLI flags:
    - Universal core flow: `--combo only-one-setup`
    - Stack combos: `--combo backend-flow` (NestJS) or `--combo frontend-flow` (Next.js)
    - Specific assets: `--skill <csv>`, `--rule <csv>`, `--mcp <csv>`, `--package <csv>`, `--configs <csv>`
    - Refresh/prune orphaned rules & skills: `--update --prune`
    - Target IDEs & Scope: `--tool <antigravity,claude,cursor,codex>` and `--global`
-2. Run the read-only preview (and check for upstream-removed / orphaned assets when updating or syncing):
+3. Run the read-only preview AND perform a real manifest diff (never trust `targets: []` alone when `mode === 'update'`, because `--update --dry-run --json` currently echoes CLI args rather than diffing manifests):
    ```bash
-   npx only-one setup <flags> --dry-run --json
-   npx only-one setup --update --prune [--global] --dry-run --json
+   <cli> setup <flags> --dry-run --json
+   <cli> setup --update --prune [--global] --dry-run --json
    ```
+   - Compare source manifests (`assets/agents/{skills,subagents,rules}/index.ts` when present) against `~/.only-one/installed.json` to list **every** added, version-bumped, or removed item.
    - Inspect installed global/workspace `rules/`, `skills/`, `subagents/`, and `hooks/` directories to flag any stale files no longer in source (such as removed rules, renamed skills, or legacy `*.sh` hooks) while preserving third-party skills (e.g., `ui-ux-pro-max-cli`).
 
 ### Step 2 — Present Proposal Report & Wait for Approval
@@ -67,10 +71,10 @@ Present the Vietnamese grouped proposal report below. Put every skill, rule, hoo
 STOP and wait for explicit user approval before running any command.
 
 ### Step 3 — Execute After Explicit User Approval
-1. Run the approved sync and prune command(s) non-interactively:
+1. Run the approved sync and prune command(s) non-interactively using the same `<cli>` resolved in Step 1:
    ```bash
-   npx only-one setup --update --prune [--global] --yes --json
-   npx only-one setup <approved-flags> --yes --json
+   <cli> setup --update --prune [--global] --yes --json
+   <cli> setup <approved-flags> --yes --json
    ```
 2. Xuất báo cáo kết quả bằng Tiếng Việt theo cùng cấu trúc gom nhóm (`🔴 Đã Xóa`, `🟡 Đã Cập nhật`, `🟢 Đã Thêm mới`, mỗi mục 1 dòng riêng) và gợi ý chạy `/only-one-doctor` để kiểm tra lại.
 
