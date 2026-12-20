@@ -685,7 +685,8 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     try {
         await fs.access(customConfigPath);
     } catch {
-        await fs.mkdir(customDir, { recursive: true });
+        await fs.mkdir(path.join(customDir, RULES_DIR_NAME), { recursive: true });
+        await fs.mkdir(path.join(customDir, PRESETS_DIR_NAME), { recursive: true });
         await fs.writeFile(customConfigPath, generateEmptyCustomConfig(), 'utf-8');
         customConfigCreated = true;
     }
