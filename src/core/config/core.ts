@@ -342,9 +342,9 @@ export const parseIndexMode = (value?: string): IndexMode => {
         return 'local';
     }
 
-    if (['docker', 'local'].includes(value)) {
-        return value;
-    }
+    if (value === 'docker') return 'docker';
+
+    if (value === 'local') return 'local';
 
     throw new Error(`Invalid index mode "${value}". Expected "docker" or "local".`);
 };
@@ -354,8 +354,12 @@ export const resolveIndexMode = (config: OnlyOneConfig, cliOverride?: string): R
         return { source: 'cli', mode: parseIndexMode(cliOverride) };
     }
 
-    if (['docker', 'local'].includes(config.index_mode)) {
-        return { source: 'config', mode: config.index_mode };
+    if (config.index_mode === 'docker') {
+        return { source: 'config', mode: 'docker' };
+    }
+
+    if (config.index_mode === 'local') {
+        return { source: 'config', mode: 'local' };
     }
 
     return { mode: 'local', source: 'default' };
