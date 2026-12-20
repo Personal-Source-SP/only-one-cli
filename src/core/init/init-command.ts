@@ -22,9 +22,10 @@ import { checkExistingMcps } from '@/core/mcp/index.js';
 import { syncMcpGlobalConfig } from '@/core/mcp/sync.js';
 import { printJson } from '@/core/output/index.js';
 import { assertProjectDirectory, resolveProjectDir } from '@/core/runtime/globals.js';
+// ─── Package manifest helpers ─────────────────────────────────────────
+import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 import { checkExistingSkills, installSkills } from '@/core/skill/index.js';
-import { getAllowedAgentTargets } from '@/core/target-selection/index.js';
-import { selectAllowedAgentTargets } from '@/core/target-selection/index.js';
+import { getAllowedAgentTargets, selectAllowedAgentTargets } from '@/core/target-selection/index.js';
 import { buildPrGitCommandContent } from '@/core/templates/agent-workflows.js';
 import { parseJsoncObject } from '@/core/vs/json.js';
 import { searchableMultiSelect } from '@/prompts/searchable-multi-select.js';
@@ -44,10 +45,6 @@ import type {
     SkillsStepResult,
     ToolsStepResult,
 } from './types.js';
-
-// ─── Package manifest helpers ─────────────────────────────────────────
-
-import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 const execFileAsync = promisify(execFile);
 

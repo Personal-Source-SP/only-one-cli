@@ -342,7 +342,7 @@ export const parseIndexMode = (value?: string): IndexMode => {
         return 'local';
     }
 
-    if (value === 'docker' || value === 'local') {
+    if (['docker', 'local'].includes(value)) {
         return value;
     }
 
@@ -354,7 +354,7 @@ export const resolveIndexMode = (config: OnlyOneConfig, cliOverride?: string): R
         return { source: 'cli', mode: parseIndexMode(cliOverride) };
     }
 
-    if (config.index_mode === 'docker' || config.index_mode === 'local') {
+    if (['docker', 'local'].includes(config.index_mode)) {
         return { source: 'config', mode: config.index_mode };
     }
 

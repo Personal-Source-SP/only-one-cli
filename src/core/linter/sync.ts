@@ -396,10 +396,7 @@ function groupRulesByFiles(
     return Array.from(grouped.entries()).map(([filesKey, entries]) => ({ filesKey, entries }));
 }
 
-function formatGroupedRuleBlocks(
-    pluginName: string,
-    rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>,
-): string[] {
+function formatGroupedRuleBlocks(pluginName: string, rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>): string[] {
     return groupRulesByFiles(pluginName, rules).map(({ filesKey, entries }) => {
         if (entries.length === 1) {
             return `    {\n        files: ${filesKey},\n        rules: { ${entries[0]} },\n    },`;
@@ -466,7 +463,6 @@ function generateStandaloneConfig(
     for (const group of orderedGroups) {
         const preset = presetByGroup.get(group);
         const groupRules = rulesByGroup.get(group) ?? [];
-
         if (!preset && groupRules.length === 0 && group !== 'typescript' && group !== 'imports') continue;
 
         const varName = `${toCamelVar(group)}Config`;

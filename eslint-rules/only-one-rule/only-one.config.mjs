@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import js from '@eslint/js';
 import tsParser from '@typescript-eslint/parser';
 import importPlugin from 'eslint-plugin-import';
@@ -7,6 +8,7 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
+
 import typescriptPreset from './presets/typescript.js';
 import cleanCodePreset from './presets/clean-code.js';
 import importsPreset from './presets/imports.js';
@@ -20,12 +22,9 @@ import noAwaitInConditionRule from './rules/clean-code/no-await-in-condition.js'
 import noPlainCommentsRule from './rules/clean-code/no-plain-comments.js';
 import statementSpacingRule from './rules/clean-code/statement-spacing.js';
 import preferIncludesRule from './rules/clean-code/prefer-includes.js';
-import noTrivialAssertionsRule from './rules/tests/no-trivial-assertions.js';
-import testsFolderLayoutRule from './rules/tests/tests-folder-layout.js';
-import userStoryStructureRule from './rules/tests/user-story-structure.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(__dirname, '../..');
 
 export const onlyOnePlugin = {
     rules: {
@@ -39,13 +38,11 @@ export const onlyOnePlugin = {
             'no-plain-comments': noPlainCommentsRule,
             'statement-spacing': statementSpacingRule,
             'prefer-includes': preferIncludesRule,
-            'no-trivial-assertions': noTrivialAssertionsRule,
-            'tests-folder-layout': testsFolderLayoutRule,
-            'user-story-structure': userStoryStructureRule,
     },
 };
 
-export default [
+// --- base ---
+const baseConfig = [
     {
         ignores: [
             'dist/**',
@@ -64,10 +61,15 @@ export default [
         },
     },
     js.configs.recommended,
-    ...tseslint.configs.recommended,
-    importPlugin.flatConfigs.recommended,
-    importPlugin.flatConfigs.typescript,
     prettierRecommended,
+    {
+        plugins: { 'only-one': onlyOnePlugin },
+    },
+];
+
+// --- typescript ---
+const typescriptConfig = [
+    ...tseslint.configs.recommended,
     {
         files: ['**/*.ts', '**/*.tsx'],
         languageOptions: {
@@ -101,10 +103,35 @@ export default [
                 jest: 'readonly',
             },
         },
-        plugins: {
-            'simple-import-sort': simpleImportSort,
-            sonarjs,
+        rules: {
+            ...(typescriptPreset.rules ?? {}),
         },
+    },
+    {
+        files: ["**/*.{ts,tsx,js,jsx}"],
+        rules: { 'only-one/member-ordering': 'error' },
+    },
+    {
+        files: ["**/*.{ts,tsx}"],
+        rules: {
+            'only-one/no-inline-object-type': 'error',
+            'only-one/no-type-alias': 'error',
+        },
+    },
+    {
+        files: ["src/**/*.{ts,tsx}"],
+        rules: { 'only-one/no-type-assertion': 'error' },
+    },
+    ...(typescriptPreset.scopedConfigs ?? []),
+];
+
+// --- imports ---
+const importsConfig = [
+    importPlugin.flatConfigs.recommended,
+    importPlugin.flatConfigs.typescript,
+    {
+        files: ['**/*.ts', '**/*.tsx'],
+        plugins: { 'simple-import-sort': simpleImportSort },
         settings: {
             'import/resolver': {
                 typescript: {
@@ -113,11 +140,50 @@ export default [
             },
         },
         rules: {
-            ...(typescriptPreset.rules ?? {}),
-            ...(cleanCodePreset.rules ?? {}),
             ...(importsPreset.rules ?? {}),
         },
     },
+    ...(importsPreset.scopedConfigs ?? []),
+];
+
+// --- clean-code ---
+const cleanCodeConfig = [
+    {
+        files: ['**/*.ts', '**/*.tsx'],
+        plugins: { sonarjs },
+        rules: {
+            ...(cleanCodePreset.rules ?? {}),
+        },
+    },
+    {
+        files: ["**/*.{ts,tsx,js,jsx}"],
+        rules: { 'only-one/async-safety': 'error' },
+    },
+    {
+        files: ["src/**/*.{ts,tsx}"],
+        rules: {
+            'only-one/no-await-in-condition': 'error',
+            'only-one/no-plain-comments': 'error',
+            'only-one/statement-spacing': 'error',
+        },
+    },
+    {
+        files: ["src/**/*.{ts,tsx,js,jsx}"],
+        rules: { 'only-one/prefer-includes': 'error' },
+    },
+    ...(cleanCodePreset.scopedConfigs ?? []),
+];
+
+// --- architecture ---
+const architectureConfig = [
+    {
+        files: ["**/*.{ts,tsx,js,jsx}"],
+        rules: { 'only-one/architectural-boundaries': 'error' },
+    },
+];
+
+// --- test ---
+const testConfig = [
     {
         files: ['test/**/*.{ts,tsx}'],
         languageOptions: {
@@ -132,62 +198,13 @@ export default [
             '@typescript-eslint/switch-exhaustiveness-check': 'off',
         },
     },
-    ...(typescriptPreset.scopedConfigs ?? []),
-    ...(cleanCodePreset.scopedConfigs ?? []),
-    ...(importsPreset.scopedConfigs ?? []),
-    {
-        plugins: { 'only-one': onlyOnePlugin },
-    },
-    {
-        files: ["**/*.{ts,tsx,js,jsx}"],
-        rules: { 'only-one/architectural-boundaries': 'error' },
-    },
-    {
-        files: ["**/*.{ts,tsx,js,jsx}"],
-        rules: { 'only-one/member-ordering': 'error' },
-    },
-    {
-        files: ["**/*.{ts,tsx}"],
-        rules: { 'only-one/no-inline-object-type': 'error' },
-    },
-    {
-        files: ["**/*.{ts,tsx}"],
-        rules: { 'only-one/no-type-alias': 'error' },
-    },
-    {
-        files: ["src/**/*.{ts,tsx}"],
-        rules: { 'only-one/no-type-assertion': 'error' },
-    },
-    {
-        files: ["**/*.{ts,tsx,js,jsx}"],
-        rules: { 'only-one/async-safety': 'error' },
-    },
-    {
-        files: ["src/**/*.{ts,tsx}"],
-        rules: { 'only-one/no-await-in-condition': 'error' },
-    },
-    {
-        files: ["src/**/*.{ts,tsx}"],
-        rules: { 'only-one/no-plain-comments': 'error' },
-    },
-    {
-        files: ["src/**/*.{ts,tsx}"],
-        rules: { 'only-one/statement-spacing': 'error' },
-    },
-    {
-        files: ["src/**/*.{ts,tsx,js,jsx}"],
-        rules: { 'only-one/prefer-includes': 'error' },
-    },
-    {
-        files: ["**/*.{test,spec}.{ts,tsx,js,jsx}"],
-        rules: { 'only-one/no-trivial-assertions': 'error' },
-    },
-    {
-        files: ["**/_tests/**/*.{ts,tsx}","**/tests/**/*.{ts,tsx}","**/__tests__/**/*.{ts,tsx}"],
-        rules: { 'only-one/tests-folder-layout': 'error' },
-    },
-    {
-        files: ["**/*.{test,spec}.{ts,tsx,js,jsx}"],
-        rules: { 'only-one/user-story-structure': 'error' },
-    },
+];
+
+export default [
+    ...baseConfig,
+    ...typescriptConfig,
+    ...importsConfig,
+    ...cleanCodeConfig,
+    ...architectureConfig,
+    ...testConfig,
 ];

@@ -5,10 +5,6 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-import { renderSubagentForIde } from '@/core/agent/subagent-tool-mapper.js';
-import { type AgentToolOption, resolveToolDestinationPaths } from '@/core/agent/tools.js';
-import { readInstalledLockfile } from '@/core/assets/lockfile.js';
-import { checkExistingRules, installRules, type RuleInstallResult } from '@/core/rule/index.js';
 import { SUBAGENTS } from '@assets/agents/subagents/index.js';
 import { COMBOS } from '@assets/combos/index.js';
 import { CONFIGS } from '@assets/configs/index.js';
@@ -27,9 +23,13 @@ import type {
 } from '@assets/types.js';
 
 import type { ProgramDeps } from '@/cli/deps.js';
-import { recordInstalledAssetsBatch } from '@/core/assets/lockfile.js';
+import { renderSubagentForIde } from '@/core/agent/subagent-tool-mapper.js';
+import { type AgentToolOption, resolveToolDestinationPaths } from '@/core/agent/tools.js';
+import { readInstalledLockfile, recordInstalledAssetsBatch } from '@/core/assets/lockfile.js';
 import { installHooks } from '@/core/hook/installer.js';
 import { checkExistingMcps, readMcpManifests, syncMcpGlobalConfig } from '@/core/mcp/index.js';
+import { checkExistingRules, installRules, type RuleInstallResult } from '@/core/rule/index.js';
+import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 import { checkExistingSkills, installSkills, type SkillInstallResult } from '@/core/skill/index.js';
 import {
     getExternalSkillPath as externalSkillPath,
@@ -37,8 +37,6 @@ import {
     SKILLS_CLI_TARGETS,
 } from '@/core/skill/remote/skills-sh-installer.js';
 import { ALLOWED_TARGETS } from '@/core/target-selection/catalog.js';
-
-import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 export interface WorkflowInstallResult {
     toolId: string;
@@ -309,7 +307,6 @@ export const checkExistingComboComponents = async (params: {
     const lockfile = await readInstalledLockfile(projectDir, isGlobal);
 
     const plan = buildComboDependencyPlan(combo, comboRegistries());
-
     if (plan.packages.length) {
         const pkgManifests = await readPackageManifests();
 
