@@ -176,6 +176,7 @@ describe('prebuilt combo completeness', () => {
                 'only-one-plan',
                 'only-one-agent-setup',
                 'only-one-ide-setup',
+                'only-one-herdr-setup',
                 'only-one-doctor',
                 'search-first',
             ]),

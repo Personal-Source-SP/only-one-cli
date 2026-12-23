@@ -412,6 +412,14 @@ export const SKILLS: SkillManifest[] = [
         requiredSkills: ['i-have-adhd'],
     },
     {
+        name: 'only-one-herdr-setup',
+        version: '0.0.1',
+        description:
+            'Agent-First setup skill for installing, updating, or removing the only-one workspace layout in Herdr Desktop with a mandatory proposal approval gate.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
+    {
         name: 'only-one-doctor',
         version: '0.0.1',
         description:

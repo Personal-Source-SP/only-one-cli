@@ -32,6 +32,7 @@ After bootstrapping once with `only-one setup`, manage your workspace directly i
 
 - **`/only-one-agent-setup`**: Install, sync, update, or prune skills, rules, hooks, MCPs, sub-agents, and combos.
 - **`/only-one-ide-setup`**: Sync VS Code / Cursor / Antigravity `settings.json`, extensions, and Git/shell profiles.
+- **`/only-one-herdr-setup`**: Install, update, or remove the `only-one` layout in Herdr Desktop, then open and check it. Each install replaces local edits to that layout and keeps a backup.
 - **`/only-one-doctor`**: Run read-only health & security audits (redacted secret scan, skills drift, 15 hooks, archive lint) and apply approved fixes.
 - **SDLC Workflow Skills**: `/only-one-idea`, `/only-one-plan`, `/only-one-apply`, `/only-one-debug`, `/only-one-review`, `/only-one-flash`, `/only-one-clean`, `/only-one-evolve`, `/only-one-pr-git`, `/only-one-publish`.
 

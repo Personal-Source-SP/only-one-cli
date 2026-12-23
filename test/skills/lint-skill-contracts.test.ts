@@ -46,10 +46,10 @@ Read only-one/rules.md and run npx tsx assets/skills/only-one-demo/scripts/run.t
         expect(missingViRule).toEqual([]);
     });
 
-    it('khóa mẫu báo cáo Tiếng Việt gom nhóm Xóa/Sửa/Thêm (1 dòng/mục) trên 3 skill setup', () => {
+    it('khóa mẫu báo cáo Tiếng Việt gom nhóm Xóa/Sửa/Thêm (1 dòng/mục) trên 4 skill setup', () => {
         const skillsRoot = path.resolve(process.cwd(), 'assets/agents/skills');
 
-        for (const name of ['only-one-agent-setup', 'only-one-ide-setup', 'only-one-eslint-setup']) {
+        for (const name of ['only-one-agent-setup', 'only-one-ide-setup', 'only-one-eslint-setup', 'only-one-herdr-setup']) {
             const content = readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
             expect(content).toContain('🔴 Sắp Xóa');
             expect(content).toContain('🟡 Sắp Sửa / Cập nhật');
@@ -58,6 +58,19 @@ Read only-one/rules.md and run npx tsx assets/skills/only-one-demo/scripts/run.t
             expect(content).toMatch(/1 dòng riêng/i);
             expect(lintSkill(content).valid).toBe(true);
         }
+    });
+
+    it('only-one-herdr-setup chỉ ghi vào Herdr sau bước duyệt và luôn ghi đè khi cài', () => {
+        const skillPath = path.resolve(process.cwd(), 'assets/agents/skills/only-one-herdr-setup/SKILL.md');
+        const content = readFileSync(skillPath, 'utf8');
+        const approval = content.indexOf('STOP and wait for explicit user approval');
+        const switchAway = content.indexOf('layout.switch \'{"name":"main"}\'');
+        const remove = content.indexOf('only-one setup --herdr remove --yes --json');
+        expect(approval).toBeGreaterThan(-1);
+        expect(content.slice(0, approval)).not.toContain('--yes');
+        expect(content.indexOf('only-one setup --herdr install --force --yes --json')).toBeGreaterThan(approval);
+        expect(switchAway).toBeGreaterThan(approval);
+        expect(remove).toBeGreaterThan(switchAway);
     });
 
     it('khóa mẫu báo cáo Tiếng Việt gom nhóm Lỗi/Cảnh báo trên only-one-doctor', () => {
