@@ -46,6 +46,11 @@ function isMultilineBlockLike(stmt) {
     );
 }
 
+function isMultilineVariableDeclaration(stmt) {
+    if (stmt?.type !== 'VariableDeclaration' || !stmt?.loc) return false;
+    return stmt.loc.end.line > stmt.loc.start.line;
+}
+
 function isDelegatedToDeclarationOrder(blockNode, filename) {
     const fn = blockNode.parent;
     if (!fn) return false;
@@ -71,7 +76,7 @@ export const statementSpacingRule = {
     meta: {
         type: 'layout',
         docs: {
-            description: 'Unified SSOT statement spacing: require blank lines around control/return blocks while forbidding blank lines after immediate-use declarations and logger-before-throw',
+            description: 'Unified SSOT statement spacing: require blank lines around control/return blocks, multiline declarations, and declaration-to-logic transitions while forbidding blank lines after immediate-use declarations and logger-before-throw',
         },
         fixable: 'whitespace',
         schema: [],
@@ -133,7 +138,10 @@ export const statementSpacingRule = {
                         next.type === 'ReturnStatement' ||
                         CONTROL_TYPES.has(next.type) ||
                         CONTROL_TYPES.has(statement.type) ||
-                        isMultilineBlockLike(statement);
+                        isMultilineBlockLike(statement) ||
+                        isMultilineVariableDeclaration(statement) ||
+                        isMultilineVariableDeclaration(next) ||
+                        (statement.type === 'VariableDeclaration' && next.type !== 'VariableDeclaration');
 
                     if (needsBlankLine && newlineCount < 2 && gap.trim() === '') {
                         const tokenBefore = sourceCode.getTokenBefore(next, { includeComments: true });

@@ -210,7 +210,7 @@ const ROLES = ['admin', 'user'] as const;
 | `only-one/async-safety` | Bắt buộc `await` các lời gọi `*Async(...)` (`return await` giao cho `@typescript-eslint/return-await`). |
 | `only-one/no-await-in-condition` | Cấm đặt `await` trực tiếp trong `if`/`while`/`for`/ternary (autofix). |
 | `only-one/no-plain-comments` | Cấm comment vô hiệu hóa rule (`eslint-disable*`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `prettier-ignore`, `biome-ignore`, `oxlint-ignore`) và comment `//` thường; chỉ cho JSDoc, `TODO`, `istanbul`/`c8`. |
-| `only-one/statement-spacing` | Cách dòng trước control/`return`; giữ liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw`. |
+| `only-one/statement-spacing` | Cách dòng quanh control/`return`, khai báo biến nhiều dòng và chuyển tiếp từ cụm khai báo sang logic; giữ liền dòng khi biến dùng ngay hoặc `logger.*()` trước `throw` (autofix). |
 | `only-one/prefer-includes` | Gộp so sánh `===` (`||`) hoặc `!==` (`&&`) lặp lại trên cùng một biến sang `[...].includes(x)` (autofix, hỗ trợ `minCount`, mặc định `2`). |
 
 ### `only-one/async-safety`
@@ -258,15 +258,41 @@ export function createProfile() {}
 ```
 
 ### `only-one/statement-spacing`
+Autofix khoảng cách dòng trong thân hàm (`BlockStatement`):
+- Chừa 1 dòng trống quanh control block (`if`/`for`/`while`/`switch`/`try`), trước `return`, và sau khối block nhiều dòng.
+- Chừa 1 dòng trống quanh khai báo biến nhiều dòng (`const`/`let`/`var`) và khi chuyển từ cụm khai báo sang câu lệnh logic phía sau.
+- Cho phép các khai báo biến đơn dòng liên tiếp đứng sát nhau.
+- Giữ liền dòng (xóa dòng trống thừa) khi biến vừa khai báo được dùng ngay ở `if`/`return`/method call liền sau, hoặc khi gọi `logger.*()` ngay trước `throw`.
+- Bỏ qua file test, comment xen giữa, và nhường component `.tsx` / page hook `use*` cho `only-one/declaration-order`.
+
 ```ts
 // ❌
 this.logger.warn('Duplicate email');
 
 throw new DuplicateEmailError();
 
+const a = 1;
+const b = 2;
+doWork();
+const cfg = {
+    timeout: 5000,
+};
+const label = 'ok';
+
 // ✅
 this.logger.warn('Duplicate email');
 throw new DuplicateEmailError();
+
+const a = 1;
+const b = 2;
+
+doWork();
+
+const cfg = {
+    timeout: 5000,
+};
+
+const label = 'ok';
 ```
 
 ### `only-one/prefer-includes`

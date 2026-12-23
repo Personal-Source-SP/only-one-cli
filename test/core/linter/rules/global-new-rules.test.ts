@@ -52,6 +52,10 @@ describe('Global New & Upgraded ESLint Rules', () => {
             valid: [
                 { filename: 'src/a.ts', code: 'function f() {\nconst a = 1;\nreturn a;\n}' },
                 { filename: 'src/a.ts', code: 'function f() {\nconst a = 1;\n\nconst b = a + 1;\nreturn b;\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst a = 1;\nconst b = 2;\n\ndoWork();\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst a = {\n    x: 1,\n};\n\nconst b = {\n    y: 2,\n};\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst obj = {\n    a: 1,\n};\nreturn obj;\n}' },
+                { filename: 'src/a.ts', code: 'function f() {\nconst a = 1;\n// note\ndoWork();\n}' },
                 { filename: 'src/a.ts', code: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}' },
             ],
             invalid: [
@@ -78,6 +82,36 @@ describe('Global New & Upgraded ESLint Rules', () => {
                     errors: [{ messageId: 'blankLineAfterLogBeforeThrow' }],
                     code: 'function f() {\nthis.loggerService.warn("dup");\n\nthrow new Error("dup");\n}',
                     output: 'function f() {\nthis.loggerService.warn("dup");\nthrow new Error("dup");\n}',
+                },
+                {
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'missingBlankLine' }],
+                    code: 'function f() {\nconst a = {\n    x: 1,\n};\nconst b = 2;\n}',
+                    output: 'function f() {\nconst a = {\n    x: 1,\n};\n\nconst b = 2;\n}',
+                },
+                {
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'missingBlankLine' }],
+                    code: 'function f() {\nconst a = 1;\nconst b = {\n    x: 1,\n};\n}',
+                    output: 'function f() {\nconst a = 1;\n\nconst b = {\n    x: 1,\n};\n}',
+                },
+                {
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'missingBlankLine' }],
+                    code: 'function f() {\nconst a = {\n    x: 1,\n};\nconst b = {\n    y: 2,\n};\n}',
+                    output: 'function f() {\nconst a = {\n    x: 1,\n};\n\nconst b = {\n    y: 2,\n};\n}',
+                },
+                {
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'missingBlankLine' }],
+                    code: 'function f() {\nconst a = 1;\nconst b = 2;\ndoWork();\n}',
+                    output: 'function f() {\nconst a = 1;\nconst b = 2;\n\ndoWork();\n}',
+                },
+                {
+                    filename: 'src/a.ts',
+                    errors: [{ messageId: 'blankLineAfterDeclaration' }],
+                    code: 'function f() {\nconst obj = {\n    a: 1,\n};\n\nreturn obj;\n}',
+                    output: 'function f() {\nconst obj = {\n    a: 1,\n};\nreturn obj;\n}',
                 },
             ],
         });
