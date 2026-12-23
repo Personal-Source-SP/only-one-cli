@@ -1,9 +1,10 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "managedMarkers": ["pre-tool-dispatcher.mjs", "post-stop-dispatcher.mjs"],
   "hooks": [
     { "id": "pre:no-secrets", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
     { "id": "pre:protect-configs", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:validate-task-doc", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
     { "id": "pre:block-heavy-planning", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
     { "id": "pre:pre-commit-quality", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
     { "id": "pre:destructive-shell", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },

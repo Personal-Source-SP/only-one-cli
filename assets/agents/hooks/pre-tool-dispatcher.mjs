@@ -12,6 +12,7 @@ import {
     readBoundedStdin,
 } from './lib/hook-core.mjs';
 import { saveSessionCheckpoint, shouldSuggestPlanToConceptCompact } from './lib/session-memory.mjs';
+import { validateTaskDocByPath } from './lib/task-doc-validator.mjs';
 
 const SECRET_REGEX = /(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|postgres:\/\/[^:\s]+:[^@\s]+@|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY)/;
 const PROTECTED_CONFIG_REGEX = /(\.agents\/hooks|\.claude\/hooks|\.gemini\/(config\/)?hooks|\.claude\/settings\.json|hooks\.json|eslint\.config\.|\.prettierrc)/i;
@@ -65,6 +66,21 @@ export function evaluatePreToolUse(event, options = {}) {
     if ((event.tool === 'Write' || event.tool === 'Edit') && isHookEnabled('pre:protect-configs', 'minimal', env)) {
         if (PROTECTED_CONFIG_REGEX.test(normFile)) {
             return { decision: 'deny', blockedBy: 'pre:protect-configs', reason: `🛑 [pre:protect-configs] Không được phép tự ý chỉnh sửa cấu hình nhạy cảm: ${event.filePath}`, warnings };
+        }
+    }
+
+    // 2b. pre:validate-task-doc (minimal+, fail-closed)
+    if ((event.tool === 'Write' || event.tool === 'Edit') && isHookEnabled('pre:validate-task-doc', 'minimal', env)) {
+        const docCheck = validateTaskDocByPath(normFile, event.content, { isPartialEdit: event.tool === 'Edit' });
+        if (docCheck.checked && !docCheck.valid) {
+            const preview = docCheck.errors.slice(0, 5).map((err) => `- ${err}`).join('\n');
+            const extra = docCheck.errors.length > 5 ? `\n- ... (+${docCheck.errors.length - 5} lỗi khác)` : '';
+            return {
+                decision: 'deny',
+                blockedBy: 'pre:validate-task-doc',
+                reason: `🛑 [pre:validate-task-doc] Tài liệu '${basename(normFile)}' sai chuẩn hoặc lỗi Mermaid:\n${preview}${extra}`,
+                warnings,
+            };
         }
     }
 
