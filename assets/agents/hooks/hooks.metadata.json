@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "managedMarkers": ["pre-tool-dispatcher.mjs", "post-stop-dispatcher.mjs"],
   "hooks": [
     { "id": "pre:no-secrets", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
@@ -7,6 +7,7 @@
     { "id": "pre:block-heavy-planning", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
     { "id": "pre:pre-commit-quality", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
     { "id": "pre:destructive-shell", "event": "PreToolUse", "profile": "minimal", "mode": "fail-closed" },
+    { "id": "pre:ide-buffer-shield", "event": "PreToolUse", "profile": "standard", "mode": "fail-closed" },
     { "id": "pre:gateguard-read-before-edit", "event": "PreToolUse", "profile": "standard", "mode": "fail-closed" },
     { "id": "pre:doc-file-warning", "event": "PreToolUse", "profile": "standard", "mode": "fail-open" },
     { "id": "pre:mcp-health-check", "event": "PreToolUse", "profile": "standard", "mode": "fail-open" },

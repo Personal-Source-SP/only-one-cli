@@ -5,16 +5,10 @@ import { dirname, join, resolve } from 'node:path';
 
 // @ts-expect-error -- pure ESM .mjs hook library has no .d.ts declaration file
 import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
-import {
-    ConceptCriterion,
-    extractPlannedTestsFromPlan,
-    ImageArtifact,
-    resolveTaskDir,
-    RuntimeSanityCheck,
-    saveEvidenceDoc,
-    TokenUsageSummary,
-} from './aggregate-evidence.js';
+import type { ConceptCriterion, ImageArtifact, RuntimeSanityCheck, TokenUsageSummary } from './aggregate-evidence.js';
+import { extractPlannedTestsFromPlan, resolveTaskDir, saveEvidenceDoc } from './aggregate-evidence.js';
 import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta } from './check-scope-alignment.js';
+import { isLintCompanion, runLintGate } from './lint-gate.js';
 import { recordTaskImprovement } from './record-improvement.js';
 
 export interface HookSessionMetrics {
@@ -62,6 +56,7 @@ export interface CloseOutOptions {
     transcriptPath?: string;
     sessionId?: string;
     actualChangedFiles?: string[];
+    lintCompanions?: string[];
     skipScopeCheck?: boolean;
     dryRun?: boolean;
     writePlan?: boolean;
@@ -94,8 +89,7 @@ function readUsageNumbers(record: Record<string, any>): number {
     const source = usage && typeof usage === 'object' ? usage : record;
     const input = Number(source.input_tokens ?? source.inputTokens ?? 0) || 0;
     const output = Number(source.output_tokens ?? source.outputTokens ?? 0) || 0;
-    const cache =
-        Number(source.cache_read_input_tokens ?? source.cache_read_tokens ?? source.cacheReadInputTokens ?? 0) || 0;
+    const cache = Number(source.cache_read_input_tokens ?? source.cache_read_tokens ?? source.cacheReadInputTokens ?? 0) || 0;
     return Number(source.total_tokens ?? source.totalTokens ?? 0) || input + output + cache;
 }
 
@@ -124,11 +118,7 @@ function discoverWorkspaceTranscript(baseDir?: string, brainRoot?: string): stri
         if (candidates.length === 0) return null;
         if (normBase) {
             for (const candidate of candidates.slice(0, 12)) {
-                const head = readFileSync(candidate.file, 'utf8')
-                    .slice(0, 65536)
-                    .replace(/\\\\/g, '/')
-                    .replace(/\\/g, '/')
-                    .toLowerCase();
+                const head = readFileSync(candidate.file, 'utf8').slice(0, 65536).replace(/\\\\/g, '/').replace(/\\/g, '/').toLowerCase();
                 if (head.includes(normBase)) return candidate.file;
             }
         }
@@ -289,9 +279,7 @@ function getGitChangedFiles(cwd: string): string[] {
 export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
     const baseDir = options.baseDir || process.cwd();
     const resolved = resolveTaskDir(options.taskRef, baseDir);
-    const planPath = existsSync(join(resolved.taskDir, 'plan.md'))
-        ? join(resolved.taskDir, 'plan.md')
-        : join(resolved.taskDir, 'debug.md');
+    const planPath = existsSync(join(resolved.taskDir, 'plan.md')) ? join(resolved.taskDir, 'plan.md') : join(resolved.taskDir, 'debug.md');
 
     const tokenUsage = collectHybridTokenUsage({
         transcriptPath: options.transcriptPath,
@@ -315,14 +303,20 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         };
     }
 
+    const changedFiles = options.dryRun
+        ? []
+        : computeSessionDelta(baseDir, resolved.folderName, options.actualChangedFiles ?? getGitChangedFiles(baseDir));
+
     if (!options.skipScopeCheck && !options.dryRun) {
-        const rawChangedFiles = options.actualChangedFiles ?? getGitChangedFiles(baseDir);
-        const changedFiles = computeSessionDelta(baseDir, resolved.folderName, rawChangedFiles);
         const scope = checkScopeAlignment(readFileSync(planPath, 'utf8'), changedFiles);
-        if (!scope.aligned) {
+        const companions = new Set((options.lintCompanions ?? []).map((file) => file.replace(/\\/g, '/').replace(/^\.\//, '').trim()));
+        const unexpectedFiles = scope.unexpectedFiles.filter(
+            (file) => !companions.has(file) || !isLintCompanion(baseDir, file, scope.plannedFiles),
+        );
+        if (unexpectedFiles.length > 0 || scope.missingFiles.length > 0) {
             return {
                 ok: false,
-                error: `Phát hiện lệch phạm vi (scope drift): unexpected=[${scope.unexpectedFiles.join(', ')}], missing=[${scope.missingFiles.join(', ')}]`,
+                error: `Phát hiện lệch phạm vi (scope drift): unexpected=[${unexpectedFiles.join(', ')}], missing=[${scope.missingFiles.join(', ')}]`,
                 resolvedTaskDir: resolved.taskDir,
                 folderName: resolved.folderName,
                 slug: resolved.slug,
@@ -347,6 +341,25 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         };
     }
 
+    const lint = runLintGate(baseDir, changedFiles);
+    if (lint.status === 'FAIL') {
+        return {
+            ok: false,
+            error: `Lint Gate: ESLint chưa đạt trên file đã sửa:\n${lint.output}`,
+            resolvedTaskDir: resolved.taskDir,
+            folderName: resolved.folderName,
+            slug: resolved.slug,
+            improvementsPath: null,
+            wouldCreateImprovements: shouldCreateImprovements,
+            tokenUsage,
+            planUpdated: false,
+        };
+    }
+    const lintChecks: RuntimeSanityCheck[] =
+        lint.status === 'PASS'
+            ? [{ command: `eslint ${lint.files.join(' ')}`, exitCode: 0, outputSnippet: 'No ESLint errors', status: 'PASS' }]
+            : [];
+
     const plannedTestCases = extractPlannedTestsFromPlan(planPath);
     const evidenceLink = saveEvidenceDoc(
         {
@@ -355,7 +368,7 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
             testSuite: options.testSuite,
             conceptCriteria: options.conceptCriteria,
             plannedTestCases,
-            runtimeSanityChecks: options.runtimeSanityChecks,
+            runtimeSanityChecks: [...(options.runtimeSanityChecks ?? []), ...lintChecks],
             imageArtifacts: options.imageArtifacts,
             tokenUsage,
         },
@@ -429,7 +442,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const taskRef = args[0];
     if (!taskRef || taskRef.startsWith('--')) {
         console.error(
-            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--friction "skill|deficiency|cause"] [--transcript <path>] [--write-plan] [--dry-run]',
+            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--friction "skill|deficiency|cause"] [--lint-companion <file,file>] [--transcript <path>] [--write-plan] [--dry-run]',
         );
         process.exit(1);
     }
@@ -459,6 +472,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
         },
         retries: Number(parseArg(args, '--retries') ?? 0),
         friction,
+        lintCompanions: parseArg(args, '--lint-companion')?.split(','),
         transcriptPath: parseArg(args, '--transcript'),
         sessionId: parseArg(args, '--session-id'),
         skipScopeCheck: args.includes('--skip-scope-check'),

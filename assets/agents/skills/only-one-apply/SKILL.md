@@ -36,9 +36,9 @@ This skill executes an approved plan, debug document, or review finding set with
   npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>
   ```
 - **`scripts/aggregate-evidence.ts`**: Tổng hợp bằng chứng kiểm thử và xuất `evidence.md`.
-- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, đo token Hybrid, sinh `evidence.md`, ghi có điều kiện `improvements.md`, cập nhật `plan.md` giữ nguyên EOL).
+- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, chạy ESLint trên file đã sửa, đo token Hybrid, sinh `evidence.md`, ghi có điều kiện `improvements.md`, cập nhật `plan.md` giữ nguyên EOL).
   ```bash
-  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>]
+  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--lint-companion <file,file>]
   ```
 
 ## Role
@@ -52,6 +52,7 @@ This skill executes an approved plan, debug document, or review finding set with
   - Update execution checklists and task statuses directly in `plan.md`.
 - **Forbidden Actions**:
   - 🛑 **STRICTLY FORBIDDEN to alter architecture** or edit files outside the approved plan task blocks.
+  - **Lint Companion Exception**: Create a new `index.*` beside a planned file only when an ESLint rule requires it.
   - 🛑 **STRICTLY FORBIDDEN to delete or bypass failing test cases** without sound technical rationale.
 - **Artifact Contract**: Directly updates `plan.md` / `debug.md` and repository source code.
 
@@ -207,6 +208,17 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 4. **Non-code Tasks**:
    - Đối với các task `non-code`: Áp dụng diff, kiểm tra syntax/lint nếu có, và đánh dấu `[x]` mà không kích hoạt test loop.
 
+5. **Lint Self-Healing (Tối đa 3 lần thử)**:
+   - Sau khi test Green, nếu repo có cấu hình ESLint: chạy `npx eslint <changed-files>` trên các file đã sửa trong phiên.
+   - Trong Antigravity: lấy bản sửa bằng `npx eslint --fix-dry-run --format json <file>`, rồi áp dụng qua `edit_file`.
+   - Cấm `--fix`, `prettier --write`, `sed -i` và script ghi file trong Antigravity vì gây xung đột khi lưu.
+   - Ở công cụ khác: được chạy `npx eslint --fix <changed-files>`.
+   - Sửa thủ công lỗi còn lại trong chính các file đó, kể cả lỗi có sẵn từ trước.
+   - Nếu rule đòi thêm `index.*`: tạo file cạnh file trong plan và truyền `--lint-companion <file>` cho `close-out.ts`.
+   - Cấm thêm `eslint-disable`, sửa cấu hình ESLint hoặc hạ mức rule để vượt cổng.
+   - Chạy lại test Section 3 nếu bước lint làm thay đổi code.
+   - Sau 3 lần vẫn lỗi, hoặc cách sửa cần file khác ngoài plan: dừng và báo cáo người dùng.
+
 ### Step 4b — Quy trình Điều phối Sóng (Wave Orchestration Protocol)
 
 1. **Ủy thác Subagents theo Track**:
@@ -228,12 +240,13 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    npm test
    npm run lint
    ```
+   - Lỗi lint ở file không thuộc phiên: báo cáo trong walkthrough, không tự sửa.
 2. **Thực thi các Lệnh Chạy thử Nghiệm thu Thực tế (Runtime Sanity & Trial Execution)**:
    - Đọc Section 3.2 của `plan.md`: BẮT BUỘC thực thi các lệnh chạy thử thật (CLI commands, Web flows, hoặc API curl probes) trên terminal.
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
 
 3. **Atomic Close-Out Gate (Fail-Closed)**:
-   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và trả về `planPatch`.
+   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và trả về `planPatch`.
    - Sau khi `close-out.ts` trả về `ok: true`, Main Agent dùng IDE `edit_file` cập nhật `plan.md` đúng 1 lần theo `planPatch` (`status: done`, `completed_at`, `[x]`, link `evidence.md`).
    - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md`.
    - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.

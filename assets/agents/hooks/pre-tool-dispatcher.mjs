@@ -17,8 +17,18 @@ const SECRET_REGEX = /(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}
 const PROTECTED_CONFIG_REGEX = /(\.agents\/hooks|\.claude\/hooks|\.gemini\/(config\/)?hooks|\.claude\/settings\.json|hooks\.json|eslint\.config\.|\.prettierrc)/i;
 const HEAVY_CMD_REGEX = /\b(npm run build|npm run lint|npm run format:check|tsc\s+--noEmit)\b/i;
 const DESTRUCTIVE_SHELL_REGEX = /(\bgit\s+push\b[^\n]*(--force|-f)\b[^\n]*\b(main|master|production)\b|\bgit\s+reset\s+--hard\b|\brm\s+-[a-z]*r[a-z]*f\s+(\/|\.|~|\*)(\s|$)|\bRemove-Item\b[^\n]*-Recurse[^\n]*-Force[^\n]*([A-Za-z]:\\(\s|$)|\/(\s|$)))/i;
+const BULK_REWRITE_REGEX = /(\beslint\b[^\n|;&]*\s--fix(?=\s|$)|\bprettier\b[^\n|;&]*\s(--write|-w)(?=\s|$)|\b(npm|pnpm|yarn)\s+(run\s+)?(lint:fix|format|prettier|prettier:write)(?=\s|$|[;&|]))/i;
+const SCRIPT_WRITE_REGEX = /(\bsed\s+-i|\bperl\s+-[a-z]*i|writeFileSync|write_text|\bopen\([^)]*['"][wa]['"])/i;
 const CONVENTIONAL_MSG_REGEX = /^(feat|fix|refactor|docs|test|chore|perf|ci|build|style)(\([^)]+\))?!?:\s+.+/;
 const ALLOWED_DOC_REGEX = /(^|\/)(only-one\/(tasks|archives|rules)\/|docs\/|README\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE(\.md)?$|SKILL\.md$|CONTEXT\.md$|CLAUDE\.md$|AGENTS\.md$)/i;
+
+function rewritesEditedFile(command, editedFiles, cwd) {
+    if (editedFiles.length === 0) return false;
+    if (BULK_REWRITE_REGEX.test(command)) return true;
+    if (!SCRIPT_WRITE_REGEX.test(command)) return false;
+    const root = `${normalizePath(resolve(cwd))}/`;
+    return editedFiles.some((file) => command.includes(normalizePath(file).replace(root, '')));
+}
 
 function isInPlanningPhase(cwd) {
     const tasksDir = join(cwd, 'only-one', 'tasks');
@@ -82,6 +92,18 @@ export function evaluatePreToolUse(event, options = {}) {
     if ((event.tool === 'Bash' || event.tool === 'PowerShell') && isHookEnabled('pre:destructive-shell', 'minimal', env)) {
         if (DESTRUCTIVE_SHELL_REGEX.test(event.command)) {
             return { decision: 'deny', blockedBy: 'pre:destructive-shell', reason: `🛑 [pre:destructive-shell] Chặn lệnh phá hủy nguy hiểm: ${event.command}`, warnings };
+        }
+    }
+
+    // 5b. pre:ide-buffer-shield (standard+, Antigravity only: edit_file leaves unsaved IDE buffers)
+    if (event.ide === 'antigravity' && event.tool === 'Bash' && isHookEnabled('pre:ide-buffer-shield', 'standard', env)) {
+        if (rewritesEditedFile(event.command, state.editedFiles || [], cwd)) {
+            return {
+                decision: 'deny',
+                blockedBy: 'pre:ide-buffer-shield',
+                reason: '🛑 [pre:ide-buffer-shield] Lệnh này ghi đè file đang mở trong IDE và gây xung đột khi lưu. Hãy xem lỗi bằng `npx eslint <file>` hoặc `npx eslint --fix-dry-run --format json <file>`, rồi sửa qua edit_file.',
+                warnings,
+            };
         }
     }
 

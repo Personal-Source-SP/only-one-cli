@@ -17,6 +17,7 @@ const EXPECTED_HOOK_IDS = [
     'pre:block-heavy-planning',
     'pre:pre-commit-quality',
     'pre:destructive-shell',
+    'pre:ide-buffer-shield',
     'pre:gateguard-read-before-edit',
     'pre:doc-file-warning',
     'pre:mcp-health-check',
@@ -133,9 +134,9 @@ export async function runHooksHealthChecks(cwd: string): Promise<CheckResult[]> 
             required: false,
             category: 'Hooks Health',
             ok: missingIds.length === 0,
-            name: 'hooks: 15 canonical hook IDs',
+            name: 'hooks: 16 canonical hook IDs',
             remediation: missingIds.length === 0 ? undefined : 'Run only-one setup --update --force to refresh hooks',
-            detail: missingIds.length === 0 ? '15/15 canonical hooks registered' : `Missing IDs: ${missingIds.join(', ')}`,
+            detail: missingIds.length === 0 ? '16/16 canonical hooks registered' : `Missing IDs: ${missingIds.join(', ')}`,
         });
     } catch {
         results.push({

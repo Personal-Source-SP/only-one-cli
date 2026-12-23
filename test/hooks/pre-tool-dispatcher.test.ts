@@ -113,4 +113,47 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
         expect(mcpRes.decision).toBe('allow');
         expect(mcpRes.warnings.some((w: string) => w.includes('pre:mcp-health-check'))).toBe(true);
     });
+
+    describe('pre:ide-buffer-shield', () => {
+        const run = (command: string, options: { ide?: 'claude'; edited?: string[]; env?: Record<string, string> } = {}) => {
+            const payload =
+                options.ide === 'claude'
+                    ? { cwd: tempDir, tool_name: 'Bash', tool_input: { command } }
+                    : { workspacePaths: [tempDir], toolCall: { name: 'run_command', args: { CommandLine: command } } };
+            return evaluatePreToolUse(normalizeHookPayload(payload), {
+                cwd: tempDir,
+                env: options.env ?? {},
+                state: { readFiles: [], mcpFailures: {}, editedFiles: options.edited ?? [join(tempDir, 'src/a.ts')] },
+            });
+        };
+
+        it.each([
+            'npx eslint --fix src/a.ts && npm run build',
+            'npx eslint --fix .',
+            'npx prettier --write src',
+            'npm run lint:fix',
+            'npm run format && npm test',
+            `node -e 'fs.writeFileSync("src/a.ts", s)'`,
+            "sed -i '' 's/a/b/' src/a.ts",
+        ])('chặn terminal ghi đè file đã sửa qua IDE: %s', (command) => {
+            expect(run(command).blockedBy).toBe('pre:ide-buffer-shield');
+        });
+
+        it.each([
+            'npx eslint src/a.ts',
+            'npx eslint --fix-dry-run --format json src/a.ts',
+            'npm run format:check',
+            'npx prettier --check src/a.ts',
+            `node -e 'fs.writeFileSync("tmp/out.json", s)'`,
+        ])('cho qua lệnh không ghi đè file đã sửa: %s', (command) => {
+            expect(run(command).decision).toBe('allow');
+        });
+
+        it('cho qua khi chưa sửa file nào, khi dùng Claude Code hoặc khi tắt hook', () => {
+            const command = 'npx eslint --fix src/a.ts';
+            expect(run(command, { edited: [] }).decision).toBe('allow');
+            expect(run(command, { ide: 'claude' }).decision).toBe('allow');
+            expect(run(command, { env: { ONLY_ONE_DISABLED_HOOKS: 'pre:ide-buffer-shield' } }).decision).toBe('allow');
+        });
+    });
 });
