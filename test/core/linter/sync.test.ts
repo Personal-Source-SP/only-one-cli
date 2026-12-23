@@ -64,6 +64,9 @@ describe('Linter Sync Engine', () => {
         expect(result.copiedFiles.some((f) => f.includes('rules/nestjs/layer-boundaries.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('presets/clean-code.js'))).toBe(true);
         expect(result.copiedFiles.some((f) => f.includes('presets/nestjs.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('ignores/global.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('ignores/nestjs.js'))).toBe(true);
+        expect(result.copiedFiles.some((f) => f.includes('ignores/nextjs.js'))).toBe(false);
         expect(result.copiedFiles.some((f) => f.includes('rules/nextjs/'))).toBe(false);
 
         const configContent = await fs.readFile(path.join(dir, 'eslint-rules', 'only-one-rule', 'only-one.config.mjs'), 'utf-8');
@@ -74,13 +77,18 @@ describe('Linter Sync Engine', () => {
         expect(configContent).toContain('...tseslint.configs.recommended');
         expect(configContent).toContain("import cleanCodePreset from './presets/clean-code.js';");
         expect(configContent).toContain("import nestjsPreset from './presets/nestjs.js';");
+        expect(configContent).toContain("import globalIgnores from './ignores/global.js';");
+        expect(configContent).toContain("import nestjsIgnores from './ignores/nestjs.js';");
         expect(configContent).toContain('...(nestjsPreset.scopedConfigs ?? []),');
+        expect(configContent).not.toContain("'dist/**',");
         expect(result.proposal.missingPresetPlugins.some((p) => p.preset === 'nestjs')).toBe(true);
 
         const lockfile = await readInstalledLockfile(dir);
         expect(lockfile.installed.linter?.['nestjs/layer-boundaries']?.version).toBe('1.0.0');
         expect(lockfile.installed.linter?.['presets/clean-code']?.version).toBeDefined();
         expect(lockfile.installed.linter?.['presets/nestjs']?.version).toBeDefined();
+        expect(lockfile.installed.linter?.['ignores/global']?.version).toBe('1.0.0');
+        expect(lockfile.installed.linter?.['ignores/nestjs']?.version).toBe('1.0.0');
     });
 
     it('prunes orphaned linter rules from disk and lockfile when prune is enabled', async () => {
@@ -189,5 +197,40 @@ describe('Linter Sync Engine', () => {
         const lockfile = await readInstalledLockfile(dir);
         expect(lockfile.installed.linter?.['presets/nestjs']).toBeUndefined();
         await expect(fs.access(path.join(dir, 'eslint-rules', 'only-one-rule', 'presets', 'nestjs.js'))).rejects.toThrow();
+    });
+
+    it('reports ADD, KEEP, UPDATE (content drift), and DELETE on ignoreItems without leaking into items', async () => {
+        const dir = await createTempProject({
+            dependencies: { '@nestjs/core': '^11.0.0' },
+            devDependencies: { typescript: '^5.0.0' },
+        });
+
+        const beforeInstall = await inspectLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        expect(beforeInstall.ignoreItems.find((i) => i.id === 'ignores/global')?.action).toBe('ADD');
+        expect(beforeInstall.ignoreItems.find((i) => i.id === 'ignores/nestjs')?.action).toBe('ADD');
+
+        await applyLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        const afterInstall = await inspectLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        const globalIgnore = afterInstall.ignoreItems.find((i) => i.id === 'ignores/global');
+        expect(globalIgnore?.action).toBe('KEEP');
+        expect(globalIgnore?.installedVersion).toBe(globalIgnore?.version);
+
+        const ignorePath = path.join(dir, 'eslint-rules', 'only-one-rule', 'ignores', 'global.js');
+        await fs.appendFile(ignorePath, '\n// stale ignore drift\n', 'utf-8');
+        const afterDrift = await inspectLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        const driftedIgnore = afterDrift.ignoreItems.find((i) => i.id === 'ignores/global');
+        expect(driftedIgnore?.action).toBe('UPDATE');
+        expect(driftedIgnore?.contentChanged).toBe(true);
+        expect(driftedIgnore?.installedVersion).toBe(driftedIgnore?.version);
+
+        const orphanProposal = await inspectLinterSync(dir, { stacks: ['clean-code'] });
+        expect(orphanProposal.ignoreItems.find((i) => i.id === 'ignores/nestjs')?.action).toBe('DELETE');
+        expect(orphanProposal.items.some((item) => item.id.startsWith('ignores/'))).toBe(false);
+
+        const pruned = await applyLinterSync(dir, { prune: true, stacks: ['clean-code'] });
+        expect(pruned.prunedIds).toContain('ignores/nestjs');
+        const lockfile = await readInstalledLockfile(dir);
+        expect(lockfile.installed.linter?.['ignores/nestjs']).toBeUndefined();
+        await expect(fs.access(path.join(dir, 'eslint-rules', 'only-one-rule', 'ignores', 'nestjs.js'))).rejects.toThrow();
     });
 });

@@ -46,12 +46,28 @@ export interface LinterPresetSyncItem extends LinterPresetManifest {
     installedVersion?: string;
 }
 
+export interface LinterIgnoreManifest {
+    id: string;
+    file: string;
+    version: string;
+    always?: boolean;
+    description: string;
+    group: LinterGroup | 'global';
+}
+
+export interface LinterIgnoreSyncItem extends LinterIgnoreManifest {
+    action: 'ADD' | 'UPDATE' | 'DELETE' | 'KEEP';
+    contentChanged?: boolean;
+    installedVersion?: string;
+}
+
 export interface LinterManifest {
     pluginName: string;
     schemaVersion: number;
     groups: LinterGroup[];
     rules: LinterRuleManifest[];
     presets?: LinterPresetManifest[];
+    ignores?: LinterIgnoreManifest[];
 }
 
 export interface DetectedStackInfo {
@@ -104,6 +120,7 @@ export interface LinterSyncProposal {
     detectedStacks: LinterGroup[];
     selectedStacks: LinterGroup[];
     presetItems: LinterPresetSyncItem[];
+    ignoreItems: LinterIgnoreSyncItem[];
     untrackedLocalRules: UntrackedLocalRule[];
     missingPresetPlugins: MissingPresetPlugin[];
     eslintVersion?: string;
@@ -124,6 +141,7 @@ export interface LinterSyncResult {
 const CUSTOM_DIR_NAME = 'custom';
 const CUSTOM_CONFIG_FILENAME = 'custom.config.mjs';
 const ONLY_ONE_DIR_NAME = 'only-one-rule';
+const IGNORES_DIR_NAME = 'ignores';
 const PRESETS_DIR_NAME = 'presets';
 const RULES_DIR_NAME = 'rules';
 
@@ -181,6 +199,8 @@ async function scanUntrackedLocalRules(
             if (relFromTarget === `${ONLY_ONE_DIR_NAME}/only-one.config.mjs`) continue;
 
             if (relFromTarget === `${ONLY_ONE_DIR_NAME}/${PRESETS_DIR_NAME}/index.js`) continue;
+
+            if (relFromTarget === `${ONLY_ONE_DIR_NAME}/${IGNORES_DIR_NAME}/index.js`) continue;
 
             if (relFromTarget === `${CUSTOM_DIR_NAME}/${CUSTOM_CONFIG_FILENAME}`) {
                 hasCustomConfig = true;
@@ -305,8 +325,48 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     const items: LinterSyncItem[] = [];
     const activeIds = new Set<string>();
     const managedRelPaths = new Set<string>();
+    const ignoreItems: LinterIgnoreSyncItem[] = [];
     const presetItems: LinterPresetSyncItem[] = [];
     const missingPresetPlugins: MissingPresetPlugin[] = [];
+
+    for (const ignoreProfile of manifest.ignores ?? []) {
+        if (!ignoreProfile.always && ignoreProfile.group !== 'global' && !selectedSet.has(ignoreProfile.group)) continue;
+
+        activeIds.add(ignoreProfile.id);
+        managedRelPaths.add(path.join(targetDir, IGNORES_DIR_NAME, ignoreProfile.file).replace(/\\/g, '/'));
+        const current = installed[ignoreProfile.id];
+        const srcIgnore = path.join(assetsDir, IGNORES_DIR_NAME, ignoreProfile.file);
+        const destIgnore = path.join(projectDir, targetDir, ONLY_ONE_DIR_NAME, IGNORES_DIR_NAME, ignoreProfile.file);
+        const fileState = await comparePresetFile(srcIgnore, destIgnore);
+
+        if (!current) {
+            ignoreItems.push({
+                ...ignoreProfile,
+                action: fileState === 'missing' ? 'ADD' : fileState === 'modified' ? 'UPDATE' : 'KEEP',
+                ...(fileState === 'modified' ? { contentChanged: true } : {}),
+            });
+        } else if (current.version !== ignoreProfile.version) {
+            ignoreItems.push({
+                ...ignoreProfile,
+                action: 'UPDATE',
+                installedVersion: current.version,
+                ...(fileState !== 'same' ? { contentChanged: true } : {}),
+            });
+        } else if (fileState !== 'same') {
+            ignoreItems.push({
+                ...ignoreProfile,
+                action: 'UPDATE',
+                contentChanged: true,
+                installedVersion: current.version,
+            });
+        } else {
+            ignoreItems.push({
+                ...ignoreProfile,
+                action: 'KEEP',
+                installedVersion: current.version,
+            });
+        }
+    }
 
     for (const preset of manifest.presets ?? []) {
         if (!selectedSet.has(preset.group)) continue;
@@ -396,6 +456,20 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         if (isCustomRuleIdOrPath(installedId)) continue;
 
         if (!activeIds.has(installedId)) {
+            if (installedId.startsWith(`${IGNORES_DIR_NAME}/`)) {
+                const ignoreGroup = installedId.slice(`${IGNORES_DIR_NAME}/`.length) as LinterGroup | 'global';
+                ignoreItems.push({
+                    id: installedId,
+                    action: 'DELETE',
+                    group: ignoreGroup,
+                    version: rec.version,
+                    file: `${ignoreGroup}.js`,
+                    installedVersion: rec.version,
+                    description: 'Removed from active stacks or source manifest',
+                });
+                continue;
+            }
+
             if (installedId.startsWith(`${PRESETS_DIR_NAME}/`)) {
                 const presetGroup = installedId.slice(`${PRESETS_DIR_NAME}/`.length) as LinterGroup;
                 presetItems.push({
@@ -428,6 +502,7 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         items,
         targetDir,
         projectDir,
+        ignoreItems,
         presetItems,
         selectedStacks,
         hasCustomConfig,
@@ -476,6 +551,7 @@ function formatGroupedRuleBlocks(pluginName: string, rules: Array<{ severity: Li
 
 function generateStandaloneConfig(
     pluginName: string,
+    ignores: LinterIgnoreManifest[],
     presets: LinterPresetManifest[],
     rules: Array<{ severity: LinterSeverity; manifest: LinterRuleManifest }>,
 ): string {
@@ -508,6 +584,12 @@ function generateStandaloneConfig(
     if (presetByGroup.has('jest')) extraPluginImports.push("import jestPlugin from 'eslint-plugin-jest';");
 
     if (presetByGroup.has('design-system')) extraPluginImports.push("import tailwindcss from 'eslint-plugin-tailwindcss';");
+
+    const ignoreImportLines = ignores.map((ig) => {
+        const varName = `${toCamelVar(ig.group)}Ignores`;
+        return `import ${varName} from './${IGNORES_DIR_NAME}/${ig.file}';`;
+    });
+    const ignoreSpreadLines = ignores.map((ig) => `    ${toCamelVar(ig.group)}Ignores,`);
 
     const presetImportLines = presets.map((p) => {
         const varName = `${toCamelVar(p.group)}Preset`;
@@ -629,6 +711,7 @@ function generateStandaloneConfig(
         ...extraPluginImports,
         "import tseslint from 'typescript-eslint';",
         '',
+        ...ignoreImportLines,
         ...presetImportLines,
         ruleImports,
         '',
@@ -643,18 +726,7 @@ function generateStandaloneConfig(
         '',
         '// --- base ---',
         'const baseConfig = [',
-        '    {',
-        '        ignores: [',
-        "            'dist/**',",
-        "            'node_modules/**',",
-        "            '.agents/**',",
-        "            'docs/**',",
-        "            '**/*.html',",
-        "            '**/*.js',",
-        "            '**/*.mjs',",
-        "            'eslint-rules/**',",
-        '        ],',
-        '    },',
+        ...ignoreSpreadLines,
         '    {',
         '        linterOptions: {',
         '            noInlineConfig: true,',
@@ -722,6 +794,26 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         lockEntries.push({ id: rule.id, type: 'linter', files: [relFile], version: rule.version });
     }
 
+    const activeIgnores = proposal.ignoreItems.filter((i) => i.action !== 'DELETE');
+    if (activeIgnores.length > 0) {
+        const ignoresDestDir = path.join(onlyOneRoot, IGNORES_DIR_NAME);
+        await fs.mkdir(ignoresDestDir, { recursive: true });
+
+        for (const ignoreProfile of activeIgnores) {
+            const srcIgnore = path.join(assetsDir, IGNORES_DIR_NAME, ignoreProfile.file);
+            const destIgnore = path.join(ignoresDestDir, ignoreProfile.file);
+            await fs.copyFile(srcIgnore, destIgnore);
+            const relIgnoreFile = path
+                .join(proposal.targetDir, ONLY_ONE_DIR_NAME, IGNORES_DIR_NAME, ignoreProfile.file)
+                .replace(/\\/g, '/');
+            copiedFiles.push(relIgnoreFile);
+            lockEntries.push({ id: ignoreProfile.id, type: 'linter', files: [relIgnoreFile], version: ignoreProfile.version });
+        }
+
+        await fs.copyFile(path.join(assetsDir, IGNORES_DIR_NAME, 'index.js'), path.join(ignoresDestDir, 'index.js'));
+        copiedFiles.push(path.join(proposal.targetDir, ONLY_ONE_DIR_NAME, IGNORES_DIR_NAME, 'index.js').replace(/\\/g, '/'));
+    }
+
     const activePresets = proposal.presetItems.filter((p) => p.action !== 'DELETE');
     if (activePresets.length > 0) {
         const presetsDestDir = path.join(onlyOneRoot, PRESETS_DIR_NAME);
@@ -741,7 +833,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     }
 
     const configPath = path.join(onlyOneRoot, 'only-one.config.mjs');
-    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activePresets, activeRules), 'utf-8');
+    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activeIgnores, activePresets, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
     const customDir = path.join(destRoot, CUSTOM_DIR_NAME);
@@ -762,7 +854,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     if (options.prune) {
         const lockfile = await readInstalledLockfile(projectDir);
 
-        for (const item of [...proposal.items, ...proposal.presetItems]) {
+        for (const item of [...proposal.items, ...proposal.ignoreItems, ...proposal.presetItems]) {
             if (item.action !== 'DELETE') continue;
 
             if (isCustomRuleIdOrPath(item.id)) continue;

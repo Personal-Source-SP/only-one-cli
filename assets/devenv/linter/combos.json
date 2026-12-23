@@ -10,6 +10,7 @@
         "requiredDirsAny": ["src/app", "app"]
       },
       "presets": ["presets/typescript", "presets/clean-code", "presets/imports", "presets/reactjs", "presets/nextjs"],
+      "ignores": ["ignores/reactjs", "ignores/nextjs"],
       "ruleGroups": ["architecture", "typescript", "clean-code", "reactjs", "nextjs"],
       "suggestedAddons": ["design-system", "i18n", "tests-jest", "tests-vitest"]
     },
@@ -22,6 +23,7 @@
         "noneDeps": ["next"]
       },
       "presets": ["presets/typescript", "presets/clean-code", "presets/imports", "presets/reactjs"],
+      "ignores": ["ignores/reactjs"],
       "excludePresets": ["presets/nextjs"],
       "ruleGroups": ["architecture", "typescript", "clean-code", "reactjs"],
       "suggestedAddons": ["design-system", "i18n", "tests-jest", "tests-vitest"]
@@ -34,6 +36,7 @@
         "anyDeps": ["@nestjs/core", "@nestjs/common"]
       },
       "presets": ["presets/typescript", "presets/clean-code", "presets/imports", "presets/nestjs"],
+      "ignores": ["ignores/nestjs"],
       "ruleGroups": ["architecture", "typescript", "clean-code", "nestjs"],
       "suggestedAddons": ["tests-jest", "tests-vitest"]
     },

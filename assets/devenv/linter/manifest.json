@@ -2,6 +2,12 @@
   "schemaVersion": 1,
   "pluginName": "only-one",
   "groups": ["architecture", "typescript", "clean-code", "imports", "reactjs", "nextjs", "nestjs", "tests", "jest", "design-system", "i18n"],
+  "ignores": [
+    { "id": "ignores/global", "group": "global", "file": "global.js", "version": "1.0.0", "always": true, "description": "Baseline global ESLint ignore patterns applied to every project" },
+    { "id": "ignores/reactjs", "group": "reactjs", "file": "reactjs.js", "version": "1.0.0", "description": "Global ESLint ignore patterns for ReactJS SPA and Vite build outputs" },
+    { "id": "ignores/nextjs", "group": "nextjs", "file": "nextjs.js", "version": "1.0.0", "description": "Global ESLint ignore patterns for Next.js build artifacts and generated env types" },
+    { "id": "ignores/nestjs", "group": "nestjs", "file": "nestjs.js", "version": "1.0.0", "description": "Global ESLint ignore patterns for NestJS backend artifacts, coverage, and generated code" }
+  ],
   "presets": [
     { "id": "presets/typescript", "group": "typescript", "file": "typescript.js", "version": "1.2.0", "requiredPlugins": ["typescript-eslint"], "description": "TypeScript strictness, interface contract preference, shadow/array guards, naming conventions, switch exhaustiveness, and unused code guards" },
     { "id": "presets/clean-code", "group": "clean-code", "file": "clean-code.js", "version": "1.5.0", "requiredPlugins": ["@eslint/js", "eslint-plugin-sonarjs", "eslint-config-prettier"], "description": "Clean Code, readability control-flow, variable safety, SOLID limits, func-style expression, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object" },

@@ -1,7 +1,8 @@
 # Only-One ESLint Suite (`assets/devenv/linter`)
 
-Bộ ESLint tập trung gồm **8 presets** và **40 custom rules** (mặc định `'error'`), đi kèm **8 combos** (4 main + 4 addon) để thiết lập nhanh và đồng nhất cho TypeScript, ReactJS, Next.js App Router, NestJS, Test và Design System.
+Bộ ESLint tập trung gồm **4 global ignore profiles**, **8 presets** và **40 custom rules** (mặc định `'error'`), đi kèm **8 combos** (4 main + 4 addon) để thiết lập nhanh và đồng nhất cho TypeScript, ReactJS, Next.js App Router, NestJS, Test và Design System.
 
+- Chi tiết từng ignore profile: [ignores/README.md](ignores/README.md)
 - Chi tiết từng preset: [presets/README.md](presets/README.md)
 - Chi tiết từng custom rule: [rules/README.md](rules/README.md)
 - Nguồn sự thật máy đọc (SSOT): [manifest.json](manifest.json) · [combos.json](combos.json)
@@ -15,7 +16,15 @@ assets/devenv/linter/
 ├── manifest.json                  # SSOT: 8 presets + 40 custom rules (version, files, parser, severity)
 ├── combos.json                    # SSOT: 4 main combos + 4 addons & quy tắc nhận diện tự động
 ├── index.js                       # Plugin entrypoint xuất toàn bộ custom rules
-├── eslint.config.mjs              # Mẫu cấu hình import-only cho project đích
+├── ignores/                       # 4 global ignore profiles (global, reactjs, nextjs, nestjs)
+│   ├── README.md
+│   ├── index.js
+│   ├── global.js
+│   ├── reactjs.js
+│   ├── nextjs.js
+│   └── nestjs.js
+├── templates/                     # Mẫu cấu hình import-only cho project đích
+│   └── eslint.config.mjs
 ├── presets/                       # 8 preset config rules có sẵn từ ESLint & plugins
 │   ├── README.md
 │   ├── index.js
@@ -41,6 +50,7 @@ assets/devenv/linter/
 ```
 
 Khi chạy `/only-one-eslint-setup` trên project đích:
+- `eslint-rules/only-one-rule/ignores/` — chứa global ignore profiles được chọn theo combo (`global` luôn bật).
 - `eslint-rules/presets/` — chứa preset được chọn theo combo.
 - `eslint-rules/rules/` — chứa custom rule mặc định từ `only-one-cli`.
 - `eslint-rules/custom/` — chứa rule nghiệp vụ đặc thù của riêng project (không ghi đè).
