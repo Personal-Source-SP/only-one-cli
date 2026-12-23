@@ -214,7 +214,18 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
             const planRel = 'only-one/tasks/20261223-demo/plan.md';
             writeFileSync(join(tempDir, planRel), '---\nstatus: done\n---\n');
             git('add', planRel);
-            git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--no-verify', '-m', 'chore: init');
+            git(
+                '-c',
+                'user.name=t',
+                '-c',
+                'user.email=t@example.com',
+                '-c',
+                'commit.gpgsign=false',
+                'commit',
+                '--no-verify',
+                '-m',
+                'chore: init',
+            );
             git('rm', '-r', 'only-one/tasks/20261223-demo');
 
             expect(runCommit('git commit -m "docs: clean task"').decision).toBe('allow');
