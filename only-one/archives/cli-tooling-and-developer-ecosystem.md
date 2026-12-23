@@ -12,7 +12,7 @@ triggers:
   - "eslint-rules/**"
   - "eslint.config.mjs"
   - "package.json"
-archived_at: 2026-12-20T15:46:11+07:00
+archived_at: 2026-12-23T10:50:46+07:00
 status: active
 references:
   - only-one/archives/workflow-and-sdlc-systems.md
@@ -45,7 +45,7 @@ affected_modules:
     - `tests/` (2): `no-trivial-assertions`, `tests-folder-layout`; `design-system/` (1): `strict-design-tokens`; `i18n/` (1): `strict-i18n`.
   - [src/core/linter/sync.ts](../../src/core/linter/sync.ts) syncs 3-folder layout `eslint-rules/{presets,rules,custom}`, auto-detects stacks (incl. `tests`), reports `missingPresetPlugins` & `untrackedLocalRules`, scaffolds `custom/index.mjs` once, never overwrites/prunes `custom/`, and tracks `'linter'` in `only-one/installed.json`.
   - Repo root [eslint.config.mjs](../../eslint.config.mjs) is import-only (delegating to `eslint-rules/custom/index.mjs`); managed in chat via `/only-one-eslint-setup` (deep `src/` filter + `off`/`warn` audit) and `/only-one-eslint-rule` (Config-First Gate + SSOT merge).
-- **Doctor Health & Zero-Leak Security Audit (`CLI-015`)**: [src/core/doctor/security-audit.ts](../../src/core/doctor/security-audit.ts) audits Skills Health, 15 Hooks Health, 6 Sub-agents Health (resolving `~/.gemini/config/agents`, `~/.claude/agents`, `~/.cursor/agents`, `.agents/agents`), Archive Graph Lint, and redacted plaintext secret scanning (`prefix + '***'`). Supports comma-separated `--editor` filtering (defaulting to `antigravity,claude` on `--json`/non-interactive) and bypasses prompts on `--json`.
+- **Doctor Health & Zero-Leak Security Audit (`CLI-015`)**: [src/core/doctor/security-audit.ts](../../src/core/doctor/security-audit.ts) audits Skills Health, 16 Hooks Health, 6 Sub-agents Health (resolving `~/.gemini/config/agents`, `~/.claude/agents`, `~/.cursor/agents`, `.agents/agents`), Archive Graph Lint, and redacted plaintext secret scanning (`prefix + '***'`). Supports comma-separated `--editor` filtering (defaulting to `antigravity,claude` on `--json`/non-interactive) and bypasses prompts on `--json`.
 - **Pure TypeScript/Node.js CLI (`CORE-012`)**: Removed Go TUI (`src/tui/`, `bin/`, `scripts/build-go.js`), `structure-generate`, `workflow`, CocoIndex, and Timesheet. Ships `["dist", "assets"]`.
 - **Postbuild ESM Mapping & Pre-Build Gate (`CLI-008`, `CLI-009`, `CORE-007`, `CORE-008`)**: [scripts/postbuild-paths.cjs](../../scripts/postbuild-paths.cjs) rewrites domain aliases to relative `.js` paths; `npm run build` gates on `format:check -> lint -> tsc -> postbuild-paths.cjs`; repo-internal linter lives in `eslint-rules/`.
 - **Safe Prompts & Scoped Publishing (`CLI-011`, `CLI-013`)**: Empty choice guard prevents Inquirer crashes; [scripts/publish.js](../../scripts/publish.js) supports `--target github` with ephemeral `.npmrc` cleanup in `finally` and secret sanitizer.

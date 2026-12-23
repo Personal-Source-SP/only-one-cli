@@ -7,7 +7,7 @@ triggers:
   - "assets/agents/skills/**"
   - "only-one/tasks/**"
   - "only-one/INDEX.md"
-archived_at: 2026-12-20T21:23:13+07:00
+archived_at: 2026-12-23T10:50:46+07:00
 status: active
 references:
   - only-one/archives/refactor-dev-skills-standards.md
@@ -41,7 +41,7 @@ affected_modules:
   - `only-one-idea`: Reads `INDEX.md`, runs Doubt Cycle (`<= 3` cycles), scaffolds `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` via [scaffold-concept.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts).
   - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; `/only-one-plan` enforces Static-Only planning (keeps Unified Diffs + `validate-plan.ts`, forbids test/build/lint/trial execution) with Smart Apply Mode Picker (`apply_mode`); `/only-one-debug` ends with concise Vietnamese summary + 1-line copyable `/only-one-apply` block (`plan-and-debug-contracts.test.ts`).
   - `only-one-apply`: Dual-engine waves, Builder/Tester separation (3-retry Red Loop), `worktree-runner.ts` (`recommendApplyMode`, `createLocalBranch`, safe `mergeWorktreeBack`, parallel task overlap detection & isolated worktree branch + auto-PR), `stripFencedCodeBlocks` + out-of-repo Baseline Snapshot (file + SHA-256 delta scope check), and **Atomic Close-Out Gate** via [close-out.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-apply/scripts/close-out.ts):
-    - Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`), enforces baseline-delta `check-scope-alignment.ts` (fail-closed), auto-discovers workspace + subagent transcripts for Hybrid Token Usage (`exact` top-level/usage fields or `~est`), writes `evidence.md`, creates `improvements.md` only on retries/friction, and leaves `plan.md` read-only by default — returning `planPatch` JSON for a single IDE `edit_file` update (`--write-plan` opt-in for CI/headless preserving CRLF/LF).
+    - Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`), enforces baseline-delta `check-scope-alignment.ts` (fail-closed) plus read-only ESLint gate (`lint-gate.ts`, `only-one-apply` `0.0.17`, `--lint-companion` only for new `index.*` beside planned files absent from `HEAD`; Lint Self-Healing in Step 4 using `--fix-dry-run` + `edit_file` in Antigravity), auto-discovers workspace + subagent transcripts for Hybrid Token Usage (`exact` top-level/usage fields or `~est`), writes `evidence.md`, creates `improvements.md` only on retries/friction, and leaves `plan.md` read-only by default — returning `planPatch` JSON for a single IDE `edit_file` update (`--write-plan` opt-in for CI/headless preserving CRLF/LF).
   - **Universal IDE File Conflict Shield & Vietnamese Chat Invariant (`WF-015`, `CLI-018`)**: `post-stop-dispatcher.mjs` runs `prettier --check` (read-only), terminal scripts never mutate `plan.md` by default, and all 18 `only-one-*` skills enforce Vietnamese chat/report output (`lint-skill-contracts.test.ts`).
 - **Hybrid Multi-Agent Review (`WF-023`)**: `/only-one-review` runs 3 dimensions (`quality`, `stack`, auto-triggered `security`), deduplicates via [dedup-findings.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/skills/only-one-review/scripts/dedup-findings.ts), verifies high-severity findings via isolated `skeptic-verifier` (`isReal: false` & `confidence >= 0.8` to downgrade; fail-closed otherwise).
 - **Memory, Instincts, Inverse Pyramid & Archive Lint (`CORE-001`, `CORE-014`)**:
@@ -62,4 +62,4 @@ flowchart LR
 ```
 
 ## 3. Verification Evidence
-- Verified via `test/skills/applyCloseOutGate.test.ts`, `aggregateEvidence.test.ts`, `applyReportTemplate.test.ts`, `classify-size.test.ts`, `dedup-findings.test.ts`, `check-scope-alignment.test.ts`, `lint-skill-contracts.test.ts`, `instinct-store.test.ts`, `archive-graph-lint.test.ts`, `test/hooks/post-stop-dispatcher.test.ts`.
+- Verified via `test/skills/applyCloseOutGate.test.ts`, `applyLintGate.test.ts`, `aggregateEvidence.test.ts`, `applyReportTemplate.test.ts`, `classify-size.test.ts`, `dedup-findings.test.ts`, `check-scope-alignment.test.ts`, `lint-skill-contracts.test.ts`, `instinct-store.test.ts`, `archive-graph-lint.test.ts`, `test/hooks/post-stop-dispatcher.test.ts`.

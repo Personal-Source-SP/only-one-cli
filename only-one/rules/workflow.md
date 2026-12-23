@@ -1,6 +1,6 @@
 ---
 domain: workflow
-version: 1.10.0
+version: 1.11.0
 triggers:
   - ".agents/skills/only-one-*/**"
   - "assets/agents/skills/only-one-*/**"
@@ -33,4 +33,4 @@ triggers:
 - **WF-022 (Entry Classifier)** `[SCRIPT]`: Route via `/only-one-do` (`classify-size.ts`); force `>= standard` on security/APIs and `/only-one-debug` on unknown-cause bugs.
 - **WF-023 (Hybrid Review & Skeptic)** `[SCRIPT]`: Dedup via `dedup-findings.ts`; downgrade only if `skeptic-verifier` returns `isReal: false` (`confidence >= 0.8`); fail-closed on errors.
 - **WF-024 (Pattern & Scope Gate)** `[SCRIPT]`: Include `Patterns to Mirror` in `plan.md`; verify git diff via `check-scope-alignment.ts`.
-- **WF-025 (Atomic Close-Out & Tokens)** `[SCRIPT]`: Close `/only-one-apply` via `close-out.ts` (baseline delta scope check, `exact`/`~est` tokens, `evidence.md`, conditional `improvements.md`, returns `planPatch` for 1-shot IDE `edit_file`; `--write-plan` opt-in for CI).
+- **WF-025 (Atomic Close-Out & Tokens)** `[SCRIPT]`: Close `/only-one-apply` via `close-out.ts` (baseline delta scope check, read-only ESLint `lint-gate.ts` with `--lint-companion` for new `index.*` beside planned files not in `HEAD`, `exact`/`~est` tokens, `evidence.md`, conditional `improvements.md`, returns `planPatch` for 1-shot IDE `edit_file`; `--write-plan` opt-in for CI).
