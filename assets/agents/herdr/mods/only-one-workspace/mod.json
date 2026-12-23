@@ -1,0 +1,8 @@
+{
+    "place": "none",
+    "title": "Only-One",
+    "palette": [
+        { "title": "Ẩn/hiện Board only-one", "command": "layout.toggle", "args": { "id": "board" }, "words": "board tasks only-one" },
+        { "title": "Ẩn/hiện panel File và Git", "command": "layout.toggle", "args": { "id": "panel" }, "words": "files git only-one" }
+    ]
+}

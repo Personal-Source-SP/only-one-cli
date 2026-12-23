@@ -50,6 +50,21 @@ Predefined combos:
 - **`frontend-flow`**: Next.js / React skill + `typescript-architecture` rule + `browser-tester` & `codebase-scout` sub-agents.
 - **`backend-flow`**: NestJS skill + `typescript-architecture` rule + `api-tester`, `terminal-runner`, & `codebase-scout` sub-agents.
 
+#### Herdr Desktop workspace
+
+Install a Herdr Desktop layout with agent counts, an `only-one` board, a source tree with a small editor, and a Git panel.
+```bash
+only-one setup --herdr --dry-run      # Preview, no changes
+only-one setup --herdr --yes          # Install or update
+only-one setup --herdr remove --yes   # Move the installed files to a backup folder
+herdr-app do layout.switch '{"name":"only-one"}'
+```
+
+- Your own layouts, mods, and `keys.json` stay unchanged. Replaced files go to `~/.config/herdr-app/only-one-backups/`.
+- The Git panel is [Better Changes](https://github.com/munza/herdr-mods) (Apache-2.0), pinned to one commit.
+- To toggle a panel by key, bind `layout.toggle:board` or `layout.toggle:panel` in Herdr's `keys.json`.
+- Local repositories only. Moving a file to Trash works on macOS 15+ and on Linux with `gio`.
+
 ### `doctor`
 Check Node/Git readiness, IDE settings, extensions, MCPs, skills drift & frontmatter, 15 canonical hooks, 6 sub-agents, archive graph lint (`INDEX.md <= 2.5 KB`, `archives/*.md <= 10 KB`), and plaintext secret leaks (always redacted).
 ```bash

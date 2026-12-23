@@ -11,6 +11,8 @@ import { createUpdateCommand } from '@/commands/update/command.js';
 import { COLORS } from '@/constants/index.js';
 import { applyLinterSync, inspectLinterSync, type LinterGroup, type LinterSeverity } from '@/core/linter/sync.js';
 
+import { runHerdrSetup } from './herdr.js';
+
 export interface SetupCommandOptions {
     mcp?: string;
     rule?: string;
@@ -27,6 +29,7 @@ export interface SetupCommandOptions {
     global?: boolean;
     ignore?: boolean;
     dryRun?: boolean;
+    herdr?: string | boolean;
     linter?: string | boolean;
     severity?: LinterSeverity;
 }
@@ -75,6 +78,7 @@ export function createSetupCommand(deps: ProgramDeps): Command {
             '--linter [stacks]',
             'Sync standalone ESLint v9 rules by stack group (auto or architecture,typescript,clean-code,imports,reactjs,nextjs,nestjs,tests,jest,design-system,i18n)',
         )
+        .option('--herdr [action]', 'Install or remove the only-one workspace layout for Herdr Desktop (install or remove)')
         .option('--severity <level>', 'Override ESLint rule severity (warn or error)')
         .option('--update', 'Refresh already-installed skills, rules, hooks, and combos', false)
         .option('--prune', 'Remove orphaned assets when used with --update', false)
@@ -97,6 +101,12 @@ export function createSetupCommand(deps: ProgramDeps): Command {
                 `  - ${COLORS.dim('For chat-driven management with approval gates, invoke /only-one-agent-setup.')}`,
         )
         .action(async (pathArg: string | undefined, options: SetupCommandOptions) => {
+            if (options.herdr) {
+                await runHerdrSetup(deps, options);
+
+                return;
+            }
+
             const { mode, targets } = resolveMode(options);
             const tools = splitCsv(options.tool);
             const scope = options.global ? 'global' : 'project';

@@ -1,4 +1,4 @@
-export type AssetType = 'skills' | 'rules' | 'mcps' | 'packages' | 'configs' | 'combos' | 'git' | 'vs' | 'subagents' | 'linter';
+export type AssetType = 'skills' | 'rules' | 'mcps' | 'packages' | 'configs' | 'combos' | 'git' | 'vs' | 'subagents' | 'linter' | 'herdr';
 
 export interface RemoteSkillLockMeta {
     source: string;

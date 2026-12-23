@@ -1,0 +1,19 @@
+{
+    "version": "0.0.1",
+    "testedAppVersion": "0.1.18",
+    "items": [
+        { "id": "mods/only-one-workspace", "version": "0.0.1", "check": true },
+        {
+            "id": "mods/better-changes",
+            "version": "2.7.0",
+            "check": true,
+            "git": {
+                "url": "https://github.com/munza/herdr-mods.git",
+                "commit": "35425e69d48523e8d90cfb7611524b0af8827e24",
+                "path": "better-changes/mods/better-changes",
+                "notices": ["LICENSE", "NOTICE"]
+            }
+        },
+        { "id": "layouts/only-one.json", "version": "0.0.1" }
+    ]
+}
