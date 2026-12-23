@@ -67,6 +67,19 @@ function mergeHooksSection(
     return next;
 }
 
+function resolveAntigravityConfigPath(projectDir: string, homeDir: string, isGlobal: boolean): string {
+    return isGlobal ? join(homeDir, '.gemini', 'config', 'hooks.json') : join(projectDir, '.agents', 'hooks.json');
+}
+
+async function stripManagedHooks(filePath: string): Promise<boolean> {
+    if (!existsSync(filePath)) return false;
+
+    const stripped = mergeHooksSection(await readJsonSafe(filePath), {}, true);
+    await writeFile(filePath, `${JSON.stringify(stripped, null, 2)}\n`, 'utf-8');
+
+    return true;
+}
+
 export async function installHooks(options: InstallHooksOptions): Promise<InstallHooksResult> {
     const { projectDir, isGlobal = false, homeDir = homedir(), tools = ['antigravity', 'claude'] } = options;
     const packageRoot = resolvePackageRoot(import.meta.url);
@@ -105,7 +118,7 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
         primaryHooksDir = agyHooksDir;
 
         const srcJson = join(srcHooksDir, 'hooks.json');
-        const destJson = isGlobal ? join(homeDir, '.gemini', 'config', 'hooks.json') : join(projectDir, '.gemini', 'hooks.json');
+        const destJson = resolveAntigravityConfigPath(projectDir, homeDir, isGlobal);
 
         if (existsSync(srcJson)) {
             await mkdir(dirname(destJson), { recursive: true });
@@ -116,6 +129,8 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
             const merged = mergeHooksSection(existing, incoming);
             await writeFile(destJson, `${JSON.stringify(merged, null, 2)}\n`, 'utf-8');
             configsCreated.push(destJson);
+
+            if (!isGlobal) await stripManagedHooks(join(projectDir, '.gemini', 'hooks.json'));
         }
     }
 
@@ -159,7 +174,9 @@ export async function uninstallHooks(options: InstallHooksOptions): Promise<stri
     const targets: string[] = [];
 
     if (tools.includes('antigravity')) {
-        targets.push(isGlobal ? join(homeDir, '.gemini', 'config', 'hooks.json') : join(projectDir, '.gemini', 'hooks.json'));
+        targets.push(resolveAntigravityConfigPath(projectDir, homeDir, isGlobal));
+
+        if (!isGlobal) targets.push(join(projectDir, '.gemini', 'hooks.json'));
     }
 
     if (tools.includes('claude')) {
@@ -167,12 +184,7 @@ export async function uninstallHooks(options: InstallHooksOptions): Promise<stri
     }
 
     for (const target of targets) {
-        if (!existsSync(target)) continue;
-
-        const existing = await readJsonSafe(target);
-        const stripped = mergeHooksSection(existing, {}, true);
-        await writeFile(target, `${JSON.stringify(stripped, null, 2)}\n`, 'utf-8');
-        updatedConfigs.push(target);
+        if (await stripManagedHooks(target)) updatedConfigs.push(target);
     }
 
     return updatedConfigs;

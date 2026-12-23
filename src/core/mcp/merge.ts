@@ -11,6 +11,15 @@ export const getMcpCredentialKeys = (manifest: McpManifest): string[] =>
         .filter(([, value]) => value === '')
         .map(([key]) => key);
 
+const keepCredentials = (manifest: McpManifest, existing: unknown): McpManifest['server'] => {
+    const existingEnv = (existing as { env?: Record<string, unknown> } | undefined)?.env ?? {};
+    const kept = getMcpCredentialKeys(manifest).flatMap((key) => {
+        const value = existingEnv[key];
+        return typeof value === 'string' && value ? [[key, value] as const] : [];
+    });
+    return kept.length === 0 ? manifest.server : { ...manifest.server, env: { ...manifest.server.env, ...Object.fromEntries(kept) } };
+};
+
 export const mergeMcpServers = (
     existingServers: Record<string, unknown>,
     manifests: McpManifest[],
@@ -31,7 +40,7 @@ export const mergeMcpServers = (
             }
         }
 
-        servers[manifest.id] = manifest.server;
+        servers[manifest.id] = keepCredentials(manifest, servers[manifest.id]);
         changed = true;
         const status: McpMergeStatus = hasExisting ? ('overwritten' as any) : 'added';
         results.push({ status, id: manifest.id, credentialKeys: getMcpCredentialKeys(manifest) });

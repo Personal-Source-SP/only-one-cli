@@ -198,7 +198,12 @@ export function runArchiveLintChecks(cwd: string): CheckResult[] {
 
 export async function runSecurityAuditChecks(cwd: string): Promise<CheckResult[]> {
     const results: CheckResult[] = [];
-    const scanFiles: string[] = [join(cwd, 'mcp.json'), join(cwd, '.claude', 'settings.json'), join(cwd, '.gemini', 'hooks.json')];
+    const scanFiles: string[] = [
+        join(cwd, 'mcp.json'),
+        join(cwd, '.claude', 'settings.json'),
+        join(cwd, '.agents', 'hooks.json'),
+        join(cwd, '.gemini', 'hooks.json'),
+    ];
 
     for (const ruleDir of [join(cwd, '.agents', 'rules'), join(cwd, 'only-one', 'rules')]) {
         if (existsSync(ruleDir)) {

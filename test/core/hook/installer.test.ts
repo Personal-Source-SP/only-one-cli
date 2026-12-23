@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,17 +26,18 @@ describe('Hook Installer Module', () => {
         expect(res.installedFiles.length).toBeGreaterThan(0);
         expect(existsSync(join(testDir, '.gemini', 'hooks', 'pre-tool-dispatcher.mjs'))).toBe(true);
         expect(existsSync(join(testDir, '.claude', 'hooks', 'pre-tool-dispatcher.mjs'))).toBe(true);
-        expect(existsSync(join(testDir, '.gemini', 'hooks.json'))).toBe(true);
+        expect(existsSync(join(testDir, '.agents', 'hooks.json'))).toBe(true);
+        expect(existsSync(join(testDir, '.gemini', 'hooks.json'))).toBe(false);
         expect(existsSync(join(testDir, '.claude', 'settings.json'))).toBe(true);
     });
 
-    it('does not create .agents directory when installing hooks (TC-05)', async () => {
+    it('only writes hooks.json into .agents, not hook scripts (TC-05)', async () => {
         await installHooks({
             projectDir: testDir,
             tools: ['antigravity', 'claude'],
         });
 
-        expect(existsSync(join(testDir, '.agents'))).toBe(false);
+        expect(readdirSync(join(testDir, '.agents'))).toEqual(['hooks.json']);
     });
 
     it('generates dynamic command paths matching IDE script location (TC-06)', async () => {
@@ -45,7 +46,7 @@ describe('Hook Installer Module', () => {
             tools: ['antigravity', 'claude'],
         });
 
-        const geminiConfig = readFileSync(join(testDir, '.gemini', 'hooks.json'), 'utf-8');
+        const geminiConfig = readFileSync(join(testDir, '.agents', 'hooks.json'), 'utf-8');
         expect(geminiConfig).toContain('.gemini/hooks/pre-tool-dispatcher.mjs');
         expect(geminiConfig).not.toContain('.agents/hooks/');
 
@@ -67,6 +68,23 @@ describe('Hook Installer Module', () => {
         const configContent = readFileSync(join(testDir, '.gemini', 'config', 'hooks.json'), 'utf-8');
         expect(configContent).toContain('~/.gemini/config/hooks/pre-tool-dispatcher.mjs');
         expect(existsSync(join(testDir, '.gemini', 'hooks'))).toBe(false);
+    });
+
+    it('moves managed Antigravity hooks out of legacy .gemini/hooks.json and keeps custom hooks', async () => {
+        const legacyPath = join(testDir, '.gemini', 'hooks.json');
+        const custom = { matcher: 'run_command', command: 'echo custom' };
+        const managed = { matcher: 'run_command', command: 'node .gemini/hooks/pre-tool-dispatcher.mjs' };
+        mkdirSync(join(testDir, '.gemini'), { recursive: true });
+        writeFileSync(legacyPath, JSON.stringify({ hooks: { PreToolUse: [custom, managed] } }), 'utf-8');
+
+        await installHooks({ projectDir: testDir, tools: ['antigravity'] });
+
+        expect(JSON.parse(readFileSync(legacyPath, 'utf-8')).hooks.PreToolUse).toEqual([custom]);
+        const agentsPath = join(testDir, '.agents', 'hooks.json');
+        expect(readFileSync(agentsPath, 'utf-8')).toContain('pre-tool-dispatcher.mjs');
+
+        await uninstallHooks({ projectDir: testDir, tools: ['antigravity'] });
+        expect(readFileSync(agentsPath, 'utf-8')).not.toContain('pre-tool-dispatcher.mjs');
     });
 
     it('merges idempotently while preserving user permissions and custom hooks', async () => {
