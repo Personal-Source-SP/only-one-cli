@@ -79,6 +79,8 @@ describe('Linter Sync Engine', () => {
 
         const lockfile = await readInstalledLockfile(dir);
         expect(lockfile.installed.linter?.['nestjs/layer-boundaries']?.version).toBe('1.0.0');
+        expect(lockfile.installed.linter?.['presets/clean-code']?.version).toBeDefined();
+        expect(lockfile.installed.linter?.['presets/nestjs']?.version).toBeDefined();
     });
 
     it('prunes orphaned linter rules from disk and lockfile when prune is enabled', async () => {
@@ -153,5 +155,39 @@ describe('Linter Sync Engine', () => {
         const res = await applyLinterSync(dir, { prune: true, stacks: ['clean-code'] });
         expect(res.prunedIds).not.toContain('custom/biz-only');
         await expect(fs.access(customRulePath)).resolves.toBeUndefined();
+    });
+
+    it('reports ADD, KEEP, UPDATE (content drift), and DELETE on presetItems without leaking into items', async () => {
+        const dir = await createTempProject({
+            dependencies: { '@nestjs/core': '^11.0.0' },
+            devDependencies: { typescript: '^5.0.0' },
+        });
+
+        const beforeInstall = await inspectLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        expect(beforeInstall.presetItems.find((p) => p.id === 'presets/clean-code')?.action).toBe('ADD');
+
+        await applyLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        const afterInstall = await inspectLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        const cleanPreset = afterInstall.presetItems.find((p) => p.id === 'presets/clean-code');
+        expect(cleanPreset?.action).toBe('KEEP');
+        expect(cleanPreset?.installedVersion).toBe(cleanPreset?.version);
+
+        const presetPath = path.join(dir, 'eslint-rules', 'only-one-rule', 'presets', 'clean-code.js');
+        await fs.appendFile(presetPath, '\n// stale preset drift\n', 'utf-8');
+        const afterDrift = await inspectLinterSync(dir, { stacks: ['clean-code', 'nestjs'] });
+        const driftedPreset = afterDrift.presetItems.find((p) => p.id === 'presets/clean-code');
+        expect(driftedPreset?.action).toBe('UPDATE');
+        expect(driftedPreset?.contentChanged).toBe(true);
+        expect(driftedPreset?.installedVersion).toBe(driftedPreset?.version);
+
+        const orphanProposal = await inspectLinterSync(dir, { stacks: ['clean-code'] });
+        expect(orphanProposal.presetItems.find((p) => p.id === 'presets/nestjs')?.action).toBe('DELETE');
+        expect(orphanProposal.items.some((item) => item.id.startsWith('presets/'))).toBe(false);
+
+        const pruned = await applyLinterSync(dir, { prune: true, stacks: ['clean-code'] });
+        expect(pruned.prunedIds).toContain('presets/nestjs');
+        const lockfile = await readInstalledLockfile(dir);
+        expect(lockfile.installed.linter?.['presets/nestjs']).toBeUndefined();
+        await expect(fs.access(path.join(dir, 'eslint-rules', 'only-one-rule', 'presets', 'nestjs.js'))).rejects.toThrow();
     });
 });

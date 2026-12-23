@@ -22,7 +22,8 @@ NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[
    ```bash
    only-one setup --linter --dry-run --json
    ```
-2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `presetItems`, `missingPresetPlugins`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
+2. Read `detectedStacks`, `hasEslint`, `eslintVersion`, `eslintWarning`, `hasTypeScriptParser`, `parserWarning`, `eslintConfigFile`, `presetItems` (including `action`, `installedVersion`, `version`, and `contentChanged`), `missingPresetPlugins`, `items`, `untrackedLocalRules`, and `hasCustomConfig`.
+   - For every preset with `action` in `['ADD', 'UPDATE']` (or `contentChanged: true`), diff `eslint-rules/only-one-rule/presets/<file>` against `assets/devenv/linter/presets/<file>` and list every newly added or changed rule inside that preset.
 3. **Filter to Essential Rules for Target `src/`**:
    - Read `assets/devenv/linter/combos.json` to match **1 main combo** (`nextjs-app`, `reactjs-spa`, `nestjs-api`, or `typescript-lib`) and applicable **add-on combos** (`design-system`, `tests-jest`, `tests-vitest`, `i18n`) using `detect.anyDeps`, `detect.noneDeps`, and `detect.requiredDirsAny`.
    - Inspect top-level `src/` structure (distinguish greenfield vs brownfield repos).
@@ -46,9 +47,11 @@ Present the Vietnamese grouped proposal report below. Put every ESLint rule on 1
 *(Cảnh báo môi trường nếu có `eslintWarning` / `parserWarning`)*
 
 #### 🧩 Presets (`eslint-rules/presets/`) & Plugin phụ thuộc
-| Tệp preset | Nhóm | Trạng thái plugin trong `package.json` |
-| :--- | :--- | :--- |
-| `eslint-rules/presets/<file>` | `<group>` | `<✅ Đủ plugin \| ⚠️ Thiếu: pkg-a, pkg-b>` |
+| Tệp preset | Nhóm | Hành động | Phiên bản | Trạng thái plugin trong `package.json` |
+| :--- | :--- | :--- | :--- | :--- |
+| `eslint-rules/only-one-rule/presets/<file>` | `<group>` | `<ADD \| UPDATE \| KEEP \| DELETE>` | `<installedVersion -> version \| version>` | `<✅ Đủ plugin \| ⚠️ Thiếu: pkg-a, pkg-b>` |
+
+*(Nếu có preset `ADD`/`UPDATE` hoặc `contentChanged: true`, liệt kê từng rule mới/sửa trong preset đó ở bảng 🟢/🟡 bên dưới, mỗi rule 1 dòng riêng.)*
 
 #### 🔴 Sắp Xóa (`Z` mục — cần bật `--prune`)
 | Rule ID | Nhóm | Lý do xóa |

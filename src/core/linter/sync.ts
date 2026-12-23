@@ -40,6 +40,12 @@ export interface LinterPresetManifest {
     requiredPlugins: string[];
 }
 
+export interface LinterPresetSyncItem extends LinterPresetManifest {
+    action: 'ADD' | 'UPDATE' | 'DELETE' | 'KEEP';
+    contentChanged?: boolean;
+    installedVersion?: string;
+}
+
 export interface LinterManifest {
     pluginName: string;
     schemaVersion: number;
@@ -97,7 +103,7 @@ export interface LinterSyncProposal {
     hasTypeScriptParser: boolean;
     detectedStacks: LinterGroup[];
     selectedStacks: LinterGroup[];
-    presetItems: LinterPresetManifest[];
+    presetItems: LinterPresetSyncItem[];
     untrackedLocalRules: UntrackedLocalRule[];
     missingPresetPlugins: MissingPresetPlugin[];
     eslintVersion?: string;
@@ -273,8 +279,21 @@ async function readProjectDeps(projectDir: string): Promise<Record<string, strin
     }
 }
 
+async function comparePresetFile(srcPath: string, destPath: string): Promise<'missing' | 'same' | 'modified'> {
+    let destContent: string;
+
+    try {
+        destContent = await fs.readFile(destPath, 'utf-8');
+    } catch {
+        return 'missing';
+    }
+
+    const srcContent = await fs.readFile(srcPath, 'utf-8');
+    return srcContent === destContent ? 'same' : 'modified';
+}
+
 export async function inspectLinterSync(projectDir: string, options: LinterSyncOptions = {}): Promise<LinterSyncProposal> {
-    const { manifest } = await loadLinterManifest();
+    const { assetsDir, manifest } = await loadLinterManifest();
     const detected = await detectProjectStacks(projectDir);
     const selectedStacks = options.stacks && options.stacks.length > 0 ? options.stacks : detected.stacks;
     const selectedSet = new Set<LinterGroup>(selectedStacks);
@@ -286,14 +305,47 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
     const items: LinterSyncItem[] = [];
     const activeIds = new Set<string>();
     const managedRelPaths = new Set<string>();
-    const presetItems: LinterPresetManifest[] = [];
+    const presetItems: LinterPresetSyncItem[] = [];
     const missingPresetPlugins: MissingPresetPlugin[] = [];
 
     for (const preset of manifest.presets ?? []) {
         if (!selectedSet.has(preset.group)) continue;
 
-        presetItems.push(preset);
+        activeIds.add(preset.id);
         managedRelPaths.add(path.join(targetDir, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
+        const current = installed[preset.id];
+        const srcPreset = path.join(assetsDir, PRESETS_DIR_NAME, preset.file);
+        const destPreset = path.join(projectDir, targetDir, ONLY_ONE_DIR_NAME, PRESETS_DIR_NAME, preset.file);
+        const fileState = await comparePresetFile(srcPreset, destPreset);
+
+        if (!current) {
+            presetItems.push({
+                ...preset,
+                action: fileState === 'missing' ? 'ADD' : fileState === 'modified' ? 'UPDATE' : 'KEEP',
+                ...(fileState === 'modified' ? { contentChanged: true } : {}),
+            });
+        } else if (current.version !== preset.version) {
+            presetItems.push({
+                ...preset,
+                action: 'UPDATE',
+                installedVersion: current.version,
+                ...(fileState !== 'same' ? { contentChanged: true } : {}),
+            });
+        } else if (fileState !== 'same') {
+            presetItems.push({
+                ...preset,
+                action: 'UPDATE',
+                contentChanged: true,
+                installedVersion: current.version,
+            });
+        } else {
+            presetItems.push({
+                ...preset,
+                action: 'KEEP',
+                installedVersion: current.version,
+            });
+        }
+
         const missing = preset.requiredPlugins.filter((pkg) => !(pkg in projectDeps));
         if (missing.length > 0) {
             missingPresetPlugins.push({ missing, file: preset.file, preset: preset.group });
@@ -344,6 +396,21 @@ export async function inspectLinterSync(projectDir: string, options: LinterSyncO
         if (isCustomRuleIdOrPath(installedId)) continue;
 
         if (!activeIds.has(installedId)) {
+            if (installedId.startsWith(`${PRESETS_DIR_NAME}/`)) {
+                const presetGroup = installedId.slice(`${PRESETS_DIR_NAME}/`.length) as LinterGroup;
+                presetItems.push({
+                    id: installedId,
+                    action: 'DELETE',
+                    group: presetGroup,
+                    version: rec.version,
+                    requiredPlugins: [],
+                    file: `${presetGroup}.js`,
+                    installedVersion: rec.version,
+                    description: 'Removed from active stacks or source manifest',
+                });
+                continue;
+            }
+
             const group = (installedId.split('/')[0] ?? 'clean-code') as unknown as LinterGroup;
             items.push({
                 group,
@@ -655,15 +722,18 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
         lockEntries.push({ id: rule.id, type: 'linter', files: [relFile], version: rule.version });
     }
 
-    if (proposal.presetItems.length > 0) {
+    const activePresets = proposal.presetItems.filter((p) => p.action !== 'DELETE');
+    if (activePresets.length > 0) {
         const presetsDestDir = path.join(onlyOneRoot, PRESETS_DIR_NAME);
         await fs.mkdir(presetsDestDir, { recursive: true });
 
-        for (const preset of proposal.presetItems) {
+        for (const preset of activePresets) {
             const srcPreset = path.join(assetsDir, PRESETS_DIR_NAME, preset.file);
             const destPreset = path.join(presetsDestDir, preset.file);
             await fs.copyFile(srcPreset, destPreset);
-            copiedFiles.push(path.join(proposal.targetDir, ONLY_ONE_DIR_NAME, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/'));
+            const relPresetFile = path.join(proposal.targetDir, ONLY_ONE_DIR_NAME, PRESETS_DIR_NAME, preset.file).replace(/\\/g, '/');
+            copiedFiles.push(relPresetFile);
+            lockEntries.push({ id: preset.id, type: 'linter', files: [relPresetFile], version: preset.version });
         }
 
         await fs.copyFile(path.join(assetsDir, PRESETS_DIR_NAME, 'index.js'), path.join(presetsDestDir, 'index.js'));
@@ -671,7 +741,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     }
 
     const configPath = path.join(onlyOneRoot, 'only-one.config.mjs');
-    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, proposal.presetItems, activeRules), 'utf-8');
+    await fs.writeFile(configPath, generateStandaloneConfig(manifest.pluginName, activePresets, activeRules), 'utf-8');
     await recordInstalledAssetsBatch(projectDir, lockEntries, false);
 
     const customDir = path.join(destRoot, CUSTOM_DIR_NAME);
@@ -692,7 +762,7 @@ export async function applyLinterSync(projectDir: string, options: LinterSyncOpt
     if (options.prune) {
         const lockfile = await readInstalledLockfile(projectDir);
 
-        for (const item of proposal.items) {
+        for (const item of [...proposal.items, ...proposal.presetItems]) {
             if (item.action !== 'DELETE') continue;
 
             if (isCustomRuleIdOrPath(item.id)) continue;
