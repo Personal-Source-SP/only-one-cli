@@ -6,17 +6,26 @@ const LODASH_UTIL_MESSAGE =
 export const cleanCodePresetMeta = {
     id: 'presets/clean-code',
     group: 'clean-code',
-    version: '1.4.0',
+    version: '1.5.0',
     requiredPlugins: ['@eslint/js', 'eslint-plugin-sonarjs', 'eslint-config-prettier'],
-    description: 'Clean Code, SOLID built-in limits, func-style expression, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
+    description: 'Clean Code, readability control-flow, variable safety, SOLID limits, func-style expression, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
 };
 
 export const cleanCodeRules = {
     eqeqeq: ['error', 'always'],
     'func-style': ['error', 'expression'],
     'no-empty': ['error', { allowEmptyCatch: true }],
+    'no-else-return': 'error',
+    curly: 'error',
+    'no-lonely-if': 'error',
+    'no-unneeded-ternary': 'error',
+    'no-useless-return': 'error',
+    'prefer-const': 'error',
+    'object-shorthand': 'error',
+    'no-param-reassign': ['error', { props: false }],
     'no-nested-ternary': 'error',
     'max-depth': ['error', 3],
+    'max-nested-callbacks': ['error', 3],
     'no-restricted-syntax': [
         'error',
         {
@@ -56,6 +65,10 @@ export const sonarjsRules = {
     'sonarjs/no-duplicated-branches': 'error',
     'sonarjs/no-small-switch': 'error',
     'sonarjs/prefer-single-boolean-return': 'error',
+    'sonarjs/no-inverted-boolean-check': 'error',
+    'sonarjs/no-redundant-boolean': 'error',
+    'sonarjs/prefer-immediate-return': 'error',
+    'sonarjs/no-nested-template-literals': 'error',
 };
 
 export const cleanCodeScopedConfigs = [
@@ -68,6 +81,7 @@ export const cleanCodeScopedConfigs = [
             'sonarjs/no-duplicate-string': ['error', { threshold: 5 }],
             'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
             'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }],
+            'max-statements': ['error', 25],
         },
     },
 ];

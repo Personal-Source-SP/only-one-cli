@@ -69,7 +69,27 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         expect(presets['design-system'].scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
 
         expect(presets['clean-code'].rules).toHaveProperty('func-style', ['error', 'expression']);
+        expect(presets['clean-code'].meta.version).toBe('1.5.0');
+        expect(presets['clean-code'].rules).toHaveProperty('no-else-return', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('curly', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('no-lonely-if', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('no-unneeded-ternary', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('no-useless-return', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('prefer-const', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('object-shorthand', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('no-param-reassign', ['error', { props: false }]);
+        expect(presets['clean-code'].rules).toHaveProperty('max-nested-callbacks', ['error', 3]);
+        expect(presets['clean-code'].rules).toHaveProperty('sonarjs/no-inverted-boolean-check', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('sonarjs/no-redundant-boolean', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('sonarjs/prefer-immediate-return', 'error');
+        expect(presets['clean-code'].rules).toHaveProperty('sonarjs/no-nested-template-literals', 'error');
+        expect(presets['clean-code'].scopedConfigs[0].rules).toHaveProperty('max-statements', ['error', 25]);
+
+        expect(presets.typescript.meta.version).toBe('1.2.0');
         expect(presets.typescript.rules).toHaveProperty('@typescript-eslint/switch-exhaustiveness-check', 'error');
+        expect(presets.typescript.rules).toHaveProperty('@typescript-eslint/no-shadow', 'error');
+        expect(presets.typescript.rules).toHaveProperty('@typescript-eslint/array-type', 'error');
+        expect(presets.typescript.rules).toHaveProperty('@typescript-eslint/consistent-type-definitions', ['error', 'interface']);
         expect(presets.reactjs.rules).toHaveProperty('react/jsx-key', 'error');
         expect(presets.reactjs.rules).toHaveProperty('react/no-array-index-key', 'error');
         expect(presets.reactjs.rules).not.toHaveProperty('perfectionist/sort-jsx-props');

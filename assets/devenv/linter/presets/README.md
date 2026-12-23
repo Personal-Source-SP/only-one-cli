@@ -13,6 +13,9 @@ Bộ **8 preset cấu hình chuẩn cộng đồng (100% `'error'`)** nằm tron
 | `@typescript-eslint/no-non-null-assertion` | Cấm toán tử `!` khẳng định non-null mù. |
 | `@typescript-eslint/no-namespace` | Cấm khai báo `namespace`. |
 | `@typescript-eslint/switch-exhaustiveness-check` | Bắt buộc `switch` trên enum/union xử lý đủ mọi nhánh. |
+| `@typescript-eslint/no-shadow` | Cấm khai báo biến trùng tên với scope ngoài. |
+| `@typescript-eslint/array-type` | Thống nhất cú pháp mảng `T[]` thay vì lẫn lộn `Array<T>`. |
+| `@typescript-eslint/consistent-type-definitions` | Ép dùng `interface` cho object shape; dành `type` cho union, intersection, tuple, utility. |
 
 ### `@typescript-eslint/no-unused-vars`
 Cấm biến, tham số, lỗi `catch` khai báo nhưng không dùng (bỏ qua prefix `_`).
@@ -126,13 +129,55 @@ export function labelStatus(status: Status): string {
 }
 ```
 
+### `@typescript-eslint/no-shadow`
+Cấm khai báo biến trùng tên với biến đã tồn tại ở scope ngoài.
+```ts
+// ❌
+const value = 1;
+const map = (value: number) => value * 2;
+
+// ✅
+const baseValue = 1;
+const map = (itemValue: number) => itemValue * 2;
+```
+
+### `@typescript-eslint/array-type`
+Thống nhất dùng `T[]` cho kiểu mảng đơn giản.
+```ts
+// ❌
+const ids: Array<string> = [];
+
+// ✅
+const ids: string[] = [];
+```
+
+### `@typescript-eslint/consistent-type-definitions`
+Dùng `interface` cho object shape để `type` chỉ đảm nhiệm union, intersection, tuple và utility types. Lưu ý: sau khi autofix đổi `type` → `interface`, cần đặt prefix `I` để khớp `@typescript-eslint/naming-convention`.
+```ts
+// ❌
+type UserPayload = { id: string };
+
+// ✅
+interface IUserPayload { id: string; }
+type UserStatus = 'active' | 'inactive';
+```
+
 ## 2. `clean-code.js`
 | Tên rule | Mô tả làm gì |
 | :--- | :--- |
 | `eqeqeq` | Bắt buộc so sánh chặt `===` và `!==`. |
 | `no-empty` | Cấm block rỗng (cho phép `catch {}` rỗng). |
+| `no-else-return` | Ép early return, bỏ nhánh `else` thừa sau `return`. |
+| `curly` | Bắt buộc dùng `{}` cho mọi `if`/`else`/`for`/`while`. |
+| `no-lonely-if` | Gộp `else { if (...) }` thành `else if (...)`. |
+| `no-unneeded-ternary` | Bỏ toán tử ternary thừa như `x ? true : false`. |
+| `no-useless-return` | Bỏ câu lệnh `return;` thừa ở cuối hàm. |
+| `prefer-const` | Mặc định dùng `const` khi biến không bị gán lại. |
+| `object-shorthand` | Dùng cú pháp rút gọn `{ foo }` thay vì `{ foo: foo }`. |
+| `no-param-reassign` | Cấm gán lại trực tiếp tham số hàm (`props: false`). |
 | `no-nested-ternary` | Cấm toán tử 3 ngôi lồng nhau. |
 | `max-depth` | Giới hạn lồng control flow tối đa `3` tầng. |
+| `max-nested-callbacks` | Giới hạn callback lồng nhau tối đa `3` tầng. |
 | `max-params` | Giới hạn tối đa `3` tham số mỗi hàm. |
 | `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)* | Cấm tự viết lại helper `lodash`, cấm `await` trong ternary (`? :`), và cấm khai báo hàm inline trong object `return { ... }`. |
 | `sonarjs/no-identical-functions` | Cấm 2 hàm trùng logic giống hệt nhau. |
@@ -140,9 +185,13 @@ export function labelStatus(status: Status): string {
 | `sonarjs/no-duplicated-branches` | Cấm nhánh `if/else` có nội dung trùng hệt nhau. |
 | `sonarjs/no-small-switch` | Switch quá ít nhánh nên đổi sang `if`. |
 | `sonarjs/prefer-single-boolean-return` | Trả về trực tiếp biểu thức boolean. |
+| `sonarjs/no-inverted-boolean-check` | Chuyển `!(a === b)` thành `a !== b`. |
+| `sonarjs/no-redundant-boolean` | Bỏ so sánh thừa `=== true` hoặc `=== false`. |
+| `sonarjs/prefer-immediate-return` | Trả về trực tiếp thay vì gán biến tạm rồi return ngay. |
+| `sonarjs/no-nested-template-literals` | Cấm lồng template literal khó đọc. |
 | `complexity` / `sonarjs/cognitive-complexity` | Giới hạn độ phức tạp `≤ 15` trong `src/`. |
 | `sonarjs/no-duplicate-string` | Cấm lặp chuỗi literal `>= 5` lần trong `src/`. |
-| `max-lines` / `max-lines-per-function` | Tối đa `500` dòng/file và `120` dòng/hàm trong `src/`. |
+| `max-lines` / `max-lines-per-function` / `max-statements` | Tối đa `500` dòng/file, `120` dòng/hàm và `25` câu lệnh/hàm trong `src/`. |
 
 ### `eqeqeq`
 Bắt buộc so sánh chặt `===` và `!==`.
@@ -329,6 +378,194 @@ export function processEverything() {
 export function processEverything() {
     const data = parseInput();
     return persistData(data);
+}
+```
+
+### `no-else-return`
+Ép early return, bỏ nhánh `else` thừa sau `return`.
+```ts
+// ❌
+if (ok) {
+    return 1;
+} else {
+    return 2;
+}
+
+// ✅
+if (ok) {
+    return 1;
+}
+return 2;
+```
+
+### `curly`
+Bắt buộc dùng `{}` cho mọi `if`/`else`/`for`/`while`.
+```ts
+// ❌
+if (ok) return 1;
+
+// ✅
+if (ok) {
+    return 1;
+}
+```
+
+### `no-lonely-if`
+Gộp `else { if (...) }` thành `else if (...)`.
+```ts
+// ❌
+if (a) {
+    runA();
+} else {
+    if (b) {
+        runB();
+    }
+}
+
+// ✅
+if (a) {
+    runA();
+} else if (b) {
+    runB();
+}
+```
+
+### `no-unneeded-ternary`
+Bỏ toán tử ternary thừa như `x ? true : false` hoặc `a ? a : b`.
+```ts
+// ❌
+const active = isReady ? true : false;
+
+// ✅
+const active = Boolean(isReady);
+```
+
+### `no-useless-return`
+Bỏ câu lệnh `return;` thừa ở cuối hàm void.
+```ts
+// ❌
+function notify(msg: string) {
+    send(msg);
+    return;
+}
+
+// ✅
+function notify(msg: string) {
+    send(msg);
+}
+```
+
+### `prefer-const`
+Mặc định dùng `const` khi biến không bị gán lại.
+```ts
+// ❌
+let count = 1;
+console.log(count);
+
+// ✅
+const count = 1;
+console.log(count);
+```
+
+### `object-shorthand`
+Dùng cú pháp rút gọn `{ foo }` thay vì `{ foo: foo }`.
+```ts
+// ❌
+return { id: id, name: name };
+
+// ✅
+return { id, name };
+```
+
+### `no-param-reassign` (`props: false`)
+Cấm gán lại trực tiếp tham số hàm (vẫn cho phép sửa thuộc tính của object nếu cần).
+```ts
+// ❌
+function normalize(value: string) {
+    value = value.trim();
+    return value;
+}
+
+// ✅
+function normalize(value: string) {
+    const trimmed = value.trim();
+    return trimmed;
+}
+```
+
+### `max-nested-callbacks` (`3`)
+Giới hạn callback lồng nhau tối đa `3` tầng để tránh callback hell.
+```ts
+// ❌
+a(() => { b(() => { c(() => { d(() => {}); }); }); });
+
+// ✅
+const handleC = () => d(handleD);
+a(() => b(() => c(handleC)));
+```
+
+### `sonarjs/no-inverted-boolean-check`
+Chuyển biểu thức phủ định so sánh `!(a === b)` thành `a !== b`.
+```ts
+// ❌
+if (!(status === 'ok')) {
+    throw new Error('Failed');
+}
+
+// ✅
+if (status !== 'ok') {
+    throw new Error('Failed');
+}
+```
+
+### `sonarjs/no-redundant-boolean`
+Bỏ so sánh thừa với `true` hoặc `false`.
+```ts
+// ❌
+if (isEnabled === true) {
+    start();
+}
+
+// ✅
+if (isEnabled) {
+    start();
+}
+```
+
+### `sonarjs/prefer-immediate-return`
+Trả về trực tiếp thay vì gán biến tạm rồi `return` ngay dòng sau.
+```ts
+// ❌
+const total = a + b;
+return total;
+
+// ✅
+return a + b;
+```
+
+### `sonarjs/no-nested-template-literals`
+Cấm lồng template literal bên trong template literal khác.
+```ts
+// ❌
+const msg = `Hello ${`Mr. ${name}`}`;
+
+// ✅
+const title = `Mr. ${name}`;
+const msg = `Hello ${title}`;
+```
+
+### `max-statements` (`25` trong `src/`)
+Giới hạn tối đa `25` câu lệnh trong một hàm trong `src/` (bỏ qua file test và `constants/`).
+```ts
+// ❌
+function handleOrder() {
+    // > 25 statements nối tiếp nhau trong 1 hàm
+}
+
+// ✅
+function handleOrder() {
+    validateOrder();
+    return persistOrder();
 }
 ```
 
