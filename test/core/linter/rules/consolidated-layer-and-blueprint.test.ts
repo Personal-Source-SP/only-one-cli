@@ -178,6 +178,10 @@ describe('Consolidated Layer & Strict Blueprint Rules', () => {
                     filename: '/repo/src/app/users/page.tsx',
                     code: 'export default function Page() { return <div />; }',
                 },
+                {
+                    filename: '/repo/src/app/users/hooks/_tests/useUsers.test.ts',
+                    code: "import { useUsers } from '../useUsers';\nexport const testHook = () => useUsers;",
+                },
             ],
             invalid: [
                 { code: 'export const COLS = [];', errors: [{ messageId: 'columns' }], filename: '/repo/src/app/users/columns/user.ts' },

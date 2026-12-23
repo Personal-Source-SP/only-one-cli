@@ -55,6 +55,7 @@ export const appRouterConventionsRule = {
         let isClient = false;
 
         const checkImport = (node) => {
+            if (file.includes('/_tests/')) return;
             const request = node.source?.value;
             if (!request || !rawFile.startsWith(appDir)) return;
             let base;
@@ -69,6 +70,7 @@ export const appRouterConventionsRule = {
 
         return {
             Program(program) {
+                if (file.includes('/_tests/')) return;
                 const isColumns = /\/columns\//.test(file);
                 if (isColumns) context.report({ node: program, messageId: 'columns' });
                 const parentDir = path.dirname(dir);
@@ -93,7 +95,7 @@ export const appRouterConventionsRule = {
                     }
                     return;
                 }
-                if (rawFile.startsWith(appDir) && !NEXT_FILES.has(name) && !allowedRouteFiles.has(baseName)) {
+                if (!file.includes('/_tests/') && rawFile.startsWith(appDir) && !NEXT_FILES.has(name) && !allowedRouteFiles.has(baseName)) {
                     if (has(dir, ['page', 'layout', 'route'])) context.report({ node: program, messageId: 'looseFile' });
                     else if (!has(dir, ['index'])) context.report({ node: program, messageId: 'missingIndex' });
                 }

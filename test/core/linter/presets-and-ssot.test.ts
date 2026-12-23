@@ -68,6 +68,7 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         expect(presets.nestjs.scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
         expect(presets['design-system'].scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
 
+        expect(presets['clean-code'].rules).toHaveProperty('func-style', ['error', 'expression']);
         expect(presets.typescript.rules).toHaveProperty('@typescript-eslint/switch-exhaustiveness-check', 'error');
         expect(presets.reactjs.rules).toHaveProperty('react/jsx-key', 'error');
         expect(presets.reactjs.rules).toHaveProperty('react/no-array-index-key', 'error');

@@ -6,13 +6,14 @@ const LODASH_UTIL_MESSAGE =
 export const cleanCodePresetMeta = {
     id: 'presets/clean-code',
     group: 'clean-code',
-    version: '1.2.0',
+    version: '1.4.0',
     requiredPlugins: ['@eslint/js', 'eslint-plugin-sonarjs', 'eslint-config-prettier'],
-    description: 'Clean Code, SOLID built-in limits, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
+    description: 'Clean Code, SOLID built-in limits, func-style expression, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
 };
 
 export const cleanCodeRules = {
     eqeqeq: ['error', 'always'],
+    'func-style': ['error', 'expression'],
     'no-empty': ['error', { allowEmptyCatch: true }],
     'no-nested-ternary': 'error',
     'max-depth': ['error', 3],
