@@ -88,6 +88,8 @@ export async function installHooks(options: InstallHooksOptions): Promise<Instal
     const hookScripts = [
         'lib/hook-core.mjs',
         'lib/session-memory.mjs',
+        'lib/task-doc-validator.mjs',
+        'lib/task-doc-validator.d.mts',
         'pre-tool-dispatcher.mjs',
         'post-stop-dispatcher.mjs',
         'hooks.metadata.json',

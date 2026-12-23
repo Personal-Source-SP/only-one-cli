@@ -25,7 +25,11 @@ describe('Hook Installer Module', () => {
 
         expect(res.installedFiles.length).toBeGreaterThan(0);
         expect(existsSync(join(testDir, '.gemini', 'hooks', 'pre-tool-dispatcher.mjs'))).toBe(true);
+        expect(existsSync(join(testDir, '.gemini', 'hooks', 'lib', 'task-doc-validator.mjs'))).toBe(true);
+        expect(existsSync(join(testDir, '.gemini', 'hooks', 'lib', 'task-doc-validator.d.mts'))).toBe(true);
         expect(existsSync(join(testDir, '.claude', 'hooks', 'pre-tool-dispatcher.mjs'))).toBe(true);
+        expect(existsSync(join(testDir, '.claude', 'hooks', 'lib', 'task-doc-validator.mjs'))).toBe(true);
+        expect(existsSync(join(testDir, '.claude', 'hooks', 'lib', 'task-doc-validator.d.mts'))).toBe(true);
         expect(existsSync(join(testDir, '.agents', 'hooks.json'))).toBe(true);
         expect(existsSync(join(testDir, '.gemini', 'hooks.json'))).toBe(false);
         expect(existsSync(join(testDir, '.claude', 'settings.json'))).toBe(true);

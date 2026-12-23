@@ -33,7 +33,8 @@ Manages AI agent workspace and global assets (`skills`, `rules`, `hooks`, `mcps`
    <cli> setup <flags> --dry-run --json
    <cli> setup --update --prune [--global] --dry-run --json
    ```
-   - Compare source manifests (`assets/agents/{skills,subagents,rules}/index.ts` when present) against `~/.only-one/installed.json` to list **every** added, version-bumped, or removed item.
+   - Compare source manifests (`assets/agents/{skills,subagents,rules,combos}/index.ts` when present) against `~/.only-one/installed.json` to list **every** added, version-bumped, or removed item.
+   - **Recursive content-hash diff (MANDATORY)**: Because edits inside `scripts/`, `references/`, `SKILL.md`, or `hooks/lib/` may ship without bumping manifest versions, recursively compare SHA-256 hashes of every file under `assets/agents/skills/` (including `scripts/**`), `assets/agents/hooks/` (including `hooks.metadata.json`, `*.mjs`, and `lib/**`), `assets/agents/rules/`, and `assets/agents/subagents/` against each installed target directory (`~/.gemini/config/`, `~/.claude/`). Ignore installer-generated `references/*.md` copies when absent in source, and note that `only-one-*` `SKILL.md` files may differ solely due to target path rewriting (`assets/agents/` → `~/.gemini/config/` or `~/.claude/`).
    - Inspect installed global/workspace `rules/`, `skills/`, `subagents/`, and `hooks/` directories to flag any stale files no longer in source (such as removed rules, renamed skills, or legacy `*.sh` hooks) while preserving third-party skills (e.g., `ui-ux-pro-max-cli`).
 
 ### Step 2 — Present Proposal Report & Wait for Approval
@@ -76,6 +77,8 @@ STOP and wait for explicit user approval before running any command.
    <cli> setup --update --prune [--global] --yes --json
    <cli> setup <approved-flags> --yes --json
    ```
+   - When syncing skills with `--skill <csv> --force` in non-interactive mode, invoke once per target (`--tool antigravity`, `--tool claude`, etc.) because the `skill` subcommand expects a single target.
+   - After execution, re-verify SHA-256 hashes of every updated/added file (including `hooks/lib/*` and `skills/*/scripts/*`) before reporting success.
 2. Xuất báo cáo kết quả bằng Tiếng Việt theo cùng cấu trúc gom nhóm (`🔴 Đã Xóa`, `🟡 Đã Cập nhật`, `🟢 Đã Thêm mới`, mỗi mục 1 dòng riêng) và gợi ý chạy `/only-one-doctor` để kiểm tra lại.
 
 ## Guardrails
