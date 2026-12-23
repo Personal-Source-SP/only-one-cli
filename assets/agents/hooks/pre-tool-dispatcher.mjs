@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +47,40 @@ function isInPlanningPhase(cwd) {
         return false;
     }
     return false;
+}
+
+function checkStagedTaskCloseOut(cwd) {
+    let stagedFiles = [];
+    try {
+        const out = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
+            cwd,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+        });
+        stagedFiles = out.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    } catch {
+        return null;
+    }
+    if (stagedFiles.length === 0) return null;
+
+    const hasCodeChanges = stagedFiles.some((f) => !f.startsWith('only-one/') && !f.startsWith('docs/') && !/\.md$/i.test(f));
+    for (const file of stagedFiles) {
+        const match = file.match(/^only-one\/tasks\/([^/]+)\/(plan|debug)\.md$/);
+        if (!match) continue;
+        const [, slug, docType] = match;
+        const fullPath = join(cwd, file);
+        if (!existsSync(fullPath)) continue;
+        const content = readFileSync(fullPath, 'utf8');
+        const statusMatch = content.match(/^---[\s\S]*?\bstatus:\s*(\S+)[\s\S]*?---/);
+        const status = statusMatch?.[1]?.toLowerCase() ?? '';
+        if (hasCodeChanges && status === 'planned') {
+            return `🛑 [pre:pre-commit-quality] Task '${slug}' đang stage cùng code nhưng ${docType}.md vẫn ở 'status: planned'. Hãy chạy close-out.ts và cập nhật ${docType}.md trước khi commit.`;
+        }
+        if ((status === 'done' || status === 'fixed') && !existsSync(join(cwd, 'only-one', 'tasks', slug, 'evidence.md'))) {
+            return `🛑 [pre:pre-commit-quality] Task '${slug}' có 'status: ${status}' nhưng thiếu evidence.md. Hãy chạy close-out.ts để sinh evidence.md trước khi commit.`;
+        }
+    }
+    return null;
 }
 
 export function evaluatePreToolUse(event, options = {}) {
@@ -100,6 +135,10 @@ export function evaluatePreToolUse(event, options = {}) {
             const msgMatch = event.command.match(/-m\s+["']([^"']+)["']/);
             if (msgMatch && !CONVENTIONAL_MSG_REGEX.test(msgMatch[1].trim())) {
                 return { decision: 'deny', blockedBy: 'pre:pre-commit-quality', reason: `🛑 [pre:pre-commit-quality] Commit message không đúng chuẩn Conventional Commits: "${msgMatch[1]}"`, warnings };
+            }
+            const closeOutError = checkStagedTaskCloseOut(cwd);
+            if (closeOutError) {
+                return { decision: 'deny', blockedBy: 'pre:pre-commit-quality', reason: closeOutError, warnings };
             }
         }
     }

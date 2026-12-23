@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -154,6 +155,69 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
             expect(run(command, { edited: [] }).decision).toBe('allow');
             expect(run(command, { ide: 'claude' }).decision).toBe('allow');
             expect(run(command, { env: { ONLY_ONE_DISABLED_HOOKS: 'pre:ide-buffer-shield' } }).decision).toBe('allow');
+        });
+    });
+
+    describe('pre:pre-commit-quality close-out gate', () => {
+        const git = (...args: string[]) => execFileSync('git', args, { cwd: tempDir, stdio: 'ignore' });
+        const runCommit = (command = 'git commit -m "feat: add feature"') =>
+            evaluatePreToolUse(normalizeHookPayload({ cwd: tempDir, tool_name: 'Bash', tool_input: { command } }), {
+                cwd: tempDir,
+                env: {},
+            });
+
+        beforeEach(() => {
+            git('init');
+            mkdirSync(join(tempDir, 'only-one/tasks/20261223-demo'), { recursive: true });
+            mkdirSync(join(tempDir, 'src'), { recursive: true });
+        });
+
+        it('chặn commit khi stage cả code lẫn plan.md còn status: planned', () => {
+            writeFileSync(join(tempDir, 'src/a.ts'), 'export const a = 1;\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/plan.md'), '---\nstatus: planned\n---\n');
+            git('add', '.');
+
+            const res = runCommit();
+            expect(res.decision).toBe('deny');
+            expect(res.blockedBy).toBe('pre:pre-commit-quality');
+            expect(res.reason).toContain('close-out.ts');
+        });
+
+        it('cho qua commit chỉ chứa tài liệu lập kế hoạch (không kèm code)', () => {
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/plan.md'), '---\nstatus: planned\n---\n');
+            git('add', '.');
+
+            expect(runCommit('git commit -m "docs: add plan"').decision).toBe('allow');
+        });
+
+        it('chặn commit khi plan.md ghi status: done nhưng thiếu evidence.md', () => {
+            writeFileSync(join(tempDir, 'src/a.ts'), 'export const a = 1;\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/plan.md'), '---\nstatus: done\n---\n');
+            git('add', '.');
+
+            const res = runCommit();
+            expect(res.decision).toBe('deny');
+            expect(res.blockedBy).toBe('pre:pre-commit-quality');
+            expect(res.reason).toContain('evidence.md');
+        });
+
+        it('cho qua commit khi plan.md ghi status: done và có evidence.md', () => {
+            writeFileSync(join(tempDir, 'src/a.ts'), 'export const a = 1;\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/plan.md'), '---\nstatus: done\n---\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/evidence.md'), '# Evidence\n');
+            git('add', '.');
+
+            expect(runCommit().decision).toBe('allow');
+        });
+
+        it('cho qua commit xóa/dọn task folder đã hoàn tất', () => {
+            const planRel = 'only-one/tasks/20261223-demo/plan.md';
+            writeFileSync(join(tempDir, planRel), '---\nstatus: done\n---\n');
+            git('add', planRel);
+            git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--no-verify', '-m', 'chore: init');
+            git('rm', '-r', 'only-one/tasks/20261223-demo');
+
+            expect(runCommit('git commit -m "docs: clean task"').decision).toBe('allow');
         });
     });
 });

@@ -5,13 +5,13 @@
 | :--- | :--- | :--- | :--- |
 | **Core** | `*`, `only-one/**` | [rules/core.md](rules/core.md) | `YYYYMMDDHHmm-<slug>`, SSOT `installed.json`, 3-domain assets, TS/Node CLI, Proposal-First, graph budgets |
 | **Workflow** | `assets/agents/skills/**`, `only-one/tasks/*` | [rules/workflow.md](rules/workflow.md) | Lifecycle isolation, STE100, 4-section plans, `/only-one-do`, `close-out.ts` (lint gate + tokens) |
-| **CLI** | `src/commands/*`, `src/core/*`, `scripts/*` | [rules/cli.md](rules/cli.md) | 5 public commands, `setup`, redacted `doctor`, 16 Node hooks, batch `skills.sh`, publish sanitizer |
+| **CLI** | `src/commands/*`, `src/core/*`, `scripts/*` | [rules/cli.md](rules/cli.md) | 5 public commands, `setup`, redacted `doctor`, 17 Node hooks, batch `skills.sh`, publish sanitizer |
 | **Stack** | `src/types/*`, `src/**/*.ts` | [rules/stack.md](rules/stack.md) | Named domain types in `types/`, no inline anonymous types, explicit component props |
 
 ## Architecture Archives Catalog
 | Slug | Domain | Key Invariants | File |
 | :--- | :--- | :--- | :--- |
-| `asset-versioning-and-sync-systems` | Assets | 3-domain assets, `installed.json`, 3 lean rules, 16 hooks (`pre:ide-buffer-shield`), 6 subagents | [asset-versioning-and-sync-systems.md](archives/asset-versioning-and-sync-systems.md) |
+| `asset-versioning-and-sync-systems` | Assets | 3-domain assets, `installed.json`, 3 lean rules, 17 hooks (`pre:validate-task-doc`), 6 subagents | [asset-versioning-and-sync-systems.md](archives/asset-versioning-and-sync-systems.md) |
 | `cli-tooling-and-developer-ecosystem` | CLI | 5 commands, `setup --linter`, ESLint presets (`presets/rules/custom`), `doctor --security` | [cli-tooling-and-developer-ecosystem.md](archives/cli-tooling-and-developer-ecosystem.md) |
 | `workflow-and-sdlc-systems` | Workflow | `/only-one-do`, `close-out.ts` (`lint-gate.ts` + tokens), hybrid review, instincts, archive lint | [workflow-and-sdlc-systems.md](archives/workflow-and-sdlc-systems.md) |
 | `vs-environment-and-sync-systems` | VS | Atomic VS Code/Cursor/Antigravity settings & `--prune` extension sync, rollback | [vs-environment-and-sync-systems.md](archives/vs-environment-and-sync-systems.md) |

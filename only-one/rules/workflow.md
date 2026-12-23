@@ -1,10 +1,10 @@
 ---
 domain: workflow
-version: 1.11.0
+version: 1.12.0
 triggers:
-  - ".agents/skills/only-one-*/**"
-  - "assets/agents/skills/only-one-*/**"
-  - "only-one/tasks/**"
+    - '.agents/skills/only-one-*/**'
+    - 'assets/agents/skills/only-one-*/**'
+    - 'only-one/tasks/**'
 ---
 
 # Rules: SDLC Workflows & Execution Discipline
@@ -20,7 +20,7 @@ triggers:
 - **WF-009 (Worktree & Rebase)**: Isolate multi-file branch work in `.worktrees/<slug>`; rebase and test before merge.
 - **WF-010 (Mermaid Shield)**: Quote node/subgraph labels in double quotes; use `≤` instead of bare `<`.
 - **WF-011 (TDD Ordering)** `[SCRIPT]`: Place test blocks before implementation blocks in Section 4 (`validate-plan.ts`).
-- **WF-012 (4-Section Structure)** `[SCRIPT]`: Sections 1–4 (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes`) (`validate-plan.ts`, `validate-debug.ts`).
+- **WF-012 (4-Section Structure)** `[SCRIPT]`: Sections 1–4 (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes`) via zero-dep `task-doc-validator.mjs` + `pre:validate-task-doc` (`validate-{concept,plan,debug,review}.ts`).
 - **WF-013 (Improvement Staging)**: Stage `only-one-*` improvements to `~/.only-one/improvements/<repo>/<slug>.md` in `/only-one-clean`.
 - **WF-014 (Builder/Tester Separation)**: Separate `Track QA` (tests) and `Track Dev` (code); Coder never edits tests; max 3 retries.
 - **WF-015 (Single-Channel Plan Write)**: Never mutate `plan.md`/`debug.md` from terminal scripts; only Main Agent updates once via IDE `edit_file` at close-out.

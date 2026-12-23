@@ -1,6 +1,6 @@
 ---
 domain: cli
-version: 1.8.0
+version: 1.9.0
 triggers:
   - "src/commands/**"
   - "src/core/runtime/**"
@@ -55,7 +55,7 @@ triggers:
 - Redact secrets (`prefix + '***'`) inside `security-audit.ts` and bypass prompts when `--json` or non-TTY (`test/commands/doctor/doctor-security-health.test.ts`).
 
 ### CLI-016: Merge-Safe Node Hooks & IDE-Aware Subagent Mapping `[ENFORCED BY TEST]`
-- Run 16 hooks via Node dispatchers (incl. Antigravity-only `pre:ide-buffer-shield` blocking dual-channel writes), wrap Antigravity `hooks.json` handlers in `hooks: []`, merge IDE JSON with `.bak` fail-closed backup, and translate subagent tools via `renderSubagentForIde()`.
+- Run 17 hooks via Node dispatchers (incl. `pre:ide-buffer-shield`, `pre:validate-task-doc`), wrap Antigravity `hooks.json` handlers in `hooks: []`, merge IDE JSON with `.bak` fail-closed backup, and map subagent tools via `renderSubagentForIde()`.
 
 ### CLI-017: Batch skills.sh Install with Per-Skill Fallback `[ENFORCED BY TEST]`
 - **MUST_DO**: Group remote `skills.sh` installs by `manifest.source` via `installSkillsBatchViaSkillsCli` (1 clone/repo) and fall back to per-skill install on multi-skill batch failure (`test/core/skill-batch-install.test.ts`).

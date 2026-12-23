@@ -1,6 +1,6 @@
 ---
 id: asset-versioning-and-sync-systems
-title: 3-Domain Asset Hierarchy, Unified Lockfile, 16-Hook Runtime Engine, 6 Subagents & 3 Lean Rules
+title: 3-Domain Asset Hierarchy, Unified Lockfile, 17-Hook Runtime Engine, 6 Subagents & 3 Lean Rules
 domain: assets
 triggers:
   - "assets/**"
@@ -8,7 +8,7 @@ triggers:
   - "src/core/hook/**"
   - "src/core/agent/**"
   - "src/commands/update/**"
-archived_at: 2026-12-23T10:50:46+07:00
+archived_at: 2026-12-23T11:43:44+07:00
 status: active
 references:
   - only-one/archives/workflow-and-sdlc-systems.md
@@ -35,7 +35,7 @@ affected_modules:
   - Tier 2 (`model_decision`, `**/*.{ts,tsx,jsx,js}`): `02-typescript-architecture.md` (`v0.0.1`).
   - Removed redundant `02-next-architecture-stack.md`, `02-nest-architecture-stack.md`, and `04-karpathy-ste100-discipline.md`.
 - **Single-Process Node.js Runtime Hooks Engine (`CLI-016`)**:
-  - 16 canonical hook IDs (`v1.2.0`) declared in [assets/agents/hooks/hooks.metadata.json](file:///Users/kiem/Sources/Personal/only-one-cli/assets/agents/hooks/hooks.metadata.json) executed cross-platform via `pre-tool-dispatcher.mjs` (5 fail-closed safety hooks + `pre:ide-buffer-shield` Antigravity-only guard + 3 active guards + `pre:strategic-compact`) and `post-stop-dispatcher.mjs` (`PostToolUse`, `PostToolUseFailure`, `Stop` batch format/typecheck/console-log, `PreCompact`, `SessionStart`).
+  - 17 canonical hook IDs (`v1.3.0`) declared in [assets/agents/hooks/hooks.metadata.json](file:///Users/kiem/Sources/Personal/only-one-cli/assets/agents/hooks/hooks.metadata.json) executed cross-platform via `pre-tool-dispatcher.mjs` (incl. `pre:ide-buffer-shield` Antigravity-only guard & `pre:validate-task-doc` powered by zero-dep `lib/task-doc-validator.mjs`) and `post-stop-dispatcher.mjs` (`PostToolUse`, `PostToolUseFailure`, `Stop`, `PreCompact`, `SessionStart`).
   - Antigravity `hooks.json` wraps each matcher handler inside `hooks: [{ type: 'command', command }]` per official schema so hooks actively execute.
   - Shared `lib/hook-core.mjs` (IDE payload adapter, profile filter, bounded stdin) and `lib/session-memory.mjs` (project hash, auto-redaction, checkpoint, bounded `<= 4000` char SessionStart hydration).
   - Merge-safe `installHooks()` & `uninstallHooks()` in [src/core/hook/installer.ts](file:///d:/Sources/PERSONAL/only-one-cli/src/core/hook/installer.ts) preserve user hooks/permissions and fail-closed with `.bak` backup on malformed JSON.
@@ -43,7 +43,7 @@ affected_modules:
   - Central manifest [assets/agents/subagents/index.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/subagents/index.ts): `codebase-scout` (Iterative Retrieval `<= 3` passes, `Patterns to Mirror`), `terminal-runner` (`classifyTerminalFailure`), `browser-tester` (7 Playwright tools), `api-tester` (`JSON.stringify`, `AbortSignal.timeout`), `security-reviewer` (read-only OWASP JSON), and `skeptic-verifier` (isolated fail-closed verifier).
   - All 6 subagents enforce secret auto-redaction and Untrusted Data Boundary defense.
   - [src/core/agent/subagent-tool-mapper.ts](file:///d:/Sources/PERSONAL/only-one-cli/src/core/agent/subagent-tool-mapper.ts) (`renderSubagentForIde()`, `validateSubagentToolCompatibility()`) translates `tools`/`disallowedTools` per IDE (`antigravity`, `claude`, `cursor`) during combo distribution in [src/core/combo/index.ts](file:///d:/Sources/PERSONAL/only-one-cli/src/core/combo/index.ts).
-- **Universal Combo & Smart Overwrite (`CLI-012`)**: Renamed `only-one-flow` to `only-one-setup` (`v0.0.24`), distributing all SDLC + 3 Agent-First admin skills, 16 hooks, 6 subagents, 5 MCPs, and 2 core `always_on` rules; pre-selects outdated assets (`checked: true`) or bypasses prompts with `--force`.
+- **Universal Combo & Smart Overwrite (`CLI-012`)**: Renamed `only-one-flow` to `only-one-setup` (`v0.0.24`), distributing all SDLC + 3 Agent-First admin skills, 17 hooks, 6 subagents, 5 MCPs, and 2 core `always_on` rules; pre-selects outdated assets (`checked: true`) or bypasses prompts with `--force`.
 - **Skills-First Multi-IDE Command Shims**: [src/core/skill/command-shims.ts](file:///d:/Sources/PERSONAL/only-one-cli/src/core/skill/command-shims.ts) (`syncSkillCommandShims()`) auto-generates thin IDE command shims for `only-one-*` SDLC skills via `CommandAdapterRegistry`.
 
 ## 2. Architecture Flow
@@ -51,7 +51,7 @@ affected_modules:
 flowchart TD
     Setup["only-one setup / combo / update"] --> Lock["only-one/installed.json (SSOT)"]
     Setup --> Rules["3 Lean Rules (Tier 1 + Tier 2)"]
-    Setup --> Hooks["installHooks() -> Merge-Safe JSON + 16 Node Hooks"]
+    Setup --> Hooks["installHooks() -> Merge-Safe JSON + 17 Node Hooks"]
     Setup --> Subagents["renderSubagentForIde() -> 6 Subagents (Agy/Claude/Cursor)"]
     Setup --> Shims["syncSkillCommandShims() -> Multi-IDE Slash Shims"]
 ```
