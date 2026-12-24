@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
 import type { ConceptCriterion, ImageArtifact, RuntimeSanityCheck, TokenUsageSummary } from './aggregate-evidence.js';
 import { extractPlannedTestsFromPlan, resolveTaskDir, saveEvidenceDoc } from './aggregate-evidence.js';
-import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta } from './check-scope-alignment.js';
+import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta, readBaselineCreatedAt } from './check-scope-alignment.js';
 import { isLintCompanion, runFormatGate, runLintGate } from './lint-gate.js';
 import { recordTaskImprovement } from './record-improvement.js';
 
@@ -26,6 +26,9 @@ export interface CollectTokenOptions {
     baseDir?: string;
     brainRoot?: string;
     sessionId?: string;
+    claudeRoot?: string;
+    claudeSessionId?: string;
+    since?: string;
     hookMetrics?: HookSessionMetrics | null;
 }
 
@@ -85,12 +88,13 @@ export interface CloseOutResult {
 }
 
 function readUsageNumbers(record: Record<string, any>): number {
-    const usage = record.usage || record.tokenUsage || record.metadata?.usage;
+    const usage = record.message?.usage || record.usage || record.tokenUsage || record.metadata?.usage;
     const source = usage && typeof usage === 'object' ? usage : record;
     const input = Number(source.input_tokens ?? source.inputTokens ?? 0) || 0;
     const output = Number(source.output_tokens ?? source.outputTokens ?? 0) || 0;
     const cache = Number(source.cache_read_input_tokens ?? source.cache_read_tokens ?? source.cacheReadInputTokens ?? 0) || 0;
-    return Number(source.total_tokens ?? source.totalTokens ?? 0) || input + output + cache;
+    const cacheWrite = Number(source.cache_creation_input_tokens ?? 0) || 0;
+    return Number(source.total_tokens ?? source.totalTokens ?? 0) || input + output + cache + cacheWrite;
 }
 
 function extractSubagentIds(record: Record<string, any>): string[] {
@@ -117,10 +121,12 @@ function discoverWorkspaceTranscript(baseDir?: string, brainRoot?: string): stri
 
         if (candidates.length === 0) return null;
         if (normBase) {
+            // Never report another workspace's transcript as this task's exact usage.
             for (const candidate of candidates.slice(0, 12)) {
                 const head = readFileSync(candidate.file, 'utf8').slice(0, 65536).replace(/\\\\/g, '/').replace(/\\/g, '/').toLowerCase();
                 if (head.includes(normBase)) return candidate.file;
             }
+            return null;
         }
         return candidates[0].file;
     } catch {
@@ -128,7 +134,24 @@ function discoverWorkspaceTranscript(baseDir?: string, brainRoot?: string): stri
     }
 }
 
-function sumJsonlTokens(transcriptPath: string): {
+function findClaudeTranscript(sessionId: string, claudeRoot = join(homedir(), '.claude', 'projects')): string | null {
+    if (!existsSync(claudeRoot)) return null;
+    const files = readdirSync(claudeRoot).map((project) => join(claudeRoot, project, `${sessionId}.jsonl`));
+    return files.find((file) => existsSync(file)) ?? null;
+}
+
+function sumClaudeSubagentTokens(transcriptPath: string, since?: string): number {
+    const dir = join(transcriptPath.replace(/\.jsonl$/, ''), 'subagents');
+    if (!existsSync(dir)) return 0;
+    return readdirSync(dir)
+        .filter((file) => file.endsWith('.jsonl'))
+        .reduce((total, file) => total + sumJsonlTokens(join(dir, file), since).mainTokens, 0);
+}
+
+function sumJsonlTokens(
+    transcriptPath: string,
+    since?: string,
+): {
     mainTokens: number;
     subagentTokens: number;
     found: boolean;
@@ -140,6 +163,7 @@ function sumJsonlTokens(transcriptPath: string): {
     let mainTokens = 0;
     let subagentTokens = 0;
     let found = false;
+    const countedByMessage = new Map<string, number>();
     for (const line of lines) {
         let record: Record<string, any>;
         try {
@@ -150,7 +174,15 @@ function sumJsonlTokens(transcriptPath: string): {
         for (const id of extractSubagentIds(record)) subIds.add(id);
         const total = readUsageNumbers(record);
         if (total <= 0) continue;
+        if (since && Date.parse(record.timestamp ?? record.created_at) < Date.parse(since)) continue;
         found = true;
+        // Claude Code writes one line per content block and repeats the same message usage on each.
+        const messageId = record.message?.id;
+        if (messageId) {
+            mainTokens += total - (countedByMessage.get(messageId) ?? 0);
+            countedByMessage.set(messageId, total);
+            continue;
+        }
         if (record.subagent || record.parentConversationId || record.role === 'subagent') {
             subagentTokens += total;
         } else {
@@ -160,16 +192,16 @@ function sumJsonlTokens(transcriptPath: string): {
     return { mainTokens, subagentTokens, found, subIds };
 }
 
-function extractNumericUsageFromJsonl(transcriptPath: string, brainRoot?: string): TokenUsageSummary | null {
+function extractNumericUsageFromJsonl(transcriptPath: string, brainRoot?: string, since?: string): TokenUsageSummary | null {
     if (!existsSync(transcriptPath)) return null;
     try {
-        const main = sumJsonlTokens(transcriptPath);
-        let subTokens = main.subagentTokens;
+        const main = sumJsonlTokens(transcriptPath, since);
+        let subTokens = main.subagentTokens + sumClaudeSubagentTokens(transcriptPath, since);
         let found = main.found;
         const resolvedBrain = brainRoot || resolve(dirname(transcriptPath), '../../..');
         for (const subId of main.subIds) {
             const subPath = join(resolvedBrain, subId, '.system_generated', 'logs', 'transcript.jsonl');
-            const sub = sumJsonlTokens(subPath);
+            const sub = sumJsonlTokens(subPath, since);
             if (sub.found) {
                 found = true;
                 subTokens += sub.mainTokens + sub.subagentTokens;
@@ -188,13 +220,17 @@ function extractNumericUsageFromJsonl(transcriptPath: string, brainRoot?: string
 }
 
 export function collectHybridTokenUsage(options: CollectTokenOptions = {}): TokenUsageSummary {
-    const transcriptPath = options.transcriptPath || discoverWorkspaceTranscript(options.baseDir, options.brainRoot);
+    const discovered = options.claudeSessionId
+        ? findClaudeTranscript(options.claudeSessionId, options.claudeRoot)
+        : discoverWorkspaceTranscript(options.baseDir, options.brainRoot);
+    const transcriptPath = options.transcriptPath || discovered;
     if (transcriptPath) {
-        const exact = extractNumericUsageFromJsonl(transcriptPath, options.brainRoot);
+        const exact = extractNumericUsageFromJsonl(transcriptPath, options.brainRoot, options.since);
         if (exact) return exact;
     }
 
-    const metrics = options.hookMetrics !== undefined ? options.hookMetrics : loadLatestSessionMetrics(options.sessionId);
+    const metrics =
+        options.hookMetrics !== undefined ? options.hookMetrics : loadLatestSessionMetrics(options.sessionId ?? options.claudeSessionId);
     if (metrics) {
         const exactMain = Number(metrics.exactMainTokens || 0);
         const exactSub = Number(metrics.exactSubagentTokens || 0);
@@ -285,6 +321,8 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         transcriptPath: options.transcriptPath,
         baseDir,
         sessionId: options.sessionId,
+        claudeSessionId: process.env.CLAUDE_CODE_SESSION_ID,
+        since: readBaselineCreatedAt(baseDir, resolved.folderName),
     });
     const retries = Number(options.retries || 0);
     const shouldCreateImprovements = Boolean(options.friction || retries > 0);

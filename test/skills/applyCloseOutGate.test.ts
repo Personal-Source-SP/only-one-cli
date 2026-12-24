@@ -187,6 +187,90 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         expect(JSON.stringify(usage)).not.toContain('SECRET_ABC');
     });
 
+    describe('session-accurate token source', () => {
+        const usage = (input_tokens: number, output_tokens: number) => ({
+            input_tokens,
+            output_tokens,
+            cache_read_input_tokens: 0,
+            cache_creation_input_tokens: 0,
+        });
+
+        const writeAntigravity = (content: string) => {
+            const logs = join(tempDir, 'brain', 'conv-old', '.system_generated', 'logs');
+            mkdirSync(logs, { recursive: true });
+            writeFileSync(
+                join(logs, 'transcript.jsonl'),
+                [
+                    JSON.stringify({ content, created_at: '2026-12-23T16:00:00Z' }),
+                    JSON.stringify({ input_tokens: 900000, created_at: '2026-12-23T16:01:00Z' }),
+                ].join('\n'),
+            );
+
+            return join(tempDir, 'brain');
+        };
+
+        const writeClaude = () => {
+            const project = join(tempDir, 'claude-projects', '-repo');
+            const subagents = join(project, 'session-1', 'subagents');
+            mkdirSync(subagents, { recursive: true });
+            const old = { timestamp: '2026-12-24T10:00:00.000Z', message: { id: 'm0', usage: usage(5000, 0) } };
+            const main = {
+                timestamp: '2026-12-24T12:00:00.000Z',
+                message: { id: 'm1', usage: { ...usage(10, 20), cache_read_input_tokens: 300, cache_creation_input_tokens: 70 } },
+            };
+            const sub = { isSidechain: true, timestamp: '2026-12-24T12:01:00.000Z', message: { id: 's1', usage: usage(40, 10) } };
+            writeFileSync(join(project, 'session-1.jsonl'), [old, main, main].map((r) => JSON.stringify(r)).join('\n'));
+            writeFileSync(join(subagents, 'agent-a.jsonl'), JSON.stringify(sub));
+
+            return join(tempDir, 'claude-projects');
+        };
+
+        it('reads the current Claude Code session instead of an Antigravity transcript', () => {
+            const result = collectHybridTokenUsage({
+                baseDir: tempDir,
+                claudeRoot: writeClaude(),
+                claudeSessionId: 'session-1',
+                since: '2026-12-24T11:00:00.000Z',
+                brainRoot: writeAntigravity(`Workspace: ${tempDir}`),
+            });
+
+            expect(result).toMatchObject({ source: 'exact', totalTokens: 450, mainAgentTokens: 400, subagentTokens: 50 });
+        });
+
+        it('does not fall back to Antigravity when the Claude Code transcript is missing', () => {
+            const result = collectHybridTokenUsage({
+                hookMetrics: null,
+                baseDir: tempDir,
+                claudeSessionId: 'missing',
+                claudeRoot: join(tempDir, 'claude-projects'),
+                brainRoot: writeAntigravity(`Workspace: ${tempDir}`),
+            });
+
+            expect(result).toMatchObject({ totalTokens: 0, source: 'estimated' });
+        });
+
+        it('ignores Antigravity transcripts of other workspaces', () => {
+            const result = collectHybridTokenUsage({
+                hookMetrics: null,
+                baseDir: tempDir,
+                brainRoot: writeAntigravity('Workspace: /another/project'),
+            });
+
+            expect(result).toMatchObject({ totalTokens: 0, source: 'estimated' });
+        });
+
+        it('ignores usage recorded before the task baseline', () => {
+            const result = collectHybridTokenUsage({
+                hookMetrics: null,
+                baseDir: tempDir,
+                since: '2026-12-24T11:00:00.000Z',
+                brainRoot: writeAntigravity(`Workspace: ${tempDir}`),
+            });
+
+            expect(result).toMatchObject({ totalTokens: 0, source: 'estimated' });
+        });
+    });
+
     it('uses baseline snapshot delta inside runCloseOutGate on dirty working tree', () => {
         writeFileSync(join(tempDir, 'dirty-prev.ts'), 'unchanged', 'utf8');
         writeFileSync(join(tempDir, 'src-placeholder.ts'), 'x', 'utf8');

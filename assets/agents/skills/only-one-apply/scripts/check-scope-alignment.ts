@@ -72,6 +72,14 @@ export function captureBaselineSnapshot(baseDir: string, taskKey: string, change
     return snapshot;
 }
 
+export function readBaselineCreatedAt(baseDir: string, taskKey: string): string | undefined {
+    try {
+        return (JSON.parse(readFileSync(baselinePath(baseDir, taskKey), 'utf8')) as BaselineSnapshot).createdAt;
+    } catch {
+        return undefined;
+    }
+}
+
 export function computeSessionDelta(baseDir: string, taskKey: string, currentChangedFiles: string[]): string[] {
     const file = baselinePath(baseDir, taskKey);
     if (!existsSync(file)) return currentChangedFiles;
