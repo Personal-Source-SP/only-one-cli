@@ -9,10 +9,10 @@ export const selectMcpsStep = async (
     deps: ProgramDeps,
     namesArg: string | undefined,
     manifests: McpManifest[],
-    selectedIde: McpIdeAdapter,
+    selectedIdes: McpIdeAdapter[],
 ): Promise<{ selectedMcpIds: string[]; selectedManifests: McpManifest[]; allExisting: Awaited<ReturnType<typeof checkExistingMcps>> }> => {
     const homeDir = deps.env.HOME || deps.env.USERPROFILE || homedir();
-    const selectedIdeIds = [selectedIde.id];
+    const selectedIdeIds = selectedIdes.map((ide) => ide.id);
     const allExisting = await checkExistingMcps(
         homeDir,
         process.platform,
@@ -38,7 +38,7 @@ export const selectMcpsStep = async (
 
             selectedMcpIds = await deps.prompts.checkbox({
                 choices: choices.map(({ isExisting, ...choice }) => choice),
-                message: `Select MCP servers to configure for ${selectedIde.name}:`,
+                message: `Select MCP servers to configure for ${selectedIdes.map((ide) => ide.name).join(', ')}:`,
             });
         }
     }

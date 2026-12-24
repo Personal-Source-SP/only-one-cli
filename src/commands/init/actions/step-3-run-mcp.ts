@@ -13,9 +13,8 @@ export const runInitMcpStep = async (deps: ProgramDeps, names?: string, options?
         automatic: !options?.ide && !deps.prompts?.checkbox,
     });
     const selectedIdeIds = selectedTargetAdapters.map((adapter) => adapter.id);
-    const primaryTarget = selectedTargetAdapters[0];
 
-    const { selectedMcpIds, selectedManifests, allExisting } = await selectMcpsStep(deps, names, manifests, primaryTarget);
+    const { selectedMcpIds, selectedManifests, allExisting } = await selectMcpsStep(deps, names, manifests, selectedTargetAdapters);
     if (!selectedMcpIds?.length) {
         deps.stdout('No MCP servers selected. Exiting.');
 

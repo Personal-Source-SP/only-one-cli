@@ -1,6 +1,6 @@
 import type { ProgramDeps } from '@/cli/deps.js';
 import type { AllowedTarget } from '@/core/target-selection/catalog.js';
-import { selectSingleAllowedRuleTarget } from '@/core/target-selection/index.js';
+import { selectAllowedRuleTargets, selectSingleAllowedRuleTarget } from '@/core/target-selection/index.js';
 
 import type { RuleCommandOptions } from '../types.js';
 
@@ -13,14 +13,14 @@ export const selectRuleTargetStep = async (
         throw new Error('Target selection is required in non-interactive mode. Specify target using --tool option.');
     }
 
-    const selectedTarget = await selectSingleAllowedRuleTarget({
+    const request = {
         automatic: false,
         prompts: deps.prompts,
         explicit: options.tool,
         message: 'Select target IDEs/Tools for rule installation:',
-    });
-
-    const targetTools = [selectedTarget];
-    const agentName = selectedTarget.agent?.name ?? selectedTarget.vs?.name ?? selectedTarget.id;
+    };
+    const targetTools = options.tool?.trim() ? await selectAllowedRuleTargets(request) : [await selectSingleAllowedRuleTarget(request)];
+    const selectedTarget = targetTools[0];
+    const agentName = targetTools.map((target) => target.agent?.name ?? target.vs?.name ?? target.id).join(', ');
     return { agentName, targetTools, selectedTarget };
 };

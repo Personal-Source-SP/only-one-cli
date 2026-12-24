@@ -7,7 +7,7 @@ import {
     executeAndReportMcpStep,
     loadMcpManifestsStep,
     selectMcpsStep,
-    selectMcpTargetStep,
+    selectMcpTargetsStep,
 } from './actions/index.js';
 import type { McpCommandOptions } from './types.js';
 
@@ -19,10 +19,10 @@ export function createMcpCommand(deps: ProgramDeps): Command {
         .option('--ide <ides>', 'Target IDE ID (antigravity, claude, cursor, codex)')
         .action(async (namesArg: string | undefined, options: McpCommandOptions) => {
             const manifests = await loadMcpManifestsStep(deps);
-            const selectedIde = await selectMcpTargetStep(deps, options);
-            const selectedIdeIds = [selectedIde.id];
+            const selectedIdes = await selectMcpTargetsStep(deps, options);
+            const selectedIdeIds = selectedIdes.map((ide) => ide.id);
 
-            const { selectedMcpIds, selectedManifests, allExisting } = await selectMcpsStep(deps, namesArg, manifests, selectedIde);
+            const { selectedMcpIds, selectedManifests, allExisting } = await selectMcpsStep(deps, namesArg, manifests, selectedIdes);
             if (!selectedMcpIds?.length) {
                 deps.stdout('No MCP servers selected. Exiting.');
 
