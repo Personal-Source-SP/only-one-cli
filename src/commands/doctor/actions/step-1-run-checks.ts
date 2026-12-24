@@ -4,12 +4,13 @@ import { access, readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { MCPS } from '@assets/mcps/index.js';
 import { RULES } from '@assets/rules/index.js';
 import { SKILLS } from '@assets/skills/index.js';
 import { VS_LIBRARY } from '@assets/vs/index.js';
 
+import { locateAsset, resolveAgentTools } from '@/core/doctor/agent-tools.js';
 import { checkGit, checkNode, type CheckResult } from '@/core/doctor/checks.js';
+import { runMcpHealthChecks } from '@/core/doctor/mcp-health.js';
 import {
     runArchiveLintChecks,
     runHooksHealthChecks,
@@ -18,7 +19,6 @@ import {
     runSubagentsHealthChecks,
 } from '@/core/doctor/security-audit.js';
 import type { RunDoctorOptions } from '@/core/doctor/types.js';
-import { findMcpIdeAdapter } from '@/core/mcp/index.js';
 import { getAllowedVsSettingsTargets } from '@/core/target-selection/index.js';
 import { findVsEditor, VsEditorId } from '@/core/vs/index.js';
 
@@ -217,67 +217,18 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         }
     }
 
-    let configuredMcps: string[] = [];
-    const primaryMcpTarget = checkAllEditors
-        ? 'antigravity'
-        : selectedEditorIds.find((id) => Boolean(findMcpIdeAdapter(id))) || 'antigravity';
-    const mcpAdapter = findMcpIdeAdapter(primaryMcpTarget);
-    let mcpServersObj: Record<string, unknown> = {};
+    const agentTools = resolveAgentTools(selectedEditorIds);
 
-    if (mcpAdapter) {
-        try {
-            const globalMcpPath = mcpAdapter.getConfigPath(homedir(), process.platform);
-            if (existsSync(globalMcpPath)) {
-                const parsed = mcpAdapter.codec.parse(await readFile(globalMcpPath, 'utf-8'), globalMcpPath);
-                mcpServersObj = mcpAdapter.getMcpServers(parsed);
-            }
-        } catch {
-            // Failed reading global MCP config
-        }
-    }
-
-    if (Object.keys(mcpServersObj).length === 0) {
-        try {
-            const localMcpPath = join(cwd, 'mcp.json');
-            const content = JSON.parse(await readFile(localMcpPath, 'utf-8'));
-            mcpServersObj = content.mcpServers || {};
-        } catch {
-            // No local mcp.json
-        }
-    }
-
-    configuredMcps = Object.keys(mcpServersObj).map((k) => k.toLowerCase());
-
-    for (const mcpManifest of MCPS) {
-        const isConfigured = configuredMcps.includes(mcpManifest.id.toLowerCase());
-        results.push({
-            required: false,
-            ok: isConfigured,
-            category: 'MCP Servers',
-            name: `MCP: ${mcpManifest.id}`,
-            detail: isConfigured ? 'Configured in IDE/Workspace' : 'Not configured',
-            remediation: isConfigured ? undefined : `Configure MCP server '${mcpManifest.id}' via only-one`,
-        });
-    }
-
-    const skillLocations = [
-        { label: '.agents/skills', dir: join(cwd, '.agents', 'skills') },
-        ...(checkAllEditors || selectedSet.has('antigravity')
-            ? [{ label: '~/.gemini/config/skills', dir: join(home, '.gemini', 'config', 'skills') }]
-            : []),
-        ...(checkAllEditors || selectedSet.has('claude') ? [{ label: '~/.claude/skills', dir: join(home, '.claude', 'skills') }] : []),
-        ...(checkAllEditors || selectedSet.has('cursor') ? [{ label: '~/.cursor/skills', dir: join(home, '.cursor', 'skills') }] : []),
-    ];
+    results.push(...(await runMcpHealthChecks(cwd, selectedEditorIds, home, options.security !== false)));
 
     for (const skill of SKILLS) {
-        const matchedLoc = skillLocations.find((loc) => existsSync(join(loc.dir, skill.name, 'SKILL.md')));
-        const exists = Boolean(matchedLoc);
+        const { exists, detail } = locateAsset(cwd, home, agentTools, join('skills', skill.name, 'SKILL.md'));
         results.push({
+            detail,
             ok: exists,
             required: false,
             category: 'Agent Skills',
             name: `skill: ${skill.name}`,
-            detail: matchedLoc ? matchedLoc.label : 'Missing',
             remediation: exists ? undefined : `Sync skill '${skill.name}' via only-one setup --skill ${skill.name}`,
         });
     }
@@ -303,24 +254,14 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         });
     }
 
-    const ruleLocations = [
-        { label: '.agents/rules', dir: join(cwd, '.agents', 'rules') },
-        ...(checkAllEditors || selectedSet.has('antigravity')
-            ? [{ label: '~/.gemini/config/rules', dir: join(home, '.gemini', 'config', 'rules') }]
-            : []),
-        ...(checkAllEditors || selectedSet.has('claude') ? [{ label: '~/.claude/rules', dir: join(home, '.claude', 'rules') }] : []),
-        ...(checkAllEditors || selectedSet.has('cursor') ? [{ label: '~/.cursor/rules', dir: join(home, '.cursor', 'rules') }] : []),
-    ];
-
     for (const ruleManifest of RULES) {
-        const matchedLoc = ruleLocations.find((loc) => existsSync(join(loc.dir, ruleManifest.sourceFile)));
-        const exists = Boolean(matchedLoc);
+        const { exists, detail } = locateAsset(cwd, home, agentTools, join('rules', ruleManifest.sourceFile));
         results.push({
+            detail,
             ok: exists,
             required: false,
             category: 'Agent Rules',
             name: `rule: ${ruleManifest.id}`,
-            detail: matchedLoc ? `${matchedLoc.label}/${ruleManifest.sourceFile}` : 'Missing',
             remediation: exists ? undefined : `Install rule '${ruleManifest.id}' via only-one setup --rule ${ruleManifest.id}`,
         });
     }
@@ -353,9 +294,9 @@ export const runDoctorChecksStep = async (options: RunDoctorOptions = {}): Promi
         }
     }
 
-    results.push(...(await runSkillsHealthChecks(cwd)));
-    results.push(...(await runHooksHealthChecks(cwd)));
-    results.push(...(await runSubagentsHealthChecks(cwd)));
+    results.push(...(await runSkillsHealthChecks(cwd, home)));
+    results.push(...(await runHooksHealthChecks(cwd, agentTools, home)));
+    results.push(...(await runSubagentsHealthChecks(cwd, agentTools, home)));
     results.push(...runArchiveLintChecks(cwd));
 
     if (options.security !== false) {

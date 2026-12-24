@@ -23,7 +23,11 @@ depends_on: []
 ## Section 1. Directory Structure Changes
 
 ```text
-<visual tree of files to be added, modified, or deleted>
+src/
+└── path/
+    └── to/
+        ├── [NEW]    sample.test.ts # One file per line, one tag per file
+        └── [MODIFY] sample.ts      # Never put a tag inside a path
 ```
 
 ### Patterns to Mirror (Chuẩn tham chiếu từ Codebase)

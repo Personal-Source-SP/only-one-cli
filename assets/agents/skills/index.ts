@@ -315,7 +315,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-plan',
-        version: '0.0.20',
+        version: '0.0.21',
         description:
             'Research current code and create a focused, diff-centric implementation plan with Directory Structure, machine-readable File Changes, Unified Diffs, and Verification.',
         sourceType: 'local',
@@ -339,7 +339,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-debug',
-        version: '0.0.16',
+        version: '0.0.17',
         description:
             'Perform systematic RCA in a three-section debug.md and formulate executable file-centric patch blocks with a red feedback loop.',
         sourceType: 'local',
@@ -427,9 +427,9 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-doctor',
-        version: '0.0.1',
+        version: '0.0.2',
         description:
-            'Agent-First health and security auditor checking skills drift, 15 hooks, subagents, archive lint, and redacted secret leaks.',
+            'Agent-First health and security auditor checking skills drift, hooks, MCP servers, subagents, archive lint, and redacted secret leaks.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },

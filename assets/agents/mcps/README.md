@@ -19,14 +19,15 @@ assets/agents/mcps/
 
 | MCP ID | Vai trò | Biến môi trường cần điền |
 | :--- | :--- | :--- |
-| `fetch` | Tải nội dung trang web | Không |
 | `github` | Làm việc với repo, issue và Pull Request | `GITHUB_PERSONAL_ACCESS_TOKEN` |
 | `playwright-browser` | Điều khiển trình duyệt để kiểm tra giao diện | Không |
-| `postgres` | Truy vấn cơ sở dữ liệu PostgreSQL | `PG_CONNECTION_STRING` |
-| `tavily` | Tìm kiếm web | `TAVILY_API_KEY` |
+| `postgres` | Truy vấn cơ sở dữ liệu PostgreSQL | `DSN` |
 
 - Giá trị biến môi trường trong manifest phải để trống.
-- `playwright-browser` có đường dẫn `--user-data-dir` mẫu. Hãy sửa lại theo máy của bạn sau khi cài.
+- `playwright-browser` dùng `--isolated`: profile nằm trong bộ nhớ, không giữ đăng nhập sau khi đóng trình duyệt.
+- Muốn giữ đăng nhập: thay `--isolated` bằng `--user-data-dir=<thư mục riêng>`. Không trỏ vào profile Chrome đang dùng.
+- `postgres` dùng `@bytebase/dbhub`. Server này có thể ghi dữ liệu, nên hãy điền tài khoản chỉ có quyền đọc.
+- `github`: dùng fine-grained token, chỉ cấp repo và quyền cần thiết, có ngày hết hạn.
 
 ---
 
@@ -34,10 +35,10 @@ assets/agents/mcps/
 
 ```bash
 # Xem trước, không ghi file
-only-one setup --mcp fetch,github --tool claude --dry-run --json
+only-one setup --mcp postgres,github --tool claude --dry-run --json
 
 # Cài thật
-only-one setup --mcp fetch,github --tool claude --yes
+only-one setup --mcp postgres,github --tool claude --yes
 ```
 
 - CLI ghi vào file cấu hình trong thư mục home của từng công cụ.

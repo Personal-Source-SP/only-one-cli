@@ -26,13 +26,13 @@ export const COMBOS: ComboManifest[] = [
     },
     {
         id: 'only-one-setup',
-        version: '0.0.30',
+        version: '0.0.31',
         name: 'Only One Universal Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
         scope: 'global',
         supportedAgents: ['antigravity', 'cursor', 'claude', 'codex'],
-        mcps: ['fetch', 'tavily', 'github', 'postgres', 'playwright-browser'],
+        mcps: ['github', 'postgres', 'playwright-browser'],
         packages: ['doubt-driven-development'],
         subagents: [
             'codebase-scout',

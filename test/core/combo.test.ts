@@ -161,14 +161,14 @@ describe('prebuilt combo completeness', () => {
         }
     });
 
-    it('only-one-setup resolves all SDLC skills, agent-first setup/doctor skills, and 5 core MCP tools', () => {
+    it('only-one-setup resolves all SDLC skills, agent-first setup/doctor skills, and 3 core MCP tools', () => {
         const combo = COMBOS.find(({ id }) => id === 'only-one-setup');
         expect(combo).toBeDefined();
 
         if (!combo) return;
 
         const plan = buildComboDependencyPlan(combo, productionRegistries);
-        expect(plan.mcps).toEqual(expect.arrayContaining(['fetch', 'tavily', 'github', 'postgres', 'playwright-browser']));
+        expect(plan.mcps).toEqual(['github', 'postgres', 'playwright-browser']);
         expect(plan.skills).toEqual(
             expect.arrayContaining([
                 'only-one-pr-git',

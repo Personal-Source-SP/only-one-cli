@@ -21,7 +21,7 @@ export function createDoctorCommand(deps: ProgramDeps): Command {
                 `  ${COLORS.cli.command('$ only-one doctor --security --json')}\n` +
                 `  ${COLORS.cli.command('$ only-one doctor --editor all --json')}\n\n` +
                 `${COLORS.cli.header('Notes:')}\n` +
-                `  - ${COLORS.dim('Checks environment, IDE settings, MCP, skills drift, 15 hooks, subagents, archive lint, and plaintext secrets.')}`,
+                `  - ${COLORS.dim('Checks environment, IDE settings, MCP, skills drift, hooks, subagents, archive lint, and plaintext secrets.')}`,
         )
         .action(async (options: DoctorCommandOptions) => {
             let targetEditorId = options.editor;

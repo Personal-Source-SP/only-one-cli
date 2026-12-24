@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { SUBAGENTS } from '@assets/agents/subagents/index.js';
 import { SKILLS } from '@assets/skills/index.js';
 import { VS_LIBRARY } from '@assets/vs/index.js';
-import { createProgram } from '@src/index.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resolveAgentTools } from '@/core/doctor/agent-tools.js';
 import {
     runArchiveLintChecks,
     runHooksHealthChecks,
@@ -15,6 +15,7 @@ import {
     runSkillsHealthChecks,
     runSubagentsHealthChecks,
 } from '@/core/doctor/security-audit.js';
+import { createProgram } from '@/index.js';
 
 describe('doctor agent health and security audit', () => {
     let tempDir: string;
@@ -62,7 +63,7 @@ describe('doctor agent health and security audit', () => {
         mkdirSync(join(tempDir, 'only-one'), { recursive: true });
         writeFileSync(join(tempDir, 'only-one', 'INDEX.md'), 'x'.repeat(3000), 'utf-8');
 
-        const skillChecks = await runSkillsHealthChecks(tempDir);
+        const skillChecks = await runSkillsHealthChecks(tempDir, tempDir);
         const ideaCheck = skillChecks.find((c) => c.name === 'skill: only-one-idea');
         expect(ideaCheck?.ok).toBe(false);
         expect(ideaCheck?.detail).toContain('frontmatter');
@@ -70,7 +71,7 @@ describe('doctor agent health and security audit', () => {
         const archiveChecks = runArchiveLintChecks(tempDir);
         expect(archiveChecks.some((c) => !c.ok && c.detail.includes('only-one/INDEX.md'))).toBe(true);
 
-        const hookChecks = await runHooksHealthChecks(tempDir);
+        const hookChecks = await runHooksHealthChecks(tempDir, resolveAgentTools(['antigravity']), tempDir);
         expect(hookChecks.some((c) => c.category === 'Hooks Health')).toBe(true);
     });
 
@@ -106,7 +107,7 @@ describe('doctor agent health and security audit', () => {
             writeFileSync(join(agyAgentsDir, sub.sourceFile), `# ${sub.id}\n`, 'utf-8');
         }
 
-        const checks = await runSubagentsHealthChecks(tempDir, fakeHome);
+        const checks = await runSubagentsHealthChecks(tempDir, resolveAgentTools(['antigravity']), fakeHome);
         expect(checks).toHaveLength(1);
         expect(checks[0].ok).toBe(true);
         expect(checks[0].detail).toContain(`All ${SUBAGENTS.length} subagents available`);

@@ -49,7 +49,7 @@ only-one setup --update --prune --global
 ```
 
 Predefined combos:
-- **`only-one-setup`**: Universal SDLC toolkit (all `only-one-*` skills, 15 runtime hooks, 6 sub-agents, 5 core MCPs, 2 core `always_on` rules).
+- **`only-one-setup`**: Universal SDLC toolkit (all `only-one-*` skills, 15 runtime hooks, 6 sub-agents, 3 core MCPs, 2 core `always_on` rules).
 - **`frontend-flow`**: Next.js / React skill + `typescript-architecture` rule + `browser-tester` & `codebase-scout` sub-agents.
 - **`backend-flow`**: NestJS skill + `typescript-architecture` rule + `api-tester`, `terminal-runner`, & `codebase-scout` sub-agents.
 

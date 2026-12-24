@@ -122,7 +122,7 @@ Before the first user-visible response, read and activate `i-have-adhd`; keep it
 ### Step 4 — Build File-Centric Patch Blueprint
 
 1. Update frontmatter to `status: planning`.
-2. Include an ASCII Directory Structure tree diagram at the top of Section 2 showing affected tests and source files with standard action tags (`[NEW]`, `[MODIFY]`, `[DELETE]`).
+2. Include an ASCII Directory Structure tree in Section 1. Put each file on its own line with one action tag (`[NEW]`, `[MODIFY]`, `[DELETE]`). Never put a tag inside a path. List every Section 4 file.
 3. Create ordered Section 2 task blocks for the regression test first, then production changes.
 4. Require every Section 4 block to contain `Status`, `Task Type`, `Wave`, `Depends On`, `Context`, `Target Symbols / AST Seams`, and `Invariants` (centralize test commands in Section 3).
 5. Include a Ponytail checklist for production files or Test checklist for test files.

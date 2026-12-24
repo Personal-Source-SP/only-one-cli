@@ -1,6 +1,6 @@
 ---
 name: only-one-doctor
-description: Agent-First health and security audit skill checking skills drift, 15 hooks, subagents, archive graph lint, and plaintext secrets with a mandatory remediation approval gate.
+description: Agent-First health and security audit skill checking skills drift, hooks, MCP servers, subagents, archive graph lint, and plaintext secrets with a mandatory remediation approval gate.
 ---
 
 # Only-One Doctor (Agent Health & Security Auditor)
@@ -28,7 +28,8 @@ npx only-one doctor --editor <selected> --security --json
 Parse `summary` and `checks` grouped by category:
 - **Security Audit**: Plaintext secret leaks (HIGHEST PRIORITY).
 - **Agent Skills**: Missing `SKILL.md`, invalid frontmatter, version drift.
-- **Hooks Health**: Missing dispatchers, `lib/session-memory.mjs`, or missing canonical Hook IDs (15 total).
+- **Hooks Health**: Missing dispatchers, `lib/session-memory.mjs`, or missing canonical Hook IDs.
+- **MCP Servers**: Missing server, empty credential, dead `--user-data-dir` path, retired package, or unreadable config, per tool.
 - **Sub-agents Health**: Missing canonical subagent definitions.
 - **Archive Graph Lint**: Orphan archives, broken links, oversized `INDEX.md` (> 2.5 KB) or `archives/*.md` (> 10 KB).
 
@@ -58,7 +59,7 @@ Present the Vietnamese grouped health report below. Put every finding on 1 dòng
 **Xác nhận**: Bạn muốn xử lý mục nào (gõ số `1, 2`, `Tất cả`, hoặc `Bỏ qua`)?
 ```
 
-- Plaintext secret leaks require manual rotation + `${ENV_VAR}` replacement (never auto-delete credentials).
+- Plaintext secret leaks require manual rotation (never auto-delete credentials). Claude reads `${ENV_VAR}` in MCP configs. Antigravity does not document it, so propose a least-privilege, short-lived token there.
 
 STOP and ask the user which proposed fixes to apply.
 

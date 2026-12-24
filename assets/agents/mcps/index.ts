@@ -2,14 +2,6 @@ import type { McpManifest } from '../../types.js';
 
 export const MCPS: McpManifest[] = [
     {
-        id: 'fetch',
-        version: '0.0.1',
-        server: {
-            command: 'npx',
-            args: ['-y', '@modelcontextprotocol/server-fetch'],
-        },
-    },
-    {
         id: 'github',
         version: '0.0.1',
         server: {
@@ -22,37 +14,21 @@ export const MCPS: McpManifest[] = [
     },
     {
         id: 'playwright-browser',
-        version: '0.0.1',
+        version: '0.0.2',
         server: {
             command: 'npx',
-            args: [
-                '-y',
-                '@playwright/mcp',
-                '--user-data-dir=/Users/Tester/Library/Application Support/Google/Chrome/Default',
-            ],
+            args: ['-y', '@playwright/mcp', '--isolated'],
         },
     },
     {
         id: 'postgres',
-        version: '0.0.1',
+        version: '0.0.2',
         server: {
             command: 'npx',
-            args: ['-y', '@modelcontextprotocol/server-postgres'],
+            args: ['-y', '@bytebase/dbhub'],
             env: {
-                PG_CONNECTION_STRING: '',
-            },
-        },
-    },
-    {
-        id: 'tavily',
-        version: '0.0.1',
-        server: {
-            command: 'npx',
-            args: ['-y', '@yikizi/tavily-mcp'],
-            env: {
-                TAVILY_API_KEY: '',
+                DSN: '',
             },
         },
     },
 ];
-

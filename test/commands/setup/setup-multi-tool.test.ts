@@ -72,17 +72,17 @@ describe('setup --tool with several tools', () => {
     });
 
     it('configures an MCP server for every tool', async () => {
-        await runSetup('--mcp', 'fetch', '--tool', 'claude,cursor');
+        await runSetup('--mcp', 'github', '--tool', 'claude,cursor');
 
-        expect(await readFile(join(tempHome, '.claude.json'), 'utf-8')).toContain('"fetch"');
-        expect(await readFile(join(tempHome, '.cursor', 'mcp.json'), 'utf-8')).toContain('"fetch"');
+        expect(await readFile(join(tempHome, '.claude.json'), 'utf-8')).toContain('"github"');
+        expect(await readFile(join(tempHome, '.cursor', 'mcp.json'), 'utf-8')).toContain('"github"');
     });
 
     it.each([
         ['--combo', 'only-one-setup'],
         ['--skill', 'only-one-apply'],
         ['--rule', 'execution-terminal'],
-        ['--mcp', 'fetch'],
+        ['--mcp', 'github'],
     ])('rejects an unknown tool after a valid one for %s before writing files', async (flag, id) => {
         await expect(runSetup(flag, id, '--tool', 'claude,unknown')).rejects.toThrow("Unsupported target 'unknown'");
         expect(existsSync(join(tempHome, '.claude'))).toBe(false);

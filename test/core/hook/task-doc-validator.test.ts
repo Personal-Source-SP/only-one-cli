@@ -62,6 +62,38 @@ describe('Task Doc Validator & Mermaid Guard', () => {
         expect(validateReviewDoc(badReview).errors[0]).toMatch(/fail-closed/i);
     });
 
+    describe('directory tree', () => {
+        const buildDebug = (tree: string): string =>
+            [
+                '---\nstatus: planning\n---',
+                '## Section 1. Diagnosis & Directory Structure Changes',
+                `### Directory Structure Changes\n\`\`\`text\n${tree}\n\`\`\``,
+                '## Section 3. Test Cases & Verification Matrix',
+                '## Section 4. File Changes',
+                '### 1. `[NEW]` `src/core/a.ts`\n- **Wave**: `1`\n```diff\n+a\n```',
+                '### 2. `[MODIFY]` `src/core/b.ts`\n- **Wave**: `1`\n```diff\n+b\n```',
+            ].join('\n\n');
+
+        it.each([
+            ['before the file name', 'src/core/\n├── [NEW]    a.ts # First, with a comma\n└── [MODIFY] b.ts'],
+            ['after the file name', 'src/core/\n├── a.ts    [NEW]\n└── b.ts    [MODIFY]'],
+        ])('accepts a tag %s', (_position, tree) => {
+            expect(validateDebugDoc(buildDebug(tree)).errors).toEqual([]);
+        });
+
+        it.each([
+            ['a tag inside a path', 'src/\n├── core/[NEW] a.ts\n└── core/[MODIFY] b.ts', 'inside a path'],
+            ['two files on one line', 'src/core/\n└── [MODIFY] a.ts, b.ts', 'own line'],
+            ['two tags on one line', 'src/core/\n└── [NEW] a.ts [MODIFY] b.ts', 'own line'],
+            ['a missing file', 'src/core/\n└── [NEW] a.ts', 'Missing file "src/core/b.ts"'],
+        ])('rejects %s', (_name, tree, message) => {
+            const result = validateDebugDoc(buildDebug(tree));
+
+            expect(result.valid).toBe(false);
+            expect(result.errors.join('\n')).toContain(message);
+        });
+    });
+
     it('denies invalid Write to only-one/tasks/*/concept.md via evaluatePreToolUse (TC-04)', () => {
         const badConcept = VALID_CONCEPT.replace('A["Input State"]', 'A[/bad/]');
         const outcome = evaluatePreToolUse(

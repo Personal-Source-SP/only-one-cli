@@ -7,28 +7,16 @@ import { SUBAGENTS } from '@assets/agents/subagents/index.js';
 import { SKILLS } from '@assets/skills/index.js';
 
 import { readInstalledLockfile } from '@/core/assets/lockfile.js';
+import { resolvePackageRoot } from '@/core/runtime/package-root.js';
 
 import { lintArchiveGraph } from '../../../assets/agents/skills/only-one-clean/scripts/auto-archive.js';
+import type { AgentTool } from './agent-tools.js';
 import type { CheckResult } from './checks.js';
 
-const EXPECTED_HOOK_IDS = [
-    'pre:no-secrets',
-    'pre:protect-configs',
-    'pre:block-heavy-planning',
-    'pre:pre-commit-quality',
-    'pre:destructive-shell',
-    'pre:ide-buffer-shield',
-    'pre:gateguard-read-before-edit',
-    'pre:doc-file-warning',
-    'pre:mcp-health-check',
-    'post:session-state-tracker',
-    'post:mcp-failure-tracker',
-    'stop:batch-format-typecheck',
-    'stop:check-console-log',
-    'pre:strategic-compact',
-    'precompact:save-checkpoint',
-    'session:start-hydrate',
-];
+export interface SecretMatch {
+    label: string;
+    redacted: string;
+}
 
 const SECRET_PATTERNS: Array<{ regex: RegExp; label: string }> = [
     { label: 'GitHub PAT', regex: /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g },
@@ -44,7 +32,17 @@ function redactToken(raw: string): string {
     return `${prefix}***`;
 }
 
-export async function runSkillsHealthChecks(cwd: string): Promise<CheckResult[]> {
+export function findSecrets(text: string): SecretMatch[] {
+    if (PLACEHOLDER_RE.test(text)) return [];
+
+    return SECRET_PATTERNS.flatMap(({ label, regex }) => {
+        regex.lastIndex = 0;
+        const match = regex.exec(text);
+        return match ? [{ label, redacted: redactToken(match[0]) }] : [];
+    });
+}
+
+export async function runSkillsHealthChecks(cwd: string, homeDir: string = homedir()): Promise<CheckResult[]> {
     const results: CheckResult[] = [];
     const lock = await readInstalledLockfile(cwd, false);
     const installedSkills = lock.installed.skills ?? {};
@@ -89,90 +87,108 @@ export async function runSkillsHealthChecks(cwd: string): Promise<CheckResult[]>
         });
     }
 
+    const globalLock = await readInstalledLockfile(homeDir, true);
+
+    for (const skill of SKILLS) {
+        const installedVersion = globalLock.installed.skills?.[skill.name]?.version;
+        if (!installedVersion || installedVersion === skill.version) continue;
+
+        results.push({
+            ok: false,
+            required: false,
+            category: 'Agent Skills',
+            name: `skill: ${skill.name} (global)`,
+            remediation: 'Run only-one setup --update --global to sync latest skill versions',
+            detail: `Version drift (installed ${installedVersion} vs registry ${skill.version})`,
+        });
+    }
+
     return results;
 }
 
-export async function runHooksHealthChecks(cwd: string): Promise<CheckResult[]> {
+async function readHookIds(hooksDir: string): Promise<string[]> {
+    const meta: { hooks?: Array<{ id: string }> } = JSON.parse(await readFile(join(hooksDir, 'hooks.metadata.json'), 'utf-8'));
+    return (meta.hooks ?? []).map((hook) => hook.id);
+}
+
+export async function runHooksHealthChecks(cwd: string, tools: AgentTool[], homeDir: string = homedir()): Promise<CheckResult[]> {
     const results: CheckResult[] = [];
-    const candidates = [
-        join(cwd, '.gemini', 'hooks'),
-        join(cwd, '.claude', 'hooks'),
-        join(homedir(), '.gemini', 'config', 'hooks'),
-        join(homedir(), '.claude', 'hooks'),
-    ];
-    const activeHooksDir = candidates.find((dir) => existsSync(join(dir, 'hooks.metadata.json')));
-    if (!activeHooksDir) {
-        results.push({
-            ok: false,
-            required: false,
-            category: 'Hooks Health',
-            name: 'hooks: runtime engine',
-            detail: 'Not installed in workspace or global IDE config',
-            remediation: 'Run only-one setup --combo only-one-setup --global',
-        });
+    const expectedIds = await readHookIds(join(resolvePackageRoot(import.meta.url), 'assets', 'agents', 'hooks'));
 
-        return results;
-    }
+    for (const tool of tools) {
+        const candidates = [join(cwd, tool.projectHooksPath), join(homeDir, tool.homePath, 'hooks')];
+        const activeHooksDir = candidates.find((dir) => existsSync(join(dir, 'hooks.metadata.json')));
+        if (!activeHooksDir) {
+            results.push({
+                ok: false,
+                required: false,
+                category: 'Hooks Health',
+                name: `hooks: runtime engine (${tool.name})`,
+                detail: 'Not installed in workspace or global IDE config',
+                remediation: `Run only-one setup --combo only-one-setup --tool ${tool.id} --global`,
+            });
+            continue;
+        }
 
-    const requiredFiles = ['pre-tool-dispatcher.mjs', 'post-stop-dispatcher.mjs', 'lib/session-memory.mjs', 'hooks.metadata.json'];
-    const missingFiles = requiredFiles.filter((f) => !existsSync(join(activeHooksDir, f)));
-    results.push({
-        required: false,
-        category: 'Hooks Health',
-        ok: missingFiles.length === 0,
-        name: 'hooks: core dispatchers',
-        remediation: missingFiles.length === 0 ? undefined : 'Run only-one setup --combo only-one-setup --force',
-        detail: missingFiles.length === 0 ? `All 4 runtime files present in ${activeHooksDir}` : `Missing: ${missingFiles.join(', ')}`,
-    });
-
-    try {
-        const raw = await readFile(join(activeHooksDir, 'hooks.metadata.json'), 'utf-8');
-        const meta: { hooks?: Array<{ id: string }> } = JSON.parse(raw);
-        const presentIds = new Set((meta.hooks ?? []).map((h) => h.id));
-        const missingIds = EXPECTED_HOOK_IDS.filter((id) => !presentIds.has(id));
+        const requiredFiles = ['pre-tool-dispatcher.mjs', 'post-stop-dispatcher.mjs', 'lib/session-memory.mjs', 'hooks.metadata.json'];
+        const missingFiles = requiredFiles.filter((f) => !existsSync(join(activeHooksDir, f)));
         results.push({
             required: false,
             category: 'Hooks Health',
-            ok: missingIds.length === 0,
-            name: 'hooks: 16 canonical hook IDs',
-            remediation: missingIds.length === 0 ? undefined : 'Run only-one setup --update --force to refresh hooks',
-            detail: missingIds.length === 0 ? '16/16 canonical hooks registered' : `Missing IDs: ${missingIds.join(', ')}`,
+            ok: missingFiles.length === 0,
+            name: `hooks: core dispatchers (${tool.name})`,
+            remediation: missingFiles.length === 0 ? undefined : 'Run only-one setup --combo only-one-setup --force',
+            detail: missingFiles.length === 0 ? `All 4 runtime files present in ${activeHooksDir}` : `Missing: ${missingFiles.join(', ')}`,
         });
-    } catch {
-        results.push({
-            ok: false,
-            required: false,
-            category: 'Hooks Health',
-            name: 'hooks: metadata JSON',
-            detail: 'Malformed hooks.metadata.json',
-            remediation: 'Run only-one setup --combo only-one-setup --force',
-        });
+
+        try {
+            const presentIds = new Set(await readHookIds(activeHooksDir));
+            const missingIds = expectedIds.filter((id) => !presentIds.has(id));
+            results.push({
+                required: false,
+                category: 'Hooks Health',
+                ok: missingIds.length === 0,
+                name: `hooks: canonical hook IDs (${tool.name})`,
+                remediation: missingIds.length === 0 ? undefined : 'Run only-one setup --update --force to refresh hooks',
+                detail:
+                    missingIds.length === 0
+                        ? `${expectedIds.length}/${expectedIds.length} canonical hooks registered`
+                        : `Missing IDs: ${missingIds.join(', ')}`,
+            });
+        } catch {
+            results.push({
+                ok: false,
+                required: false,
+                category: 'Hooks Health',
+                name: `hooks: metadata JSON (${tool.name})`,
+                detail: 'Malformed hooks.metadata.json',
+                remediation: 'Run only-one setup --combo only-one-setup --force',
+            });
+        }
     }
 
     return results;
 }
 
-export async function runSubagentsHealthChecks(cwd: string, homeDir: string = homedir()): Promise<CheckResult[]> {
-    const dirs = [
-        join(cwd, '.agents', 'agents'),
-        join(cwd, '.agents', 'subagents'),
-        join(homeDir, '.gemini', 'config', 'agents'),
-        join(homeDir, '.gemini', 'config', 'subagents'),
-        join(homeDir, '.claude', 'agents'),
-        join(homeDir, '.cursor', 'agents'),
-    ];
-    const missing = SUBAGENTS.filter((s) => !dirs.some((d) => existsSync(join(d, s.sourceFile))));
-    return [
-        {
+export async function runSubagentsHealthChecks(cwd: string, tools: AgentTool[], homeDir: string = homedir()): Promise<CheckResult[]> {
+    return tools.map((tool) => {
+        const dirs = [
+            join(cwd, '.agents', 'agents'),
+            join(cwd, '.agents', 'subagents'),
+            join(homeDir, tool.homePath, 'agents'),
+            join(homeDir, tool.homePath, 'subagents'),
+        ];
+        const missing = SUBAGENTS.filter((s) => !dirs.some((d) => existsSync(join(d, s.sourceFile))));
+        return {
             required: false,
             ok: missing.length === 0,
             category: 'Sub-agents Health',
-            name: `subagents: ${SUBAGENTS.length} canonical agents`,
-            remediation: missing.length === 0 ? undefined : 'Run only-one setup --combo only-one-setup --global',
+            name: `subagents: ${SUBAGENTS.length} canonical agents (${tool.name})`,
+            remediation: missing.length === 0 ? undefined : `Run only-one setup --combo only-one-setup --tool ${tool.id} --global`,
             detail:
                 missing.length === 0 ? `All ${SUBAGENTS.length} subagents available` : `Missing: ${missing.map((m) => m.id).join(', ')}`,
-        },
-    ];
+        };
+    });
 }
 
 export function runArchiveLintChecks(cwd: string): CheckResult[] {
@@ -222,21 +238,14 @@ export async function runSecurityAuditChecks(cwd: string): Promise<CheckResult[]
         const lines = content.split(/\r?\n/);
 
         for (let i = 0; i < lines.length; i += 1) {
-            const line = lines[i];
-            if (PLACEHOLDER_RE.test(line)) continue;
-
-            for (const pattern of SECRET_PATTERNS) {
-                pattern.regex.lastIndex = 0;
-                const match = pattern.regex.exec(line);
-                if (!match) continue;
-
+            for (const { label, redacted } of findSecrets(lines[i])) {
                 leaksFound += 1;
                 results.push({
                     ok: false,
                     required: true,
                     category: 'Security Audit',
-                    name: `secret-scan: ${pattern.label}`,
-                    detail: `Potential leak (${redactToken(match[0])}) at ${filePath}:${i + 1}`,
+                    name: `secret-scan: ${label}`,
+                    detail: `Potential leak (${redacted}) at ${filePath}:${i + 1}`,
                     remediation: 'Replace plaintext secret with an environment variable reference (e.g. ${ENV_VAR})',
                 });
             }

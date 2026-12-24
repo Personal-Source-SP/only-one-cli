@@ -1,6 +1,7 @@
 const SUPPORTED_MERMAID_TYPES = /^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram|xychart-beta)\b/;
 const TASK_DOC_PATH_REGEX = /(?:^|\/)only-one\/tasks\/[^/]+\/(concept|plan|debug|review)\.md$/i;
 const TEST_FILE_REGEX = /(\.test\.|\.spec\.|_test\.)/i;
+const TASK_BLOCK_REGEX = /^### \d+\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
 
 export function parseSimpleFrontmatter(raw) {
     const data = {};
@@ -143,8 +144,7 @@ export function validateConceptDoc(content) {
 }
 
 function validateTaskBlocks(sFileContent, errors, warnings, requireTaskType) {
-    const taskBlockRegex = /^### \d+\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
-    const taskMatches = [...sFileContent.matchAll(taskBlockRegex)];
+    const taskMatches = [...sFileContent.matchAll(TASK_BLOCK_REGEX)];
     if (taskMatches.length === 0) {
         errors.push('File Changes section contains zero machine-readable file task blocks');
         return 0;
@@ -225,6 +225,31 @@ function validateTaskBlocks(sFileContent, errors, warnings, requireTaskType) {
     return taskMatches.length;
 }
 
+function validateDirectoryTree(content, sFileContent, errors) {
+    const tree = content.match(/^##+ .*Directory Structure[^\r\n]*\s*```[a-z]*\r?\n([\s\S]*?)```/im)?.[1] ?? '';
+    const taggedLines = tree
+        .split(/\r?\n/)
+        .map((line) => line.split(/\s#/)[0].trim())
+        .filter((line) => /\[(?:NEW|MODIFY|DELETE|RENAME)\]/.test(line));
+    if (taggedLines.length === 0) return;
+
+    for (const line of taggedLines) {
+        const tagCount = line.match(/\[(?:NEW|MODIFY|DELETE|RENAME)\]/g).length;
+        if (tagCount > 1 || /[,{}]/.test(line)) {
+            errors.push(`Directory tree: Put each file on its own line - "${line}"`);
+        } else if (/\/\[(?:NEW|MODIFY|DELETE|RENAME)\]/.test(line)) {
+            errors.push(`Directory tree: Do not put the tag inside a path - "${line}"`);
+        }
+    }
+
+    for (const [, , filePath] of sFileContent.matchAll(TASK_BLOCK_REGEX)) {
+        const fileName = filePath.trim().split('/').pop();
+        if (!taggedLines.some((line) => line.includes(fileName))) {
+            errors.push(`Directory tree: Missing file "${filePath.trim()}"`);
+        }
+    }
+}
+
 export function validatePlanDoc(content) {
     const errors = [];
     const warnings = [];
@@ -243,6 +268,7 @@ export function validatePlanDoc(content) {
     const sFileContent =
         sFileIndex !== -1 ? (sTestIndex > sFileIndex ? content.slice(sFileIndex, sTestIndex) : content.slice(sFileIndex)) : '';
     const taskCount = sFileContent ? validateTaskBlocks(sFileContent, errors, warnings, true) : 0;
+    validateDirectoryTree(content, sFileContent, errors);
 
     const mermaidRes = validateMermaidBlocks(content);
     errors.push(...mermaidRes.errors);
@@ -268,6 +294,7 @@ export function validateDebugDoc(content) {
     const sFileContent =
         sFileIndex !== -1 ? (sTestIndex > sFileIndex ? content.slice(sFileIndex, sTestIndex) : content.slice(sFileIndex)) : '';
     const taskCount = sFileContent ? validateTaskBlocks(sFileContent, errors, warnings, false) : 0;
+    validateDirectoryTree(content, sFileContent, errors);
 
     const mermaidRes = validateMermaidBlocks(content);
     errors.push(...mermaidRes.errors);

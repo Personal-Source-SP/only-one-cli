@@ -1,6 +1,6 @@
 ---
 domain: cli
-version: 1.9.0
+version: 1.9.1
 triggers:
   - "src/commands/**"
   - "src/core/runtime/**"
@@ -16,7 +16,7 @@ triggers:
 - **MUST_DO**: Catch secondary cleanup errors inside rollbacks so they never mask the root error.
 
 ### CLI-003: Isolated Browser Profile for MCP
-- **MUST_DO**: Launch Playwright MCP with an isolated `--user-data-dir` to avoid `SingletonLock` contention.
+- **MUST_DO**: Launch Playwright MCP with `--isolated` (never a machine-specific profile path) to avoid `SingletonLock` contention.
 
 ### CLI-004: Reuse-First Utility Audit
 - **MUST_DO**: Reuse existing helpers in `src/utils/`, `src/helpers/`, `src/common/` before writing new ones.
