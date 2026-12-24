@@ -1,4 +1,17 @@
 const SUPPORTED_MERMAID_TYPES = /^(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|classDiagram|erDiagram|xychart-beta)\b/;
+const FLOWCHART_KEYWORDS = 'style|linkStyle|classDef|class|end|graph|flowchart|subgraph|interpolate';
+const SEQUENCE_KEYWORDS =
+    'box|loop|alt|opt|par|par_over|end|note|rect|activate|deactivate|participant|actor|else|and|critical|break|option|over|links?|title|autonumber|destroy|create|properties|details';
+// Mermaid fails to parse these keywords as IDs. Flowchart keywords are case-sensitive; sequence keywords are not.
+const RESERVED_FLOWCHART_IDS = [
+    new RegExp(`(?<![\\w-])(${FLOWCHART_KEYWORDS})(?:-[\\w-]+)?[[({]`),
+    new RegExp(`(?:[-=.]>|---|&)\\s*(${FLOWCHART_KEYWORDS}|click|href|call)(?![\\w[({])`),
+    new RegExp(`^(${FLOWCHART_KEYWORDS}|href|call)\\s*(?:--|==|-\\.|&)`),
+];
+const RESERVED_SEQUENCE_IDS = [
+    new RegExp(`^(${SEQUENCE_KEYWORDS})\\s*<{0,2}-`, 'i'),
+    new RegExp(`-(?:>{1,2}|x|\\))\\s*[+-]?\\s*(${SEQUENCE_KEYWORDS})\\s*$`, 'i'),
+];
 const TASK_DOC_PATH_REGEX = /(?:^|\/)only-one\/tasks\/[^/]+\/(concept|plan|debug|review)\.md$/i;
 const TEST_FILE_REGEX = /(\.test\.|\.spec\.|_test\.)/i;
 const TASK_BLOCK_REGEX = /^### \d+\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
@@ -43,6 +56,18 @@ function extractFrontmatter(content, label, requiredKeys, errors) {
     return fm;
 }
 
+function findReservedId(diagramType, text) {
+    if (/^(?:flowchart|graph)\b/.test(diagramType)) {
+        const syntax = text.replace(/"[^"]*"/g, '""').replace(/\|[^|]*\|/g, ' ');
+        return RESERVED_FLOWCHART_IDS.map((regex) => syntax.match(regex)?.[1]).find(Boolean);
+    }
+    if (diagramType.startsWith('sequenceDiagram')) {
+        const syntax = text.split(':')[0];
+        return RESERVED_SEQUENCE_IDS.map((regex) => syntax.match(regex)?.[1]).find(Boolean);
+    }
+    return undefined;
+}
+
 export function validateMermaidBlocks(content) {
     const errors = [];
     const lines = String(content || '').split(/\r?\n/);
@@ -64,6 +89,12 @@ export function validateMermaidBlocks(content) {
         }
         for (const item of meaningful.slice(1)) {
             const { text, line } = item;
+            const reservedId = findReservedId(meaningful[0].text, text);
+            if (reservedId) {
+                errors.push(
+                    `Mermaid block #${num} (line ${line}): Reserved keyword "${reservedId}" used as an ID; rename it, e.g. "${reservedId}Node"`,
+                );
+            }
             const unescapedQuotes = text.replace(/\\"/g, '').match(/"/g);
             if (unescapedQuotes && unescapedQuotes.length % 2 !== 0) {
                 errors.push(`Mermaid block #${num} (line ${line}): Unclosed double quote`);

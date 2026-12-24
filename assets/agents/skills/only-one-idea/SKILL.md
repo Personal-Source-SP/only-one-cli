@@ -158,6 +158,7 @@ Preserve domain-skill completeness, sources, tests, `concept.md` schema, Phase 1
 - **🛑 Strict Mermaid Syntax & Quotation Invariant**:
   - Always wrap ALL node labels and subgraph titles in double quotes: `id["Text"]`, `subgraph Plan ["Plan Title"]`.
   - Subgraph IDs must be alphanumeric without spaces: `subgraph CoreEngine ["Engine Title"]`.
+  - NEVER use a Mermaid keyword as an ID (`style`, `class`, `end`, `graph`, `Box`, `loop`); add a suffix: `styleNode["Text"]`.
   - Wrap edge labels containing special characters in double quotes: `|"edge label"|`.
   - Wrap cylinder node labels in double quotes: `db[("Database")]`.
   - Never use raw `&` in node labels; write `and` or `và`.

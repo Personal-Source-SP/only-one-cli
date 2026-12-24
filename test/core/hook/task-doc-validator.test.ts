@@ -51,6 +51,59 @@ describe('Task Doc Validator & Mermaid Guard', () => {
         expect(validateMermaidBlocks('```mermaid\nflowchart LR\n    A[Label (Info)]\n```').errors[0]).toMatch(/quote/i);
     });
 
+    describe('reserved keywords used as IDs', () => {
+        const check = (...lines: string[]) => validateMermaidBlocks(['```mermaid', ...lines, '```'].join('\n'));
+
+        it.each([
+            ['a source node', 'style["Bộ giao diện chung"] --> ui["Đối soát UI"]', 'style'],
+            ['a target node', 'A["Start"] -->|"done"| end["Finish"]', 'end'],
+            ['a target without a label', 'A --> class', 'class'],
+            ['a hyphenated ID', 'A --> graph-db["Store"]', 'graph'],
+        ])('rejects %s in a flowchart', (_name, line, keyword) => {
+            expect(check('flowchart LR', line).errors.join('\n')).toContain(`Reserved keyword "${keyword}"`);
+        });
+
+        it.each([
+            ['a message target', 'CLI->>Box: Draw', 'Box'],
+            ['a message source', 'Box-->>User: Print', 'Box'],
+            ['an activated target', 'A->>+loop: Run', 'loop'],
+        ])('rejects %s in a sequence diagram', (_name, line, keyword) => {
+            expect(check('sequenceDiagram', line).errors.join('\n')).toContain(`Reserved keyword "${keyword}"`);
+        });
+
+        it('accepts flowchart keywords in statements, labels, and longer IDs', () => {
+            const result = check(
+                'flowchart LR',
+                'subgraph Core ["Core"]',
+                'direction TB',
+                'styleNode["style"] -->|"end"| endNode["the end"]',
+                'end',
+                'style styleNode fill:#fff',
+                'classDef hot fill:#f00',
+                'class endNode hot',
+                'linkStyle 0 stroke:#000',
+                'click endNode "https://example.com"',
+            );
+
+            expect(result.errors).toEqual([]);
+        });
+
+        it('accepts sequence keywords in statements, messages, and longer IDs', () => {
+            const result = check(
+                'sequenceDiagram',
+                'autonumber',
+                'participant BoxNode as Box',
+                'loop Every -> day',
+                'A->>+BoxNode: go to end',
+                'BoxNode-->>-A: box',
+                'end',
+                'Note over A,BoxNode: note',
+            );
+
+            expect(result.errors).toEqual([]);
+        });
+    });
+
     it('validates plan.md, debug.md, and review.md without js-yaml (TC-03)', () => {
         const badPlan = '---\nstatus: planned\n---\n## Section 1. Directory Structure Changes\n';
         expect(validatePlanDoc(badPlan).valid).toBe(false);

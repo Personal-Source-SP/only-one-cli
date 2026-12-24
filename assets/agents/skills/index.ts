@@ -307,7 +307,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-idea',
-        version: '0.0.16',
+        version: '0.0.17',
         description:
             'Clarify business problems, define strict scope boundaries, build domain models, update CONTEXT.md & ADRs, and produce a lean concept.md specification.',
         sourceType: 'local',
