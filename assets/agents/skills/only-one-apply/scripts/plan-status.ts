@@ -51,7 +51,7 @@ export function parsePlanTasks(content: string): PlanStatusResult {
 
         const waveMatch = blockContent.match(/-\s*\*\*Wave\*\*:\s*`?(\d+)(?:\s*\(([^)]+)\))?`?/i);
         const wave = waveMatch ? parseInt(waveMatch[1], 10) : 1;
-        const track = waveMatch && waveMatch[2] ? waveMatch[2].trim() : (testFileRegex.test(filePath) ? 'Track QA' : 'Track Dev');
+        const track = waveMatch && waveMatch[2] ? waveMatch[2].trim() : testFileRegex.test(filePath) ? 'Track QA' : 'Track Dev';
 
         const depMatch = blockContent.match(/-\s*\*\*Depends On\*\*:\s*`?([^`\r\n]+)`?/i);
         const dependsOn = depMatch ? depMatch[1].trim() : 'None';
@@ -70,7 +70,10 @@ export function parsePlanTasks(content: string): PlanStatusResult {
     const touchedFiles = new Set<string>();
 
     for (const task of pendingTasks) {
-        const hasUnmetDep = task.dependsOn !== 'None' && tasks.some((t) => task.dependsOn.includes(t.filePath) && t.status !== '[x]');
+        const dependencyOrders = [...task.dependsOn.matchAll(/###\s*(\d+)/g)].map((match) => Number(match[1]));
+        const hasUnmetDep = tasks.some(
+            (t) => t.status !== '[x]' && (dependencyOrders.includes(t.order) || task.dependsOn.includes(t.filePath)),
+        );
         if (!hasUnmetDep && !touchedFiles.has(task.filePath)) {
             nextWave.push(task);
             touchedFiles.add(task.filePath);
@@ -91,7 +94,7 @@ export function parsePlanTasks(content: string): PlanStatusResult {
         const devTasks = waveTasks.filter((t) => !qaTasks.includes(t));
         const isDone = waveTasks.every((t) => t.status === '[x]');
         const isInProgress = waveTasks.some((t) => t.status === '[/]' || t.status === '[x]') && !isDone;
-        const status = isDone ? 'completed' : (isInProgress ? 'in-progress' : 'pending');
+        const status = isDone ? 'completed' : isInProgress ? 'in-progress' : 'pending';
         waves.push({ wave: wNum, tasks: waveTasks, qaTasks, devTasks, status });
     });
 

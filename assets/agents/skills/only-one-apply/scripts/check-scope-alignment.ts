@@ -21,16 +21,17 @@ const normalizePath = (p: string): string => p.replace(/\\/g, '/').replace(/^\.\
 export function stripFencedCodeBlocks(content: string): string {
     const lines = content.split(/\r?\n/);
     const output: string[] = [];
-    let activeFence: string | null = null;
+    let activeFence: { indent: string; marker: string } | null = null;
     for (const line of lines) {
-        const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+        const fenceMatch = line.match(/^(\s*)(`{3,}|~{3,})/);
         if (fenceMatch) {
-            const marker = fenceMatch[1][0];
+            const [indent, marker] = [fenceMatch[1], fenceMatch[2][0]];
             if (!activeFence) {
-                activeFence = marker;
+                activeFence = { indent, marker };
                 continue;
             }
-            if (activeFence === marker) {
+            // A diff context line prefixes its own fence with a space, so it must not close the outer fence.
+            if (activeFence.marker === marker && activeFence.indent === indent) {
                 activeFence = null;
                 continue;
             }
@@ -51,7 +52,10 @@ function hashFile(baseDir: string, relPath: string): string {
 }
 
 function baselinePath(baseDir: string, taskKey: string): string {
-    const key = createHash('sha256').update(`${resolve(baseDir)}::${taskKey}`).digest('hex').slice(0, 16);
+    const key = createHash('sha256')
+        .update(`${resolve(baseDir)}::${taskKey}`)
+        .digest('hex')
+        .slice(0, 16);
     const dir = join(tmpdir(), 'only-one-baselines');
     mkdirSync(dir, { recursive: true });
     return join(dir, `${key}.json`);
@@ -98,11 +102,7 @@ export function checkScopeAlignment(planContent: string, actualChangedFiles: str
         plannedSet.add(normalizePath(match[2]));
     }
 
-    const actualSet = new Set(
-        actualChangedFiles
-            .map(normalizePath)
-            .filter((p) => Boolean(p) && !p.startsWith('only-one/tasks/')),
-    );
+    const actualSet = new Set(actualChangedFiles.map(normalizePath).filter((p) => Boolean(p) && !p.startsWith('only-one/tasks/')));
 
     const plannedFiles = [...plannedSet];
     const unexpectedFiles = [...actualSet].filter((file) => !plannedSet.has(file));
@@ -133,14 +133,11 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
 
     const planPath = args[0];
     if (!planPath || !existsSync(planPath)) {
-        console.error(
-            'Usage: npx tsx check-scope-alignment.ts <path-to-plan.md> [--baseline <taskKey>] | --capture-baseline <taskKey>',
-        );
+        console.error('Usage: npx tsx check-scope-alignment.ts <path-to-plan.md> [--baseline <taskKey>] | --capture-baseline <taskKey>');
         process.exit(1);
     }
     const baseIdx = args.indexOf('--baseline');
-    const effectiveChanged =
-        baseIdx !== -1 && args[baseIdx + 1] ? computeSessionDelta(process.cwd(), args[baseIdx + 1], changed) : changed;
+    const effectiveChanged = baseIdx !== -1 && args[baseIdx + 1] ? computeSessionDelta(process.cwd(), args[baseIdx + 1], changed) : changed;
     const result = checkScopeAlignment(readFileSync(planPath, 'utf8'), effectiveChanged);
     console.log(JSON.stringify(result, null, 2));
     if (!result.aligned) process.exit(1);

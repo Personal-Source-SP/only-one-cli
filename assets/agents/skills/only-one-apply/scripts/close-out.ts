@@ -8,7 +8,7 @@ import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
 import type { ConceptCriterion, ImageArtifact, RuntimeSanityCheck, TokenUsageSummary } from './aggregate-evidence.js';
 import { extractPlannedTestsFromPlan, resolveTaskDir, saveEvidenceDoc } from './aggregate-evidence.js';
 import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta } from './check-scope-alignment.js';
-import { isLintCompanion, runLintGate } from './lint-gate.js';
+import { isLintCompanion, runFormatGate, runLintGate } from './lint-gate.js';
 import { recordTaskImprovement } from './record-improvement.js';
 
 export interface HookSessionMetrics {
@@ -342,10 +342,15 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
     }
 
     const lint = runLintGate(baseDir, changedFiles);
-    if (lint.status === 'FAIL') {
+    const format = runFormatGate(baseDir, changedFiles);
+    if (lint.status === 'FAIL' || format.status === 'FAIL') {
+        const errors = [
+            lint.status === 'FAIL' ? `Lint Gate: ESLint chưa đạt trên file đã sửa:\n${lint.output}` : '',
+            format.status === 'FAIL' ? `Format Gate: Prettier chưa đạt trên file đã sửa:\n${format.output}` : '',
+        ];
         return {
             ok: false,
-            error: `Lint Gate: ESLint chưa đạt trên file đã sửa:\n${lint.output}`,
+            error: errors.filter(Boolean).join('\n'),
             resolvedTaskDir: resolved.taskDir,
             folderName: resolved.folderName,
             slug: resolved.slug,
@@ -355,10 +360,18 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
             planUpdated: false,
         };
     }
-    const lintChecks: RuntimeSanityCheck[] =
-        lint.status === 'PASS'
-            ? [{ command: `eslint ${lint.files.join(' ')}`, exitCode: 0, outputSnippet: 'No ESLint errors', status: 'PASS' }]
-            : [];
+    const lintChecks: RuntimeSanityCheck[] = [];
+    if (lint.status === 'PASS') {
+        lintChecks.push({ command: `eslint ${lint.files.join(' ')}`, exitCode: 0, outputSnippet: 'No ESLint errors', status: 'PASS' });
+    }
+    if (format.status === 'PASS') {
+        lintChecks.push({
+            command: `prettier --check ${format.files.join(' ')}`,
+            exitCode: 0,
+            outputSnippet: 'All files formatted',
+            status: 'PASS',
+        });
+    }
 
     const plannedTestCases = extractPlannedTestsFromPlan(planPath);
     const evidenceLink = saveEvidenceDoc(

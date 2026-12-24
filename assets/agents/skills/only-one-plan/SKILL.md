@@ -108,6 +108,8 @@ Do NOT bulk-load all rules, skills, and archives blindly (avoids context polluti
    - Record the first sufficient decision rung, reuse target, or evidence-backed reason for new code.
    - **Activate `sparring-partner`**: Challenge proposed file diffs for unnecessary complexity, speculative abstraction, or unhandled failure modes.
    - Safety and acceptance criteria override minimization.
+   - **Lint & Format Compliance**: Read the ESLint and Prettier configs that govern each target file. Write every diff to match them.
+   - Add `npx eslint <planned-files>` and `npx prettier --check <planned-files>` to the Section 3 commands when the repo configures them. Never run them during planning.
    - 🛑 **Zero-Tolerance Anti-Agent-Drift**: All proposed code changes in `plan.md` must be 100% compliant with the project's loaded skills and repository negative rules.
 
 ---
@@ -199,7 +201,7 @@ Use the canonical 4-section template in `assets/plan-template.md` and verify out
 - **Enforce 80% ASD-STE100 & Karpathy Surgical Discipline**: Restrict task block instructions to <= 20 words, context to <= 25 words, prohibit passive voice, eliminate prose filler, and ensure strict surgical code changes.
 - **Enforce Mandatory Multi-Module Visual Diagrams**: When changes touch >= 2 modules or async pipelines, provide a Mermaid/ASCII interaction diagram at the top of Section 4 before file blocks.
 - **🛑 Anti-Current-State-Duplication**: Never recreate Current State or high-level solution narratives in `plan.md`; `concept.md` is their authoritative Single Source of Truth when present.
-- **🛑 Machine-Readable Task Block Contract**: One Section 4 block equals one changed file. Preserve exact heading format and mandatory metadata labels.
+- **🛑 Machine-Readable Task Block Contract**: One Section 4 block equals one changed file. Never list the same file in two blocks or two waves. Preserve exact heading format and mandatory metadata labels.
 - **🛑 Mandatory File-Centric Research & Compliance Gate**: Always identify target files first, then selectively load matching IDE framework skills and `only-one` rules/archives. Proposed diffs must comply 100% with loaded skills and rules.
 - **🛑 Strict Single-Document Invariant (Zero IDE Plan Artifacts)**: Only produce the canonical `only-one/tasks/<slug>/plan.md`. Never generate duplicate IDE internal plan files (e.g. `implementation_plan.md`).
 - **Enforce Reuse-First Invariant**: Always identify and declare reused existing utilities/helpers in Section 4; never propose reinventing existing functions.

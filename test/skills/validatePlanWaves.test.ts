@@ -161,4 +161,35 @@ flowchart LR
         expect(result.valid).toBe(false);
         expect(result.errors.some((e) => e.includes('Multiple tasks in Wave 1 target the same file'))).toBe(true);
     });
+
+    it.each(['src/shared.ts', './src/shared.ts'])('should report an error when two Waves target the same file: %s', (secondPath) => {
+        const crossWavePlan = `${basePlanHeader}
+### 1. \`[MODIFY]\` \`src/shared.ts\`
+
+- **Status**: \`[ ]\`
+- **Task Type**: \`code\`
+- **Wave**: \`1 (Track Dev)\`
+- **Depends On**: None.
+
+\`\`\`diff
+@@ -1,1 +1,2 @@
+++export const Part1 = true;
+\`\`\`
+
+### 2. \`[MODIFY]\` \`${secondPath}\`
+
+- **Status**: \`[ ]\`
+- **Task Type**: \`code\`
+- **Wave**: \`2 (Track Dev)\`
+- **Depends On**: ### 1.
+
+\`\`\`diff
+@@ -1,1 +1,2 @@
+++export const Part2 = true;
+\`\`\`
+`;
+        const result = validatePlan(crossWavePlan);
+        expect(result.valid).toBe(false);
+        expect(result.errors.some((e) => e.includes('Wave 1 and Wave 2 target the same file'))).toBe(true);
+    });
 });

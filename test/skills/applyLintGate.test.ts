@@ -84,4 +84,34 @@ describe('only-one-apply Lint Gate', () => {
         git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--no-verify', '-m', 'base');
         expect(closeOut([PLANNED, COMPANION], [COMPANION]).error).toContain('scope drift');
     });
+
+    it('TC-08: chặn close-out khi file đã sửa sai định dạng Prettier dù ESLint sạch', () => {
+        write('.prettierrc.json', '{ "singleQuote": true }\n');
+        write(PLANNED, 'export const x = "a"\n');
+        const result = closeOut([PLANNED]);
+        expect(result.ok).toBe(false);
+        expect(result.error).toContain('Prettier');
+        expect(result.error).toContain(PLANNED);
+    });
+
+    it('TC-09: đạt khi đúng định dạng và ghi kết quả Prettier vào evidence.md', () => {
+        write('.prettierrc.json', '{ "singleQuote": true }\n');
+        const result = closeOut([PLANNED]);
+        expect(result.ok).toBe(true);
+        expect(readFileSync(result.evidencePath!, 'utf8')).toContain(`prettier --check ${PLANNED}`);
+    });
+
+    it('TC-10: nhận cấu hình Prettier khai báo trong package.json', () => {
+        write('package.json', '{ "prettier": { "singleQuote": true } }\n');
+        write(PLANNED, 'export const x = "a";\n');
+        expect(closeOut([PLANNED]).error).toContain('Prettier');
+    });
+
+    it('TC-11: bỏ qua Prettier khi repo không cấu hình hoặc file nằm trong .prettierignore', () => {
+        write(PLANNED, 'export const x = "a"\n');
+        expect(closeOut([PLANNED]).ok).toBe(true);
+        write('.prettierrc.json', '{ "singleQuote": true }\n');
+        write('.prettierignore', `${PLANNED}\n`);
+        expect(closeOut([PLANNED]).ok).toBe(true);
+    });
 });

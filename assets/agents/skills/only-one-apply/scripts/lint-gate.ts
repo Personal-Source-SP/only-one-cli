@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -12,12 +12,19 @@ export interface LintGateResult {
 const LINTABLE_FILE = /\.[cm]?[jt]sx?$/;
 const INDEX_FILE = /^index\.[jt]sx?$/;
 const ESLINT_CONFIG = /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\..+)?)$/;
+const PRETTIER_CONFIG = /^(prettier\.config\.[cm]?[jt]s|\.prettierrc(\..+)?)$/;
 
-function findConfigDir(baseDir: string, file: string): string | null {
+type ConfigMatcher = (dir: string, entry: string) => boolean;
+
+const isEslintConfig: ConfigMatcher = (_dir, entry) => ESLINT_CONFIG.test(entry);
+const isPrettierConfig: ConfigMatcher = (dir, entry) =>
+    PRETTIER_CONFIG.test(entry) || (entry === 'package.json' && 'prettier' in JSON.parse(readFileSync(join(dir, entry), 'utf8')));
+
+function findConfigDir(baseDir: string, file: string, isConfig: ConfigMatcher): string | null {
     const root = resolve(baseDir);
     let dir = dirname(resolve(root, file));
     while (true) {
-        if (readdirSync(dir).some((entry) => ESLINT_CONFIG.test(entry))) return dir;
+        if (readdirSync(dir).some((entry) => isConfig(dir, entry))) return dir;
         const parent = dirname(dir);
         if (dir === root || parent === dir) return null;
         dir = parent;
@@ -41,11 +48,17 @@ export function isLintCompanion(baseDir: string, file: string, plannedFiles: str
     );
 }
 
-export function runLintGate(baseDir: string, changedFiles: string[]): LintGateResult {
+function resolveBin(configDir: string, tool: string): string {
+    const packagePath = createRequire(join(configDir, 'package.json')).resolve(`${tool}/package.json`);
+    const { bin } = JSON.parse(readFileSync(packagePath, 'utf8')) as { bin: string | Record<string, string> };
+    return join(dirname(packagePath), typeof bin === 'string' ? bin : bin[tool]);
+}
+
+function runToolGate(baseDir: string, changedFiles: string[], tool: string, flags: string[], isConfig: ConfigMatcher): LintGateResult {
     const filesByConfig = new Map<string, string[]>();
     for (const file of changedFiles) {
         if (!LINTABLE_FILE.test(file) || !existsSync(resolve(baseDir, file))) continue;
-        const configDir = findConfigDir(baseDir, file);
+        const configDir = findConfigDir(baseDir, file, isConfig);
         if (configDir) filesByConfig.set(configDir, [...(filesByConfig.get(configDir) ?? []), file]);
     }
 
@@ -55,9 +68,8 @@ export function runLintGate(baseDir: string, changedFiles: string[]): LintGateRe
     const failures: string[] = [];
     for (const [configDir, group] of filesByConfig) {
         try {
-            const eslintPackage = createRequire(join(configDir, 'package.json')).resolve('eslint/package.json');
             const targets = group.map((file) => relative(configDir, resolve(baseDir, file)));
-            const run = spawnSync(process.execPath, [join(dirname(eslintPackage), 'bin/eslint.js'), ...targets], {
+            const run = spawnSync(process.execPath, [resolveBin(configDir, tool), ...flags, ...targets], {
                 cwd: configDir,
                 encoding: 'utf8',
             });
@@ -68,3 +80,9 @@ export function runLintGate(baseDir: string, changedFiles: string[]): LintGateRe
     }
     return { status: failures.length === 0 ? 'PASS' : 'FAIL', files, output: failures.join('\n') };
 }
+
+export const runLintGate = (baseDir: string, changedFiles: string[]): LintGateResult =>
+    runToolGate(baseDir, changedFiles, 'eslint', [], isEslintConfig);
+
+export const runFormatGate = (baseDir: string, changedFiles: string[]): LintGateResult =>
+    runToolGate(baseDir, changedFiles, 'prettier', ['--check'], isPrettierConfig);

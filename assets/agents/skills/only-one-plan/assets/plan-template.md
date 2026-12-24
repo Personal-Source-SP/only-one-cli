@@ -65,6 +65,8 @@ flowchart LR
 
 ### Automated Test Execution Commands
 - `<Test execution commands for full suite or specific modules>`
+- `npx eslint <planned-files>` *(khi repo có cấu hình ESLint)*
+- `npx prettier --check <planned-files>` *(khi repo có cấu hình Prettier)*
 
 ## Section 4. File Changes
 

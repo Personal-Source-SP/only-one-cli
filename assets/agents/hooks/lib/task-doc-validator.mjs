@@ -85,7 +85,9 @@ export function validateMermaidBlocks(content) {
             for (const nodeMatch of text.matchAll(/\b[A-Za-z0-9_]+\[([^\]"]+)\]/g)) {
                 const rawLabel = nodeMatch[1];
                 if (/[()&/:]/.test(rawLabel)) {
-                    errors.push(`Mermaid block #${num} (line ${line}): Unquoted node label with special chars "${rawLabel}" — wrap in double quotes`);
+                    errors.push(
+                        `Mermaid block #${num} (line ${line}): Unquoted node label with special chars "${rawLabel}" — wrap in double quotes`,
+                    );
                 }
             }
             const subgraphMatch = text.match(/^subgraph\s+(.+)$/);
@@ -148,7 +150,14 @@ function validateTaskBlocks(sFileContent, errors, warnings, requireTaskType) {
         return 0;
     }
 
-    const filesByWave = new Map();
+    const readWave = (block) => Number(block.match(/-\s*\*\*Wave\*\*:\s*`?(\d+)/i)?.[1] ?? 1);
+    const waveByOrder = new Map(
+        taskMatches.map((match, idx) => [
+            Number(match[0].match(/\d+/)[0]),
+            readWave(sFileContent.slice(match.index, taskMatches[idx + 1]?.index)),
+        ]),
+    );
+    const waveByFile = new Map();
     taskMatches.forEach((match, idx) => {
         const filePath = match[2].trim();
         const startIdx = match.index;
@@ -181,19 +190,35 @@ function validateTaskBlocks(sFileContent, errors, warnings, requireTaskType) {
             errors.push(`Task ${idx + 1} (${filePath}): Missing Git Unified Diff block`);
         }
 
-        if (!filesByWave.has(waveNum)) filesByWave.set(waveNum, new Set());
-        const waveFiles = filesByWave.get(waveNum);
-        if (waveFiles.has(filePath)) {
+        const fileKey = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+        const firstWave = waveByFile.get(fileKey);
+        if (firstWave === undefined) {
+            waveByFile.set(fileKey, waveNum);
+        } else if (firstWave === waveNum) {
             errors.push(`Task ${idx + 1} (${filePath}): Multiple tasks in Wave ${waveNum} target the same file`);
         } else {
-            waveFiles.add(filePath);
+            errors.push(
+                `Task ${idx + 1} (${filePath}): Wave ${firstWave} and Wave ${waveNum} target the same file; merge them into one task block`,
+            );
+        }
+
+        const dependsOn = singleBlock.match(/-\s*\*\*Depends On\*\*:\s*([^\r\n]+)/i)?.[1] ?? '';
+        for (const [, order] of dependsOn.matchAll(/###\s*(\d+)/g)) {
+            const dependencyWave = waveByOrder.get(Number(order));
+            if (dependencyWave > waveNum) {
+                errors.push(
+                    `Task ${idx + 1} (${filePath}): Wave dependency inversion - Wave ${waveNum} depends on task ${order} in Wave ${dependencyWave}`,
+                );
+            }
         }
 
         if (TEST_FILE_REGEX.test(filePath)) {
             const basePath = filePath.replace(/\.(test|spec)\./, '.').replace(/_test\./, '.');
             const codeTaskIdx = taskMatches.findIndex((m) => m[2].trim() === basePath);
             if (codeTaskIdx !== -1 && codeTaskIdx < idx) {
-                errors.push(`Task ${idx + 1} (${filePath}): Pragmatic TDD violation - test task must appear before code task '${basePath}'`);
+                errors.push(
+                    `Task ${idx + 1} (${filePath}): Pragmatic TDD violation - test task must appear before code task '${basePath}'`,
+                );
             }
         }
     });
@@ -215,9 +240,8 @@ export function validatePlanDoc(content) {
     if (sFileIndex === -1) errors.push('Missing ## Section 4 (or 2/3). File Changes');
     if (sTestIndex === -1) errors.push('Missing ## Section 3 (or 4). Test Cases & Verification Matrix');
 
-    const sFileContent = sFileIndex !== -1
-        ? (sTestIndex > sFileIndex ? content.slice(sFileIndex, sTestIndex) : content.slice(sFileIndex))
-        : '';
+    const sFileContent =
+        sFileIndex !== -1 ? (sTestIndex > sFileIndex ? content.slice(sFileIndex, sTestIndex) : content.slice(sFileIndex)) : '';
     const taskCount = sFileContent ? validateTaskBlocks(sFileContent, errors, warnings, true) : 0;
 
     const mermaidRes = validateMermaidBlocks(content);
@@ -241,9 +265,8 @@ export function validateDebugDoc(content) {
     if (s3Matches.length > 1) errors.push('Duplicate Section 3 heading detected in debug.md');
     else if (s3Matches.length === 0 && sTestIndex === -1) errors.push('Missing ## Section 3 (or 4). Test Cases & Verification Matrix');
 
-    const sFileContent = sFileIndex !== -1
-        ? (sTestIndex > sFileIndex ? content.slice(sFileIndex, sTestIndex) : content.slice(sFileIndex))
-        : '';
+    const sFileContent =
+        sFileIndex !== -1 ? (sTestIndex > sFileIndex ? content.slice(sFileIndex, sTestIndex) : content.slice(sFileIndex)) : '';
     const taskCount = sFileContent ? validateTaskBlocks(sFileContent, errors, warnings, false) : 0;
 
     const mermaidRes = validateMermaidBlocks(content);

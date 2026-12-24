@@ -127,4 +127,16 @@ describe('parsePlanTasks Wave Extraction', () => {
         expect(result.completed).toBe(1);
         expect(result.pending).toBe(0);
     });
+
+    it('should hold back tasks whose numbered dependency is not done', () => {
+        const pendingPlan = sampleMultiWavePlan.replace('`[x]`', '`[ ]`');
+        const result = parsePlanTasks(pendingPlan);
+        expect(result.nextWave.map((task) => task.filePath)).toEqual(['test/service.test.ts']);
+    });
+
+    it('should keep reading tasks after a diff that contains an indented code fence', () => {
+        const diffWithFence = '\n```diff\n@@ -1,2 +1,2 @@\n ```\n+new line\n```\n';
+        const result = parsePlanTasks(sampleMultiWavePlan.replace('\n### 2.', `${diffWithFence}\n### 2.`));
+        expect(result.total).toBe(3);
+    });
 });

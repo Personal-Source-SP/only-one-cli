@@ -134,6 +134,13 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
             'npx prettier --write src',
             'npm run lint:fix',
             'npm run format && npm test',
+            'npm run lint -- --fix',
+            'pnpm lint --fix',
+            'npx eslint --fix src/b.ts src/a.ts',
+            'npx eslint --fix "src/**/*.ts"',
+            'npx eslint --config eslint.config.mjs --fix',
+            'cd src && npx eslint --fix a.ts',
+            'npx eslint --fix . && node src/b.ts',
             `node -e 'fs.writeFileSync("src/a.ts", s)'`,
             "sed -i '' 's/a/b/' src/a.ts",
         ])('chặn terminal ghi đè file đã sửa qua IDE: %s', (command) => {
@@ -145,6 +152,10 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
             'npx eslint --fix-dry-run --format json src/a.ts',
             'npm run format:check',
             'npx prettier --check src/a.ts',
+            'npx prettier src/a.ts | diff -u src/a.ts -',
+            'npm run lint',
+            'npx eslint --fix src/b.ts',
+            'npx prettier --write src/b.ts',
             `node -e 'fs.writeFileSync("tmp/out.json", s)'`,
         ])('cho qua lệnh không ghi đè file đã sửa: %s', (command) => {
             expect(run(command).decision).toBe('allow');

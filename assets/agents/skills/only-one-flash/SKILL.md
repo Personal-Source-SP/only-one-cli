@@ -155,8 +155,12 @@ Use heading order as execution order. Keep Flash blocks compact: do not add `Sta
 ### Step 4 — Fast Verification & Walkthrough
 
 1. Execute comprehensive verification (`npm test`, `npm run lint`, `npm run build`) strictly after all file changes are applied.
-2. If any test or build fails, enter the Auto-Remediation Loop immediately to isolate and fix errors without stopping.
-3. Provide a brief completion summary in chat (1–3 sentences) highlighting changed files and test results.
+2. Run `npx eslint <changed-files>` and `npx prettier --check <changed-files>` when the repo configures them. Fix every error without asking:
+   - In Antigravity: get fixes from `npx eslint --fix-dry-run --format json <file>`, then `npx prettier <file> | diff -u <file> -`. Apply them with the edit tool.
+   - In other tools: run `npx eslint --fix <changed-files>`, then `npx prettier --write <changed-files>`.
+   - Finish only when both checks exit with code 0.
+3. If any test or build fails, enter the Auto-Remediation Loop immediately to isolate and fix errors without stopping.
+4. Provide a brief completion summary in chat (1–3 sentences) highlighting changed files and test results.
 
 ---
 

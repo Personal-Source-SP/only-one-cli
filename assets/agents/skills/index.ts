@@ -315,7 +315,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-plan',
-        version: '0.0.19',
+        version: '0.0.20',
         description:
             'Research current code and create a focused, diff-centric implementation plan with Directory Structure, machine-readable File Changes, Unified Diffs, and Verification.',
         sourceType: 'local',
@@ -323,7 +323,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-apply',
-        version: '0.0.17',
+        version: '0.0.18',
         description:
             'Implement tasks from an approved plan.md, debug.md, or selected findings in review.md with dependency-ordered verification.',
         sourceType: 'local',
@@ -382,7 +382,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-flash',
-        version: '0.0.3',
+        version: '0.0.4',
         description: 'Execute small, rapid tasks with zero disk plan footprint, clean in-chat plan, and fast verification.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'ponytail', 'karpathy-ste100-discipline'],

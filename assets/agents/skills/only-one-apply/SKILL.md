@@ -36,7 +36,7 @@ This skill executes an approved plan, debug document, or review finding set with
   npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>
   ```
 - **`scripts/aggregate-evidence.ts`**: Tổng hợp bằng chứng kiểm thử và xuất `evidence.md`.
-- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, chạy ESLint trên file đã sửa, đo token Hybrid, sinh `evidence.md`, ghi có điều kiện `improvements.md`, cập nhật `plan.md` giữ nguyên EOL).
+- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, chạy ESLint và `prettier --check` trên file đã sửa, đo token Hybrid, sinh `evidence.md`, ghi có điều kiện `improvements.md`, cập nhật `plan.md` giữ nguyên EOL).
   ```bash
   npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--lint-companion <file,file>]
   ```
@@ -182,7 +182,8 @@ For `review.md`:
 3. **Build Execution Waves (DAG Partitioning)**:
    - Group remaining `[ ]` tasks into sequential **Execution Waves** based on `Depends On`:
      - **Wave 0**: All tasks with no dependencies (`Depends On: None`) or whose prerequisites are already `[x]`.
-     - **Disjoint File Invariant**: Tasks in the same wave MUST target distinct files. If two independent tasks modify the same file, assign them to sequential sub-waves.
+     - **Disjoint File Invariant**: Each file belongs to exactly one task block and one wave. If two tasks change the same file, merge them into one block before execution.
+     - **Single-Owner Invariant**: Assign each file to one Sub-agent. A Sub-agent edits only its assigned files.
      - **Concurrency Cap**: Limit concurrent Sub-agents to a maximum of 3-4 workers per wave.
 
 ---
@@ -208,11 +209,14 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 4. **Non-code Tasks**:
    - Đối với các task `non-code`: Áp dụng diff, kiểm tra syntax/lint nếu có, và đánh dấu `[x]` mà không kích hoạt test loop.
 
-5. **Lint Self-Healing (Tối đa 3 lần thử)**:
-   - Sau khi test Green, nếu repo có cấu hình ESLint: chạy `npx eslint <changed-files>` trên các file đã sửa trong phiên.
-   - Trong Antigravity: lấy bản sửa bằng `npx eslint --fix-dry-run --format json <file>`, rồi áp dụng qua `edit_file`.
+5. **Lint & Format Self-Healing (Bắt buộc, tối đa 3 lần thử)**:
+   - Sau khi sửa xong file và test Green: tự chạy bước này, không hỏi người dùng.
+   - Chạy `npx eslint <changed-files>` và `npx prettier --check <changed-files>`; bỏ qua công cụ repo không cấu hình.
+   - Trong Antigravity, sửa ESLint trước: lấy bản sửa bằng `npx eslint --fix-dry-run --format json <file>`, rồi áp dụng qua `edit_file`.
+   - Sau đó sửa Prettier: lấy diff bằng `npx prettier <file> | diff -u <file> -`, rồi áp dụng qua `edit_file`.
    - Cấm `--fix`, `prettier --write`, `sed -i` và script ghi file trong Antigravity vì gây xung đột khi lưu.
-   - Ở công cụ khác: được chạy `npx eslint --fix <changed-files>`.
+   - Ở công cụ khác: chạy `npx eslint --fix <changed-files>`, rồi `npx prettier --write <changed-files>`.
+   - Chạy lại cả hai lệnh kiểm tra; chỉ đi tiếp khi cả hai trả về exit code 0.
    - Sửa thủ công lỗi còn lại trong chính các file đó, kể cả lỗi có sẵn từ trước.
    - Nếu rule đòi thêm `index.*`: tạo file cạnh file trong plan và truyền `--lint-companion <file>` cho `close-out.ts`.
    - Cấm thêm `eslint-disable`, sửa cấu hình ESLint hoặc hạ mức rule để vượt cổng.
@@ -246,7 +250,7 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
 
 3. **Atomic Close-Out Gate (Fail-Closed)**:
-   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và trả về `planPatch`.
+   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint và Prettier, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và trả về `planPatch`.
    - Sau khi `close-out.ts` trả về `ok: true`, Main Agent dùng IDE `edit_file` cập nhật `plan.md` đúng 1 lần theo `planPatch` (`status: done`, `completed_at`, `[x]`, link `evidence.md`).
    - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md` (`pre:pre-commit-quality` sẽ chặn `git commit` nếu stage code kèm `plan.md` còn `status: planned` hoặc `status: done` thiếu `evidence.md`).
    - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.
@@ -270,6 +274,7 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
      3. Record `branch` and `pr_url` in `plan.md` frontmatter via a single `edit_file` call at close-out.
      4. Call `cleanupWorktree` only after receiving a valid `pr_url` (keep the remote branch); on failure, keep the local worktree and report the reason.
    - `current-branch` / `new-branch`: Giữ nguyên thay đổi tại nhánh hiện tại; baseline đã tự động dọn bởi `close-out.ts`.
+     - Cấm tự chạy `git add`, `git commit` hoặc `git push`. Chỉ báo code đã sẵn sàng để người dùng tự commit.
 
 3. **In-Chat Walkthrough Presentation (Zero walkthrough.md File Creation)**:
    - Output a concise, high-signal walkthrough report directly in chat.
