@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -55,5 +55,31 @@ describe('timestamped task folders (YYYYMMDDHHmm-<slug>) and chronological archi
 
         const dryRunSummary = runAutoArchive(tempDir, true);
         expect(dryRunSummary.map((r) => r.slug)).toEqual(['202611010900-oldest-task', 'legacy-mid-task', '202612132206-latest-task']);
+    });
+
+    it('archives only finished tasks, with quoted or CRLF frontmatter, and writes nothing outside the project', () => {
+        const tasksDir = join(tempDir, 'only-one/tasks');
+        const docs = {
+            '202612010900-crlf': '---\r\nstatus: done\r\n---\r\n',
+            '202612020900-quoted': '---\nstatus: "fixed"\n---\n',
+            '202612030900-active': '---\nstatus: in-progress\n---\nstatus: done\n',
+        };
+
+        for (const [folder, content] of Object.entries(docs)) {
+            mkdirSync(join(tasksDir, folder), { recursive: true });
+            writeFileSync(join(tasksDir, folder, 'debug.md'), content, 'utf-8');
+        }
+
+        expect(runAutoArchive(tempDir)).toEqual([
+            { status: 'archived', slug: '202612010900-crlf' },
+            { status: 'archived', slug: '202612020900-quoted' },
+            { status: 'skipped', slug: '202612030900-active' },
+        ]);
+        expect(readdirSync(tasksDir)).toEqual(['202612030900-active']);
+    });
+
+    it('keeps auto-archive.ts free of packages that installed skills do not have', () => {
+        const script = readFileSync('assets/agents/skills/only-one-clean/scripts/auto-archive.ts', 'utf-8');
+        expect(script).not.toMatch(/from '(?!node:)/);
     });
 });

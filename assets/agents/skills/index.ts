@@ -323,7 +323,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-apply',
-        version: '0.0.19',
+        version: '0.0.20',
         description:
             'Implement tasks from an approved plan.md, debug.md, or selected findings in review.md with dependency-ordered verification.',
         sourceType: 'local',
@@ -368,17 +368,23 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-clean',
-        version: '0.1.1',
+        version: '0.1.2',
         description: 'Consolidate related archives, verify deep logic against codebase, and purge stale documents.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd', 'ponytail', 'karpathy-ste100-discipline'],
     },
     {
-        name: 'only-one-evolve',
-        version: '0.0.5',
-        description: 'Consolidate pending task improvements and apply lean, verified upgrades to target only-one-* skills.',
+        name: 'only-one-note',
+        version: '0.0.1',
+        description: 'Save skill bugs, improvements, ESLint rule ideas, and trending skills from any project for /only-one-evolve.',
         sourceType: 'local',
-        requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
+    },
+    {
+        name: 'only-one-evolve',
+        version: '0.0.6',
+        description: 'Review notes saved by /only-one-note against the current source and apply the upgrades the user selects.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd', 'sparring-partner', 'karpathy-ste100-discipline', 'only-one-note'],
     },
     {
         name: 'only-one-flash',
@@ -437,7 +443,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-eslint-rule',
-        version: '0.0.3',
+        version: '0.0.4',
         description:
             'Author or upgrade ESLint v9 rules with Config-First Decision Gate (config preset vs standalone ESM custom rule), SSOT conflict check, and Before/After approval gate.',
         sourceType: 'local',

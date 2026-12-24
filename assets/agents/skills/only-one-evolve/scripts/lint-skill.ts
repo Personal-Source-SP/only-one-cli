@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import yaml from 'js-yaml';
+import { createRequire } from 'node:module';
+
+// The installed copy has no node_modules, so load js-yaml from the only-one-cli repository it runs in.
+const yaml = createRequire(join(process.cwd(), 'package.json'))('js-yaml');
 
 export interface LintViolation {
     type: 'frontmatter' | 'section' | 'ste100_length' | 'bloat' | 'contract';

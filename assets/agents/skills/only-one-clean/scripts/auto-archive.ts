@@ -1,13 +1,9 @@
-import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
-import yaml from 'js-yaml';
+import { dirname, join, resolve } from 'node:path';
 
 export interface ArchiveTaskSummary {
     slug: string;
     status: 'archived' | 'skipped';
-    improvementsStaged: boolean;
 }
 
 export interface OversizedDocEntry {
@@ -21,6 +17,24 @@ export interface ArchiveGraphLintReport {
     orphanArchives: string[];
     brokenLinks: string[];
     oversizedFiles: OversizedDocEntry[];
+}
+
+// This script runs from any project, so it must import only Node.js built-ins.
+function readFrontmatter(content: string): string | null {
+    return content.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/)?.[1] ?? null;
+}
+
+const unquote = (value: string): string => value.trim().replace(/^(['"])(.*)\1$/, '$2');
+
+function readField(frontmatter: string, key: string): string {
+    return unquote(frontmatter.match(new RegExp(`^${key}:[ \\t]*([^\\r\\n]*)`, 'm'))?.[1] ?? '');
+}
+
+function readList(frontmatter: string, key: string): string[] {
+    const inline = readField(frontmatter, key).match(/^\[(.*)\]$/);
+    const block = frontmatter.match(new RegExp(`^${key}:[ \\t]*((?:\\r?\\n[ \\t]*-[ \\t]+[^\\r\\n]+)+)`, 'm'));
+    const items = inline ? inline[1].split(',') : (block?.[1].split(/\r?\n/).map((line) => line.replace(/^\s*-\s+/, '')) ?? []);
+    return items.map(unquote).filter(Boolean);
 }
 
 export const INDEX_MAX_BYTES = 2560;
@@ -52,17 +66,8 @@ export function lintArchiveGraph(baseDir = process.cwd()): ArchiveGraphLintRepor
             if (fileBytes > ARCHIVE_MAX_BYTES) {
                 oversizedFiles.push({ file: `only-one/archives/${file}`, bytes: fileBytes, limitBytes: ARCHIVE_MAX_BYTES });
             }
-            const fmMatch = content.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
-            if (!fmMatch) continue;
-            try {
-                const fm = (yaml.load(fmMatch[1]) || {}) as { references?: string[] };
-                for (const ref of fm.references || []) {
-                    if (typeof ref === 'string' && !existsSync(join(baseDir, ref))) {
-                        brokenLinks.push(`${file} -> ${ref}`);
-                    }
-                }
-            } catch {
-                // Ignore malformed optional frontmatter
+            for (const ref of readList(readFrontmatter(content) ?? '', 'references')) {
+                if (!existsSync(join(baseDir, ref))) brokenLinks.push(`${file} -> ${ref}`);
             }
         }
     }
@@ -96,18 +101,10 @@ function extractFolderTimestampMs(tasksDir: string, folderName: string): number 
     for (const candidate of ['plan.md', 'debug.md', 'concept.md']) {
         const filePath = join(tasksDir, folderName, candidate);
         if (!existsSync(filePath)) continue;
-        const content = readFileSync(filePath, 'utf8');
-        const fmMatch = content.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
-        if (!fmMatch) continue;
-        try {
-            const fm = (yaml.load(fmMatch[1]) || {}) as { created_at?: string | Date; started_at?: string | Date };
-            const rawDate = fm.created_at || fm.started_at;
-            if (rawDate) {
-                const parsed = new Date(rawDate).getTime();
-                if (!Number.isNaN(parsed)) return parsed;
-            }
-        } catch {
-            // Fallback to mtime
+        const frontmatter = readFrontmatter(readFileSync(filePath, 'utf8')) ?? '';
+        for (const key of ['created_at', 'started_at']) {
+            const parsed = Date.parse(readField(frontmatter, key));
+            if (!Number.isNaN(parsed)) return parsed;
         }
     }
 
@@ -125,8 +122,6 @@ export function sortTaskFoldersChronologically(tasksDir: string, folders: string
 export function runAutoArchive(baseDir = process.cwd(), dryRun = false): ArchiveTaskSummary[] {
     const tasksDir = join(baseDir, 'only-one/tasks');
     const archivesDir = join(baseDir, 'only-one/archives');
-    const repoName = resolveRepoIdentifier(baseDir);
-    const globalImprovementsDir = join(homedir(), '.only-one', 'improvements', repoName);
     const results: ArchiveTaskSummary[] = [];
 
     if (!existsSync(tasksDir)) return results;
@@ -141,56 +136,23 @@ export function runAutoArchive(baseDir = process.cwd(), dryRun = false): Archive
         const planPath = join(taskPath, 'plan.md');
         const debugPath = join(taskPath, 'debug.md');
 
-        let docPath = existsSync(planPath) ? planPath : existsSync(debugPath) ? debugPath : null;
+        const docPath = existsSync(planPath) ? planPath : existsSync(debugPath) ? debugPath : null;
         if (!docPath) continue;
 
-        const content = readFileSync(docPath, 'utf8');
-        const fmMatch = content.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
-        if (!fmMatch) continue;
+        const frontmatter = readFrontmatter(readFileSync(docPath, 'utf8'));
+        if (!frontmatter) continue;
 
-        let fm: any = {};
-        try {
-            fm = yaml.load(fmMatch[1]);
-        } catch {
-            continue;
-        }
-
-        if (fm.status !== 'done' && fm.status !== 'fixed') {
-            results.push({ slug, status: 'skipped', improvementsStaged: false });
+        if (!['done', 'fixed'].includes(readField(frontmatter, 'status'))) {
+            results.push({ slug, status: 'skipped' });
             continue;
         }
 
         if (dryRun) {
-            results.push({ slug, status: 'archived', improvementsStaged: existsSync(join(taskPath, 'improvements.md')) });
+            results.push({ slug, status: 'archived' });
             continue;
         }
 
-        // 1. Stage improvements.md if present
-        let staged = false;
-        const improvementFile = join(taskPath, 'improvements.md');
-        if (existsSync(improvementFile)) {
-            const imprContent = readFileSync(improvementFile, 'utf8');
-            const imprFmMatch = imprContent.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
-            let imprFm: any = {};
-            if (imprFmMatch) {
-                try {
-                    imprFm = yaml.load(imprFmMatch[1]) || {};
-                } catch {}
-            }
-            const targetSkills: string[] = Array.isArray(imprFm?.target_skills) ? imprFm.target_skills : [];
-            const isOnlyOne = targetSkills.some((s) => typeof s === 'string' && (s.trim().startsWith('only-one-') || s.trim() === 'eslint' || s.trim().startsWith('linter')));
-            if (isOnlyOne) {
-                mkdirSync(globalImprovementsDir, { recursive: true });
-                const targetFile = join(globalImprovementsDir, `${slug}.md`);
-                const tagged = imprContent
-                    .replace(/^status:\s*.*$/m, '')
-                    .replace(/^---/, `---\nstatus: pending\narchived_at: ${new Date().toISOString()}`);
-                writeFileSync(targetFile, tagged, 'utf8');
-                staged = true;
-            }
-        }
-
-        // 2. Generate archive from template if available
+        // 1. Generate archive from template if available
         mkdirSync(archivesDir, { recursive: true });
         const archivePath = join(archivesDir, `${slug}.md`);
         const templatePath = resolve(dirname(import.meta.filename || ''), '../assets/archive-template.md');
@@ -222,9 +184,9 @@ Auto-archived by only-one-clean.
 
         writeFileSync(archivePath, archiveContent, 'utf8');
 
-        // 3. Purge raw task directory
+        // 2. Purge raw task directory
         rmSync(taskPath, { recursive: true, force: true });
-        results.push({ slug, status: 'archived', improvementsStaged: staged });
+        results.push({ slug, status: 'archived' });
     }
 
     return results;
@@ -240,21 +202,4 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const dryRun = process.argv.includes('--dry-run');
     const results = runAutoArchive(process.cwd(), dryRun);
     console.log(JSON.stringify(results, null, 2));
-}
-
-function resolveRepoIdentifier(baseDir: string): string {
-    try {
-        const out = execSync('git config --get remote.origin.url', {
-            cwd: baseDir,
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'ignore'],
-            timeout: 2000,
-        }).trim();
-        if (out) {
-            const last = out.split(/[\\/]/).filter(Boolean).at(-1) || '';
-            const clean = last.replace(/\.git$/i, '');
-            if (clean) return clean;
-        }
-    } catch {}
-    return basename(baseDir) || 'unknown-repo';
 }

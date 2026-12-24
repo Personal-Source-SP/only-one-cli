@@ -1,6 +1,5 @@
 import { parsePlanTasks } from '@assets/skills/only-one-apply/scripts/plan-status.js';
 import { validateDebugDoc } from '@assets/skills/only-one-debug/scripts/validate-debug.js';
-import { aggregateImprovements } from '@assets/skills/only-one-evolve/scripts/aggregate.js';
 import { lintSkill } from '@assets/skills/only-one-evolve/scripts/lint-skill.js';
 import { validateFlashDiff } from '@assets/skills/only-one-flash/scripts/validate-flash-diff.js';
 import { validatePlan } from '@assets/skills/only-one-plan/scripts/validate-plan.js';
@@ -32,12 +31,6 @@ Overview.
 - **MUST_DO**: This is an extremely long and unnecessarily verbose instruction sentence that clearly and undeniably violates the strict twenty-five word limitation mandated by ASD-STE100 technical aviation writing rules and should be rejected.
 `;
         expect(lintSkill(invalid).valid).toBe(false);
-    });
-
-    it('aggregates pending improvements gracefully on empty dir', () => {
-        const res = aggregateImprovements('/empty-test-dir');
-        expect(res.totalPending).toBe(0);
-        expect(res.bySkill).toEqual({});
     });
 
     it('validates plan structure and diff presence', () => {

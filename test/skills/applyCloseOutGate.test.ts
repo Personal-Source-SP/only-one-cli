@@ -86,25 +86,6 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         expect(updatedPlan).toContain('[evidence.md](file:///');
     });
 
-    it('creates improvements.md inside timestamped folder when retries > 0 or friction provided', () => {
-        const result = runCloseOutGate({
-            retries: 2,
-            baseDir: tempDir,
-            taskRef: 'sample-task',
-            actualChangedFiles: ['src/index.ts'],
-            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
-            friction: {
-                skill: 'only-one-apply',
-                cause: 'Missing mock export',
-                deficiency: 'Test retry occurred on wave 2',
-            },
-        });
-
-        expect(result.ok).toBe(true);
-        expect(existsSync(join(taskDir, 'improvements.md'))).toBe(true);
-        expect(existsSync(join(tempDir, 'only-one/tasks/sample-task'))).toBe(false);
-    });
-
     it('blocks status: done (fail-closed) when scope drift is detected', () => {
         const result = runCloseOutGate({
             baseDir: tempDir,

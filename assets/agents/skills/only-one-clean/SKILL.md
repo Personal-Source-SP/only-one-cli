@@ -7,7 +7,7 @@ description: Use when consolidating related archives, verifying deep logic again
 
 ## Overview
 
-This skill resolves finished tasks, updates consolidated knowledge archives in only-one/archives/, stages pending skill improvements in only-one/improvements/, and purges stale temporary task folders.
+This skill resolves finished tasks, updates consolidated knowledge archives in only-one/archives/, and purges stale temporary task folders.
 
 ## Input
 
@@ -19,7 +19,7 @@ This skill resolves finished tasks, updates consolidated knowledge archives in o
 
 ## Available Scripts
 
-- **`scripts/auto-archive.ts`**: Deterministically scans completed tasks, stages improvements, generates archives, and cleans task folders.
+- **`scripts/auto-archive.ts`**: Deterministically scans completed tasks, generates archives, and cleans task folders.
   ```bash
   npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts [--dry-run]
   npx tsx assets/agents/skills/only-one-clean/scripts/auto-archive.ts --lint
@@ -73,7 +73,7 @@ Activate and apply these skills throughout the clean workflow:
        1. **Extract User Feedback & Distill Negative Rules (`context-engineering`)**:
           - Read `plan.md` or `debug.md` (and `concept.md` if present).
           - Extract any negative constraints, rules, anti-patterns, lessons learned (Section 5), or user warnings communicated during the task.
-          - **Inverse Pyramid Gate**: If a constraint is enforceable via AST/Type/ESLint (syntax, imports, naming, layer coupling), DO NOT append prose to `only-one/rules/<domain>.md`. Present a proposal using `assets/eslint-rule-proposal-template.md` (Rule ID, Stack Group, Chức năng, Ví dụ Vi phạm vs Hợp lệ) for user confirmation, then stage it in `improvements.md` with `target_skills: [eslint]` for `/only-one-evolve`.
+          - **Inverse Pyramid Gate**: If a constraint is enforceable via AST/Type/ESLint (syntax, imports, naming, layer coupling), DO NOT append prose to `only-one/rules/<domain>.md`. Present a proposal using `assets/eslint-rule-proposal-template.md` (Rule ID, Stack Group, Chức năng, Ví dụ Vi phạm vs Hợp lệ) for user confirmation, then save it with `/only-one-note` as type `eslint`.
           - Write to `only-one/rules/<domain>.md` ONLY for business domain rules, workflows, or architectural trade-offs that machines cannot check.
           - Determine target domain (`core`, `workflow`, `cli`, `tui`, `stack`) and append atomic rule to `only-one/rules/<domain>.md`:
             ```markdown
@@ -124,14 +124,7 @@ Activate and apply these skills throughout the clean workflow:
             - **PR URL / Branch**: <PR URL or branch name>
             ```
           - Update `only-one/INDEX.md` to include `<slug>` under the Architecture Archives Catalog.
-       4. **Stage Task Improvements for Skill Evolution**:
-          - Check if `only-one/tasks/<slug>/improvements.md` exists.
-          - If found:
-            - Resolve current repo name via Git remote origin (fallback to directory basename).
-            - If target_skills contains `only-one-*`, stage to `~/.only-one/improvements/<repo-name>/<slug>.md`.
-            - Ensure YAML frontmatter contains `task_slug: <slug>`, `archived_at: <ISO-8601>`, and `status: pending`.
-            - Log: `[CLEAN] Staged task improvements at ~/.only-one/improvements/<repo-name>/<slug>.md. Run /only-one-evolve to apply.`
-       5. **Purge Raw Task Directory**:
+       4. **Purge Raw Task Directory**:
           - Confirm that `only-one/archives/<slug>.md` has been successfully created.
           - Remove the raw task directory:
             ```bash

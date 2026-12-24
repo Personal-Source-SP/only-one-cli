@@ -9,7 +9,6 @@ import type { ConceptCriterion, ImageArtifact, RuntimeSanityCheck, TokenUsageSum
 import { extractPlannedTestsFromPlan, resolveTaskDir, saveEvidenceDoc } from './aggregate-evidence.js';
 import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta, readBaselineCreatedAt } from './check-scope-alignment.js';
 import { isLintCompanion, runFormatGate, runLintGate } from './lint-gate.js';
-import { recordTaskImprovement } from './record-improvement.js';
 
 export interface HookSessionMetrics {
     toolCalls?: number;
@@ -32,13 +31,6 @@ export interface CollectTokenOptions {
     hookMetrics?: HookSessionMetrics | null;
 }
 
-export interface FrictionPayload {
-    skill: string;
-    deficiency: string;
-    cause: string;
-    suggestion?: string;
-}
-
 export interface CloseOutOptions {
     taskRef: string;
     baseDir?: string;
@@ -54,8 +46,6 @@ export interface CloseOutOptions {
     conceptCriteria?: ConceptCriterion[];
     runtimeSanityChecks?: RuntimeSanityCheck[];
     imageArtifacts?: ImageArtifact[];
-    retries?: number;
-    friction?: FrictionPayload;
     transcriptPath?: string;
     sessionId?: string;
     actualChangedFiles?: string[];
@@ -80,8 +70,6 @@ export interface CloseOutResult {
     slug: string;
     evidencePath?: string;
     evidenceLink?: string;
-    improvementsPath: string | null;
-    wouldCreateImprovements: boolean;
     tokenUsage: TokenUsageSummary;
     planUpdated: boolean;
     planPatch?: PlanPatch;
@@ -324,8 +312,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         claudeSessionId: process.env.CLAUDE_CODE_SESSION_ID,
         since: readBaselineCreatedAt(baseDir, resolved.folderName),
     });
-    const retries = Number(options.retries || 0);
-    const shouldCreateImprovements = Boolean(options.friction || retries > 0);
 
     if (!existsSync(planPath)) {
         return {
@@ -334,8 +320,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
             resolvedTaskDir: resolved.taskDir,
             folderName: resolved.folderName,
             slug: resolved.slug,
-            improvementsPath: null,
-            wouldCreateImprovements: shouldCreateImprovements,
             tokenUsage,
             planUpdated: false,
         };
@@ -358,8 +342,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
                 resolvedTaskDir: resolved.taskDir,
                 folderName: resolved.folderName,
                 slug: resolved.slug,
-                improvementsPath: null,
-                wouldCreateImprovements: shouldCreateImprovements,
                 tokenUsage,
                 planUpdated: false,
             };
@@ -372,8 +354,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
             resolvedTaskDir: resolved.taskDir,
             folderName: resolved.folderName,
             slug: resolved.slug,
-            improvementsPath: null,
-            wouldCreateImprovements: shouldCreateImprovements,
             tokenUsage,
             planUpdated: false,
         };
@@ -392,8 +372,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
             resolvedTaskDir: resolved.taskDir,
             folderName: resolved.folderName,
             slug: resolved.slug,
-            improvementsPath: null,
-            wouldCreateImprovements: shouldCreateImprovements,
             tokenUsage,
             planUpdated: false,
         };
@@ -434,28 +412,9 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
             resolvedTaskDir: resolved.taskDir,
             folderName: resolved.folderName,
             slug: resolved.slug,
-            improvementsPath: null,
-            wouldCreateImprovements: shouldCreateImprovements,
             tokenUsage,
             planUpdated: false,
         };
-    }
-
-    let improvementsPath: string | null = null;
-    if (shouldCreateImprovements) {
-        const friction = options.friction || {
-            skill: 'only-one-apply',
-            deficiency: `Task required ${retries} retry iteration(s) during execution.`,
-            cause: 'Automated Red Feedback Loop detected test/runtime failure before passing.',
-        };
-        improvementsPath = recordTaskImprovement({
-            slug: resolved.folderName,
-            targetSkills: [friction.skill],
-            deficiency: friction.deficiency,
-            cause: friction.cause,
-            suggestion: friction.suggestion,
-            baseDir,
-        });
     }
 
     const completedAt = new Date().toISOString().slice(0, 10);
@@ -475,8 +434,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         slug: resolved.slug,
         evidencePath,
         evidenceLink,
-        improvementsPath,
-        wouldCreateImprovements: shouldCreateImprovements,
         tokenUsage,
         planUpdated,
         planPatch,
@@ -493,7 +450,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const taskRef = args[0];
     if (!taskRef || taskRef.startsWith('--')) {
         console.error(
-            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--friction "skill|deficiency|cause"] [--lint-companion <file,file>] [--transcript <path>] [--write-plan] [--dry-run]',
+            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--lint-companion <file,file>] [--transcript <path>] [--write-plan] [--dry-run]',
         );
         process.exit(1);
     }
@@ -501,15 +458,6 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const passed = Number(parseArg(args, '--passed') ?? 0);
     const total = Number(parseArg(args, '--total') ?? passed);
     const failed = Math.max(0, total - passed);
-    const frictionRaw = parseArg(args, '--friction');
-    let friction: FrictionPayload | undefined;
-    if (frictionRaw) {
-        const [skill, deficiency, cause, suggestion] = frictionRaw.split('|');
-        if (skill && deficiency && cause) {
-            friction = { skill: skill.trim(), deficiency: deficiency.trim(), cause: cause.trim(), suggestion: suggestion?.trim() };
-        }
-    }
-
     const result = runCloseOutGate({
         taskRef,
         title: parseArg(args, '--title'),
@@ -521,8 +469,6 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
             total,
             duration: parseArg(args, '--duration') || '0s',
         },
-        retries: Number(parseArg(args, '--retries') ?? 0),
-        friction,
         lintCompanions: parseArg(args, '--lint-companion')?.split(','),
         transcriptPath: parseArg(args, '--transcript'),
         sessionId: parseArg(args, '--session-id'),

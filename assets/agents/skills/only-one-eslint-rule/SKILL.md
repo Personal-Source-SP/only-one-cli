@@ -42,7 +42,7 @@ NEVER create or edit any ESLint rule, config, manifest, or test file before pres
   - Reusable across repos → `assets/devenv/linter/rules/<group>/<slug>.js` (`architecture`, `typescript`, `clean-code`, `reactjs`, `nextjs`, `nestjs`, `tests`, `design-system`, `i18n`).
   - Project-specific business AST rule → `eslint-rules/custom/<slug>.js` + register in `eslint-rules/custom/index.mjs`.
 
-*(In a Target Project Repo, if the rule belongs to a reusable CLI group like `global`/`nextjs`/`nestjs`/`tests`, inform the user of 2 options: place temporarily in `eslint-rules/custom/` + stage for `/only-one-evolve`, OR author directly in `only-one-cli`.)*
+*(In a Target Project Repo, if the rule belongs to a reusable CLI group like `global`/`nextjs`/`nestjs`/`tests`, inform the user of 2 options: place temporarily in `eslint-rules/custom/` + save with `/only-one-note` for a later `/only-one-evolve`, OR author directly in `only-one-cli`.)*
 
 ### Step 4 — Present Proposal Report & Wait for Approval
 Present the Vietnamese report below and STOP until the user confirms:

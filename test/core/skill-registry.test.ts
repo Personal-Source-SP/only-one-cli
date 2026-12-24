@@ -15,6 +15,7 @@ const SDLC_SKILLS = [
     'only-one-conflict',
     'only-one-pr-git',
     'only-one-clean',
+    'only-one-note',
     'only-one-evolve',
     'only-one-flash',
 ];

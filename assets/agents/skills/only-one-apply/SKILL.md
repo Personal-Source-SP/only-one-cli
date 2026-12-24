@@ -23,10 +23,6 @@ This skill executes an approved plan, debug document, or review finding set with
   ```bash
   npx tsx assets/agents/skills/only-one-apply/scripts/plan-status.ts <path-to-plan.md>
   ```
-- **`scripts/record-improvement.ts`**: Appends in-task friction notes deterministically.
-  ```bash
-  npx tsx assets/agents/skills/only-one-apply/scripts/record-improvement.ts <slug> <skill> <deficiency> <cause>
-  ```
 - **`scripts/worktree-runner.ts`**: Điều phối vòng đời worktree, junction và rebase git an toàn.
   ```bash
   npx tsx assets/agents/skills/only-one-apply/scripts/worktree-runner.ts
@@ -36,9 +32,9 @@ This skill executes an approved plan, debug document, or review finding set with
   npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>
   ```
 - **`scripts/aggregate-evidence.ts`**: Tổng hợp bằng chứng kiểm thử và xuất `evidence.md`.
-- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, chạy ESLint và `prettier --check` trên file đã sửa, đo token Hybrid, sinh `evidence.md`, ghi có điều kiện `improvements.md`, cập nhật `plan.md` giữ nguyên EOL).
+- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, chạy ESLint và `prettier --check` trên file đã sửa, đo token Hybrid, sinh `evidence.md`, cập nhật `plan.md` giữ nguyên EOL).
   ```bash
-  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--retries <n>] [--lint-companion <file,file>]
+  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--lint-companion <file,file>]
   ```
 
 ## Role
@@ -250,7 +246,7 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
 
 3. **Atomic Close-Out Gate (Fail-Closed)**:
-   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint và Prettier, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, chỉ tạo `improvements.md` khi có retry/ma sát, và trả về `planPatch`.
+   - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint và Prettier, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, và trả về `planPatch`.
    - Sau khi `close-out.ts` trả về `ok: true`, Main Agent dùng IDE `edit_file` cập nhật `plan.md` đúng 1 lần theo `planPatch` (`status: done`, `completed_at`, `[x]`, link `evidence.md`).
    - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md` (`pre:pre-commit-quality` sẽ chặn `git commit` nếu stage code kèm `plan.md` còn `status: planned` hoặc `status: done` thiếu `evidence.md`).
    - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.
@@ -305,26 +301,17 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 </details>
 
 ---
-💬 **Cổng cải tiến (only-one-evolve)**:
-Bạn có gặp khó khăn hay điểm ma sát nào cần ghi nhận để cải tiến kỹ năng không?
+💬 Có điều gì đáng cải tiến? Lưu lại bằng `/only-one-note <nội dung>`.
 ```
 
-4. **Capture In-Task Friction Points & Opportunities (`improvements.md`)**:
-   - 🛑 **Interactive Friction Check Gate**: Prompt user directly with the question from the report schema above.
-   - If user reports friction or if test retries occurred during execution:
-     - Execute:
-       ```bash
-       npx tsx assets/agents/skills/only-one-apply/scripts/record-improvement.ts <slug> <target-skill> "<deficiency>" "<root-cause>"
-       ```
-   - If user confirms no friction occurred, omit `improvements.md` entirely.
-   - **Test Matrix Verification Gate**: Đối soát từng `Test ID` trong Section 3 của plan.md, chạy test suite xác nhận pass và cập nhật `[x]` vào bảng trước khi hoàn tất.
-   - **Evolution Link Invariant**: Staged improvements will be consumed by `/only-one-clean` and applied by `/only-one-evolve`.
+4. **Test Matrix Verification Gate**: Đối soát từng `Test ID` trong Section 3 của plan.md, chạy test suite xác nhận pass và cập nhật `[x]` vào bảng trước khi hoàn tất.
+5. **Idea Capture**: Do not write improvement notes automatically. When the user reports friction, save it with `/only-one-note`.
 
 ---
 
 ## Guardrails
 
-- **🛑 Strict Task Document Invariant**: Each task folder contains only `concept.md`, `plan.md` (or `debug.md`), `evidence.md`, and optional `improvements.md` when friction occurs. Never create `walkthrough.md`.
+- **🛑 Strict Task Document Invariant**: Each task folder contains only `concept.md`, `plan.md` (or `debug.md`), and `evidence.md`. Never create `walkthrough.md`.
 - **🛑 Strict Tech Skill & Rule Adherence**: Applied code must strictly adhere to active language/tech skills and repository rules. Agent MUST NOT write arbitrary code based on personal assumptions.
 - **Enforce Reuse-First Verification**: Always inspect target file imports and utilize project shared utilities; never duplicate existing code.
 - **Preserve Original Line Endings**: Keep original CRLF/LF on every file and batch edits per file to prevent IDE file conflicts.

@@ -17,7 +17,7 @@ describe('only-one-apply Concise Report Template Invariants', () => {
         // Khối tổng quan và chi tiết thu gọn
         expect(content).toContain('<summary>📂 Chi tiết tệp tin thay đổi (Click để mở rộng)</summary>');
         expect(content).toContain('<summary>🧪 Chi tiết kiểm thử (Click để mở rộng)</summary>');
-        expect(content).toContain('💬 **Cổng cải tiến (only-one-evolve)**:');
+        expect(content).toContain('/only-one-note');
 
         // Loại bỏ hoàn toàn các mục dài dòng cũ và Bước tiếp theo
         expect(content).not.toContain('### 1. Cấu trúc source thay đổi');
@@ -25,7 +25,7 @@ describe('only-one-apply Concise Report Template Invariants', () => {
         expect(content).not.toContain('### 4. Bước tiếp theo');
 
         // Đường dẫn script chính xác
-        expect(content).toContain('assets/agents/skills/only-one-apply/scripts/record-improvement.ts');
+        expect(content).not.toContain('improvements.md');
         expect(content).toContain('assets/agents/skills/only-one-apply/scripts/plan-status.ts');
     });
 
