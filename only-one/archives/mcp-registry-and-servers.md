@@ -5,7 +5,7 @@ domain: mcp
 triggers:
   - "assets/agents/mcps/**"
   - "src/core/mcp/**"
-archived_at: 2026-10-30T01:06:00+07:00
+archived_at: 2026-12-24T23:11:55+07:00
 status: active
 references:
   - only-one/archives/asset-versioning-and-sync-systems.md
@@ -35,8 +35,10 @@ affected_modules:
 - **Postgres qua `@bytebase/dbhub`**:
   - `@modelcontextprotocol/server-postgres` đã ngừng bảo trì và không đọc chuỗi kết nối từ `env`.
   - `dbhub` đọc `DSN` từ `env` nhưng có thể ghi dữ liệu; cần tài khoản database chỉ đọc.
+- **GitHub**: Giữ `@modelcontextprotocol/server-github`. Server chính thức cần cấu hình HTTP mà manifest chưa hỗ trợ.
+- **Phiên bản package**: Dùng bản mới nhất, không ghim version.
 - **Single Source of Truth**:
-  - Toàn bộ danh mục MCP được khai báo duy nhất tại [assets/agents/mcps/index.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/mcps/index.ts).
+  - Toàn bộ danh mục MCP được khai báo duy nhất tại [assets/agents/mcps/index.ts](../../assets/agents/mcps/index.ts).
   - Tự động đồng bộ sang cấu hình các IDE thông qua `syncMcpGlobalConfig()` (hỗ trợ Antigravity IDE, Claude Desktop, Cursor, Codex).
 - **Luồng Đồng Bộ & Kiểm Soát Phiên Bản**:
 ```mermaid
@@ -48,13 +50,13 @@ flowchart LR
 ```
 
 ## 3. Scope & Key Changes (Phạm vi & Thay đổi Chính)
-- [assets/agents/mcps/index.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/mcps/index.ts):
+- [assets/agents/mcps/index.ts](../../assets/agents/mcps/index.ts):
   - Thêm entry `playwright-browser` (`@playwright/mcp`) với cờ `--isolated`.
   - Xoá bỏ hoàn toàn entry `memory`.
-- [test/core/mcp/registry.test.ts](file:///d:/Sources/PERSONAL/only-one-cli/test/core/mcp/registry.test.ts):
+- [test/core/mcp/registry.test.ts](../../test/core/mcp/registry.test.ts):
   - Unit test khẳng định `playwright-browser` tồn tại với đúng lệnh và cờ argument.
   - Unit test khẳng định `memory` không còn nằm trong active manifests.
-- [README.md](file:///d:/Sources/PERSONAL/only-one-cli/README.md) & [BACKLOG.md](file:///d:/Sources/PERSONAL/only-one-cli/BACKLOG.md): Cập nhật danh mục MCP chính thức.
+- [README.md](../../README.md) & [BACKLOG.md](../../BACKLOG.md): Cập nhật danh mục MCP chính thức.
 
 ## 4. Verification Evidence (Bằng chứng Nghiệm thu)
 - `npm test test/core/mcp/registry.test.ts`: 3/3 tests passed.

@@ -1,6 +1,6 @@
 ---
 domain: cli
-version: 1.9.1
+version: 1.10.0
 triggers:
   - "src/commands/**"
   - "src/core/runtime/**"
@@ -62,3 +62,6 @@ triggers:
 
 ### CLI-018: Read-Only Stop Hook & EOL-Safe Writes `[ENFORCED BY TEST]`
 - **MUST_DO**: Run `prettier --check` (read-only) in `stop:batch-format-typecheck` and preserve original CRLF/LF in `close-out.ts` to prevent IDE file conflicts (`test/hooks/post-stop-dispatcher.test.ts`, `test/skills/applyCloseOutGate.test.ts`).
+
+### CLI-019: Honor Every `--tool` Target `[ENFORCED BY TEST]`
+- Install to all comma-separated targets and report real results, not user input (`test/commands/setup/setup-multi-tool.test.ts`).

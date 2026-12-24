@@ -6,7 +6,7 @@ triggers:
   - "assets/agents/skills/**"
   - "assets/agents/packages/**"
   - "src/core/skill/**"
-archived_at: 2026-12-14T12:45:14+07:00
+archived_at: 2026-12-24T23:11:55+07:00
 status: active
 references:
   - only-one/archives/workflow-and-sdlc-systems.md
@@ -31,9 +31,9 @@ affected_modules:
   - `SkillManifest.name` matches upstream directory names exactly (`resolve-merge-conflicts`, with `aliases: ['resolving-merge-conflicts']`), verified by `test/core/skill-registry.test.ts`.
   - Migrated `c4-diagrams` and `gherkin-authoring` from local copies to `skills.sh` (`intent-driven-dev/skills`, `v0.0.2`).
   - Integrated 6 curated ECC gap skills from `affaan-m/everything-claude-code` (`database-migrations`, `postgres-patterns`, `browser-qa`, `e2e-testing`, `react-performance`, `search-first`) across `backend-flow`, `frontend-flow`, and `only-one-setup`; removed `performance-optimization`, duplicate `task-lifecycle-resolution`, legacy `frontend-ui-engineering`, and 4 subagent-duplicate `SKILL.md` files (`codebase-scout`, `terminal-runner`, `browser-tester`, `api-tester`).
-  - Bundled `doubt-driven-development` (`addyosmani/agent-skills`) in [assets/agents/packages/index.ts](file:///d:/Sources/PERSONAL/only-one-cli/assets/agents/packages/index.ts).
+  - Bundled `doubt-driven-development` (`addyosmani/agent-skills`) in [assets/agents/packages/index.ts](../../assets/agents/packages/index.ts).
 - **Repo-Level Batch `skills.sh` Install with Fallback (`CLI-017`)**:
-  - [src/core/skill/index.ts](file:///d:/Sources/PERSONAL/only-one-cli/src/core/skill/index.ts) filters skipped skills, groups pending `skills.sh` skills by `manifest.source`, and invokes `installSkillsBatchViaSkillsCli` in [src/core/skill/remote/skills-sh-installer.ts](file:///d:/Sources/PERSONAL/only-one-cli/src/core/skill/remote/skills-sh-installer.ts) (1 clone per repo).
+  - [src/core/skill/index.ts](../../src/core/skill/index.ts) filters skipped skills, groups pending `skills.sh` skills by `manifest.source`, and invokes `installSkillsBatchViaSkillsCli` in [src/core/skill/remote/skills-sh-installer.ts](../../src/core/skill/remote/skills-sh-installer.ts) (1 clone per repo).
   - If a multi-skill batch fails, automatically falls back to per-skill `installSkillViaSkillsCli` so healthy skills succeed and only failing skills report `failed`.
 
 ## 2. Batch Install Flow
@@ -42,7 +42,7 @@ flowchart LR
     Skills["Requested skills.sh Skills"] --> Filter["Skip existing unless overwrite"]
     Filter --> Group["Group by manifest.source"]
     Group --> Batch["installSkillsBatchViaSkillsCli (1 clone/repo)"]
-    Batch -->|"Error & >1 skill"| Fallback["Per-skill installSkillViaSkillsCli"]
+    Batch -->|"Error, more than 1 skill"| Fallback["Per-skill installSkillViaSkillsCli"]
 ```
 
 ## 3. Verification Evidence
