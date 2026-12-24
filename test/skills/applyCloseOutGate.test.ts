@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { captureBaselineSnapshot } from '../../assets/agents/skills/only-one-apply/scripts/check-scope-alignment';
 import {
     collectHybridTokenUsage,
+    parseSkippedTests,
+    parseVerifiedTests,
     runCloseOutGate,
     updatePlanDocumentAtomically,
 } from '../../assets/agents/skills/only-one-apply/scripts/close-out';
@@ -54,6 +56,7 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         const result = runCloseOutGate({
             baseDir: tempDir,
             taskRef: 'sample-task',
+            verifiedTests: ['TC-01'],
             actualChangedFiles: ['src/index.ts'],
             testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });
@@ -72,6 +75,7 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
             writePlan: true,
             baseDir: tempDir,
             taskRef: 'sample-task',
+            verifiedTests: ['TC-01'],
             actualChangedFiles: ['src/index.ts'],
             testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });
@@ -113,11 +117,54 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         const result = runCloseOutGate({
             baseDir: tempDir,
             taskRef: tsFolder,
+            verifiedTests: ['TC-01'],
             testSuite: { total: 1, passed: 1, failed: 0, status: 'PASS', duration: '0.1s', command: 'npm test' },
         });
 
         expect(result.error).toBeUndefined();
         expect(result.ok).toBe(true);
+    });
+
+    it.each([
+        ['no result', {}],
+        ['a skip without a reason', { skippedTests: { 'TC-01': ' ' } }],
+        ['a result for another ID', { verifiedTests: ['TC-02'] }],
+    ])('TC-03: blocks close-out when a planned test has %s', (_label, declared) => {
+        const result = runCloseOutGate({
+            ...declared,
+            baseDir: tempDir,
+            taskRef: tsFolder,
+            actualChangedFiles: ['src/index.ts'],
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
+        });
+
+        expect(result.ok).toBe(false);
+        expect(result.error).toContain('Test Gate');
+        expect(result.error).toContain('TC-01');
+        expect(existsSync(join(taskDir, 'evidence.md'))).toBe(false);
+    });
+
+    it('TC-04: closes out with a skipped test and returns it in planPatch', () => {
+        const result = runCloseOutGate({
+            baseDir: tempDir,
+            taskRef: tsFolder,
+            actualChangedFiles: ['src/index.ts'],
+            skippedTests: { 'TC-01': 'cần HOME tạm' },
+            testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
+        });
+
+        expect(result.ok).toBe(true);
+        expect(result.planPatch).toMatchObject({ verifiedTests: [], skippedTests: ['TC-01'] });
+        expect(readFileSync(join(taskDir, 'evidence.md'), 'utf8')).toContain('⏭️ SKIPPED: cần HOME tạm');
+    });
+
+    it('TC-05: reads --verified and --skipped values, keeping commas and "=" inside a reason', () => {
+        expect(parseVerifiedTests('TC-01, TC-02')).toEqual(['TC-01', 'TC-02']);
+        expect(parseVerifiedTests(undefined)).toEqual([]);
+        expect(parseSkippedTests('TC-05=cần HOME=tạm, chưa có; TC-06 = thiếu mạng')).toEqual({
+            'TC-05': 'cần HOME=tạm, chưa có',
+            'TC-06': 'thiếu mạng',
+        });
     });
 
     it('preserves original CRLF line endings when updating plan.md atomically', () => {
@@ -281,6 +328,7 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         const result = runCloseOutGate({
             baseDir: tempDir,
             taskRef: tsFolder,
+            verifiedTests: ['TC-01'],
             actualChangedFiles: ['dirty-prev.ts', 'src/index.ts'],
             testSuite: { total: 5, passed: 5, failed: 0, status: 'PASS', duration: '0.4s', command: 'npm test' },
         });

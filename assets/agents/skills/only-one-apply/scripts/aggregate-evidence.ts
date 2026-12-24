@@ -1,11 +1,15 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
-export interface PlannedTestCase {
+export interface PlannedTest {
     id: string;
     module: string;
     description: string;
-    status: 'PASS' | 'FAIL';
+}
+
+export interface PlannedTestCase extends PlannedTest {
+    status: 'PASS' | 'FAIL' | 'SKIPPED';
+    reason?: string;
 }
 
 export interface RuntimeSanityCheck {
@@ -100,23 +104,45 @@ export function resolveTaskDir(taskRef: string, baseDir = process.cwd()): Resolv
     return { taskDir: join(tasksRoot, fallbackName), folderName: fallbackName, slug: fallbackSlug };
 }
 
-export function extractPlannedTestsFromPlan(planPath: string): PlannedTestCase[] {
-    if (!existsSync(planPath)) return [];
-    const content = readFileSync(planPath, 'utf8');
-    const tableRegex = /\|\s*\*\*(TC-[A-Z0-9_-]+)\*\*\s*\|\s*`?([^|]+?)`?\s*\|\s*[^|]+\|\s*([^|]+?)\s*\|/gi;
-    const testCases: PlannedTestCase[] = [];
-    let match: RegExpExecArray | null;
+const PLANNED_TEST_ID_RE = /^[*`]*(TC-[A-Z0-9_-]+)[*`]*$/i;
+const CURRENT_MATRIX_COLUMNS = 8;
 
-    while ((match = tableRegex.exec(content)) !== null) {
-        testCases.push({
-            id: match[1].trim(),
-            module: match[2].trim(),
-            description: match[3].trim(),
-            status: 'PASS',
-        });
+export function extractPlannedTestsFromPlan(planPath: string): PlannedTest[] {
+    if (!existsSync(planPath)) return [];
+    const tests: PlannedTest[] = [];
+
+    for (const line of readFileSync(planPath, 'utf8').split(/\r?\n/)) {
+        if (!line.startsWith('|')) continue;
+        const cells = line
+            .split(/(?<!\\)\|/)
+            .slice(1, -1)
+            .map((cell) => cell.trim());
+        const id = PLANNED_TEST_ID_RE.exec(cells[0] ?? '')?.[1];
+        if (!id) continue;
+        // The current matrix has a "Defect Ref" column before the module; the older 5-column one does not.
+        const module = (cells.length >= CURRENT_MATRIX_COLUMNS ? cells[2] : cells[1]) ?? '';
+        tests.push({ id, module: module.replace(/^`|`$/g, ''), description: cells[3] ?? '' });
     }
 
-    return testCases;
+    return tests;
+}
+
+function formatPlannedTestStatus({ status, reason }: PlannedTestCase): string {
+    if (status === 'SKIPPED') return `⏭️ SKIPPED: ${reason}`;
+    return status === 'PASS' ? '✅ PASS' : '❌ FAIL';
+}
+
+function formatOverallStatus(suiteStatus: 'PASS' | 'FAIL', skippedCount: number): string {
+    if (suiteStatus === 'FAIL') return '❌ VERIFICATION FAILED';
+    return skippedCount > 0 ? `⚠️ PARTIALLY VERIFIED (${skippedCount} skipped)` : '✅ ALL VERIFIED';
+}
+
+function formatPlannedTestSummary(tests: PlannedTestCase[]): string {
+    if (tests.length === 0) return '- Kế hoạch không khai báo Test ID; chỉ có kết quả test suite ở trên.';
+    const skippedIds = tests.filter((test) => test.status === 'SKIPPED').map((test) => test.id);
+    if (skippedIds.length === 0) return `- [x] Đã chạy ${tests.length}/${tests.length} kịch bản kiểm thử trong kế hoạch.`;
+    const executed = tests.length - skippedIds.length;
+    return `- [ ] Đã chạy ${executed}/${tests.length} kịch bản kiểm thử trong kế hoạch; bỏ qua: ${skippedIds.join(', ')}.`;
 }
 
 export function ensureEvidenceDirs(taskSlug: string, hasImages = false, baseDir = process.cwd()) {
@@ -133,10 +159,12 @@ export function ensureEvidenceDirs(taskSlug: string, hasImages = false, baseDir 
 
 export function generateEvidenceReport(data: EvidenceReportData): string {
     const now = new Date().toISOString();
+    const plannedTests = data.plannedTestCases ?? [];
+    const skippedCount = plannedTests.filter((test) => test.status === 'SKIPPED').length;
 
-    const conceptRows = (data.conceptCriteria || []).map((cc) =>
-        `| ${cc.criterion} | ${cc.trials} | ${cc.evidence} | ${cc.status === 'PASS' ? '✅ PASS' : '❌ FAIL'} |`
-    ).join('\n');
+    const conceptRows = (data.conceptCriteria || [])
+        .map((cc) => `| ${cc.criterion} | ${cc.trials} | ${cc.evidence} | ${cc.status === 'PASS' ? '✅ PASS' : '❌ FAIL'} |`)
+        .join('\n');
 
     const conceptSection = conceptRows
         ? `
@@ -152,27 +180,32 @@ ${conceptRows}
     const visualSectionNum = conceptSection ? '5' : '4';
     const summarySectionNum = conceptSection ? '6' : '5';
 
-    const plannedTestRows = (data.plannedTestCases || []).map((tc) =>
-        `| **${tc.id}** | \`${tc.module}\` | ${tc.description} | ${tc.status === 'PASS' ? '✅ PASS' : '❌ FAIL'} |`
-    ).join('\n');
+    const plannedTestRows = plannedTests
+        .map((tc) => `| **${tc.id}** | \`${tc.module}\` | ${tc.description} | ${formatPlannedTestStatus(tc)} |`)
+        .join('\n');
 
-    const sanityRows = (data.runtimeSanityChecks || []).map((sc) => `
+    const sanityRows = (data.runtimeSanityChecks || [])
+        .map(
+            (sc) => `
 #### Lệnh chạy thử: \`${sc.command}\`
 - **Mã thoát (Exit Code)**: \`${sc.exitCode}\` (${sc.status === 'PASS' ? '✅ Thành công' : '❌ Thất bại'})
 - **Kết quả in ra thực tế (Stdout/Stderr)**:
 \`\`\`text
 ${sc.outputSnippet.trim()}
 \`\`\`
-`).join('\n');
+`,
+        )
+        .join('\n');
 
-    const imageSection = data.imageArtifacts && data.imageArtifacts.length > 0
-        ? `
+    const imageSection =
+        data.imageArtifacts && data.imageArtifacts.length > 0
+            ? `
 ## ${visualSectionNum}. Visual Evidence (Ảnh chụp màn hình)
 | Tên ảnh | Trạng thái | Đường dẫn | Mô tả |
 | :--- | :--- | :--- | :--- |
 ${data.imageArtifacts.map((img) => `| ${img.name} | ${img.status} | [Xem ảnh](${img.link}) | ${img.summary} |`).join('\n')}
 `
-        : '';
+            : '';
 
     const tokenLine = data.tokenUsage
         ? (() => {
@@ -186,32 +219,33 @@ ${data.imageArtifacts.map((img) => `| ${img.name} | ${img.status} | [Xem ảnh](
 
     return `---
 task_slug: ${data.taskSlug}
-status: verified
+status: ${skippedCount > 0 ? 'partial' : 'verified'}
 verified_at: ${now}
 ---
 
 # Runtime Verification Report: ${data.title}
 
 ## 1. Executive Summary
-- **Overall Status**: ${data.testSuite.status === 'PASS' ? '✅ ALL VERIFIED' : '❌ VERIFICATION FAILED'}
+- **Overall Status**: ${formatOverallStatus(data.testSuite.status, skippedCount)}
 - **Test Suite**: \`${data.testSuite.command}\` (${data.testSuite.passed}/${data.testSuite.total} passed in ${data.testSuite.duration})
 - **Verified At**: ${now}${tokenLine}
 ${conceptSection}
 ## ${testSectionNum}. Test Execution Details (Theo Kế hoạch Plan)
-${plannedTestRows
-    ? `| Test ID | Module Mục tiêu | Kịch bản / Mô tả Kiểm thử | Trạng thái |
+${
+    plannedTestRows
+        ? `| Test ID | Module Mục tiêu | Kịch bản / Mô tả Kiểm thử | Trạng thái |
 | :--- | :--- | :--- | :--- |
 ${plannedTestRows}`
-    : `| Suite | Lệnh kiểm thử | Kết quả | Thời gian |
+        : `| Suite | Lệnh kiểm thử | Kết quả | Thời gian |
 | :--- | :--- | :--- | :--- |
-| Main Suite | \`${data.testSuite.command}\` | ${data.testSuite.passed}/${data.testSuite.total} passed | ${data.testSuite.duration} |`}
+| Main Suite | \`${data.testSuite.command}\` | ${data.testSuite.passed}/${data.testSuite.total} passed | ${data.testSuite.duration} |`
+}
 
 ## ${sanitySectionNum}. Runtime Sanity & Trial Execution Output (Chạy thử Thực tế)
 ${sanityRows || '_Không có bước chạy thử CLI/Web độc lập; toàn bộ đã được kiểm tra qua test suite tự động._'}
 ${imageSection}
 ## ${summarySectionNum}. Acceptance Criteria Traceability
-- [x] Toàn bộ kịch bản kiểm thử trong kế hoạch (Plan) đã được thực thi và thẩm định.
-- [x] Lệnh chạy thử thực tế (Runtime Sanity Check) được thực thi và in kết quả chính xác.
+${formatPlannedTestSummary(plannedTests)}
 `;
 }
 

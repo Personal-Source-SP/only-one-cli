@@ -32,9 +32,9 @@ This skill executes an approved plan, debug document, or review finding set with
   npx tsx assets/agents/skills/only-one-apply/scripts/check-scope-alignment.ts <path-to-plan.md>
   ```
 - **`scripts/aggregate-evidence.ts`**: Tổng hợp bằng chứng kiểm thử và xuất `evidence.md`.
-- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, chạy ESLint và `prettier --check` trên file đã sửa, đo token Hybrid, sinh `evidence.md`, cập nhật `plan.md` giữ nguyên EOL).
+- **`scripts/close-out.ts`**: Cổng chốt nhiệm vụ Fail-Closed (kiểm tra scope, đối soát Test ID, chạy ESLint và `prettier --check` trên file đã sửa, đo token Hybrid, sinh `evidence.md`, cập nhật `plan.md` giữ nguyên EOL).
   ```bash
-  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--lint-companion <file,file>]
+  npx tsx assets/agents/skills/only-one-apply/scripts/close-out.ts <task-folder> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" --verified "<TC-01,TC-02>" [--skipped "<TC-03=lý do;TC-04=lý do>"] [--lint-companion <file,file>]
   ```
 
 ## Role
@@ -244,12 +244,16 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 2. **Thực thi các Lệnh Chạy thử Nghiệm thu Thực tế (Runtime Sanity & Trial Execution)**:
    - Đọc Section 3.2 của `plan.md`: BẮT BUỘC thực thi các lệnh chạy thử thật (CLI commands, Web flows, hoặc API curl probes) trên terminal.
    - Bắt và ghi nhận output in ra màn hình thực tế (stdout/stderr và exit code) để đối soát kết quả.
+   - Nếu bỏ qua lệnh nào: ghi rõ lệnh và lý do trong walkthrough.
 
 3. **Atomic Close-Out Gate (Fail-Closed)**:
    - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint và Prettier, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, và trả về `planPatch`.
    - Sau khi `close-out.ts` trả về `ok: true`, Main Agent dùng IDE `edit_file` cập nhật `plan.md` đúng 1 lần theo `planPatch` (`status: done`, `completed_at`, `[x]`, link `evidence.md`).
    - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md` (`pre:pre-commit-quality` sẽ chặn `git commit` nếu stage code kèm `plan.md` còn `status: planned` hoặc `status: done` thiếu `evidence.md`).
    - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.
+   - Truyền `--verified` cho Test ID đã chạy và đạt trong phiên này; truyền `--skipped` kèm lý do cho ID chưa chạy.
+   - Cấm khai `--verified` cho ca chưa chạy. Nếu ca chạy được, hãy chạy thay vì bỏ qua.
+   - Trong bảng Section 3, chỉ đánh dấu `[x]` cho `planPatch.verifiedTests`; giữ `[ ]` cho `planPatch.skippedTests`.
 ### Step 5b — Rebase-First Guard & Cổng Bàn Giao (Worktree Mode)
 
 1. Nếu thực thi trong **Worktree Mode**:

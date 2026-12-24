@@ -53,6 +53,46 @@ describe('Aggregate Evidence Module', () => {
         expect(tests[1].id).toBe('TC-API-01');
     });
 
+    it('TC-01: reads the 8-column test matrix of the current plan and debug templates', () => {
+        const planPath = join(testDir, 'plan.md');
+        ensureEvidenceDirs(testSlug, true, process.cwd());
+        writeFileSync(
+            planPath,
+            [
+                '| Test ID | Defect Ref | Story / Module | Tên Test Case | Đầu vào | Kỳ vọng | Loại test | Status |',
+                '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |',
+                '| `TC-01` | `DEF-1` | Story 2 | `keeps a \\| b` | Câu nhắc | Giữ nguyên | Unit | `[ ]` |',
+                '| `TC-05` | `DEF-2` | Story 1 | Chạy thử `setup` | Lockfile | Biến mất | Trial | `[ ]` |',
+            ].join('\n'),
+            'utf8',
+        );
+
+        expect(extractPlannedTestsFromPlan(planPath)).toEqual([
+            { id: 'TC-01', module: 'Story 2', description: '`keeps a \\| b`' },
+            { id: 'TC-05', module: 'Story 1', description: 'Chạy thử `setup`' },
+        ]);
+    });
+
+    it('TC-02: reports a skipped test instead of claiming full verification', () => {
+        const report = generateEvidenceReport({
+            taskSlug: testSlug,
+            title: 'Skipped Trial Task',
+            testSuite: { total: 3, passed: 3, failed: 0, status: 'PASS', duration: '0.1s', command: 'npm test' },
+            plannedTestCases: [
+                { id: 'TC-01', status: 'PASS', module: 'Story 2', description: 'keeps paths' },
+                { id: 'TC-05', status: 'SKIPPED', module: 'Story 1', reason: 'cần HOME tạm', description: 'Chạy thử setup' },
+            ],
+        });
+
+        expect(report).toContain('status: partial');
+        expect(report).toContain('⚠️ PARTIALLY VERIFIED (1 skipped)');
+        expect(report).toContain('⏭️ SKIPPED: cần HOME tạm');
+        expect(report).toContain('- [ ] Đã chạy 1/2 kịch bản kiểm thử trong kế hoạch; bỏ qua: TC-05.');
+        expect(report).not.toContain('ALL VERIFIED');
+        expect(report).not.toContain('Toàn bộ kịch bản');
+        expect(report).not.toContain('- [x] Lệnh chạy thử thực tế');
+    });
+
     it('should generate well-structured evidence.md with planned tests and runtime sanity output', () => {
         const report = generateEvidenceReport({
             taskSlug: testSlug,

@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // @ts-expect-error -- pure ESM .mjs hook library has no .d.ts declaration file
 import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
-import type { ConceptCriterion, ImageArtifact, RuntimeSanityCheck, TokenUsageSummary } from './aggregate-evidence.js';
+import type { ConceptCriterion, ImageArtifact, PlannedTestCase, RuntimeSanityCheck, TokenUsageSummary } from './aggregate-evidence.js';
 import { extractPlannedTestsFromPlan, resolveTaskDir, saveEvidenceDoc } from './aggregate-evidence.js';
 import type { GitChanges } from './check-scope-alignment.js';
 import {
@@ -56,6 +56,8 @@ export interface CloseOutOptions {
     sessionId?: string;
     actualChangedFiles?: string[];
     lintCompanions?: string[];
+    verifiedTests?: string[];
+    skippedTests?: Record<string, string>;
     skipScopeCheck?: boolean;
     dryRun?: boolean;
     writePlan?: boolean;
@@ -66,6 +68,8 @@ export interface PlanPatch {
     finalStatus: 'done' | 'fixed';
     completedAt: string;
     evidenceLink: string;
+    verifiedTests: string[];
+    skippedTests: string[];
 }
 
 export interface CloseOutResult {
@@ -360,6 +364,25 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         };
     }
 
+    const plannedTests = extractPlannedTestsFromPlan(planPath);
+    const skippedReasons = options.skippedTests ?? {};
+    const isSkipped = (id: string) => Boolean(skippedReasons[id]?.trim());
+    const undeclaredIds = plannedTests.map(({ id }) => id).filter((id) => !isSkipped(id) && !options.verifiedTests?.includes(id));
+    if (undeclaredIds.length > 0) {
+        return {
+            ok: false,
+            error: `Test Gate: chưa có kết quả cho ${undeclaredIds.join(', ')}. Chạy test rồi truyền --verified "TC-01,TC-02", hoặc --skipped "TC-03=lý do".`,
+            resolvedTaskDir: resolved.taskDir,
+            folderName: resolved.folderName,
+            slug: resolved.slug,
+            tokenUsage,
+            planUpdated: false,
+        };
+    }
+    const plannedTestCases: PlannedTestCase[] = plannedTests.map((test) =>
+        isSkipped(test.id) ? { ...test, status: 'SKIPPED', reason: skippedReasons[test.id].trim() } : { ...test, status: 'PASS' },
+    );
+
     const lint = runLintGate(baseDir, changedFiles);
     const format = runFormatGate(baseDir, changedFiles);
     if (lint.status === 'FAIL' || format.status === 'FAIL') {
@@ -390,7 +413,6 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         });
     }
 
-    const plannedTestCases = extractPlannedTestsFromPlan(planPath);
     const evidenceLink = saveEvidenceDoc(
         {
             taskSlug: resolved.folderName,
@@ -420,7 +442,14 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
 
     const completedAt = new Date().toISOString().slice(0, 10);
     const finalStatus: 'done' | 'fixed' = planPath.endsWith('debug.md') ? 'fixed' : 'done';
-    const planPatch: PlanPatch = { planPath, finalStatus, completedAt, evidenceLink };
+    const planPatch: PlanPatch = {
+        planPath,
+        finalStatus,
+        completedAt,
+        evidenceLink,
+        verifiedTests: plannedTestCases.filter(({ status }) => status === 'PASS').map(({ id }) => id),
+        skippedTests: plannedTestCases.filter(({ status }) => status === 'SKIPPED').map(({ id }) => id),
+    };
     let planUpdated = false;
     if (options.writePlan) {
         updatePlanDocumentAtomically(planPath, { evidenceLink, completedAt, finalStatus });
@@ -446,12 +475,28 @@ function parseArg(args: string[], flag: string): string | undefined {
     return idx !== -1 && idx + 1 < args.length ? args[idx + 1] : undefined;
 }
 
+export function parseVerifiedTests(value?: string): string[] {
+    return (value ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean);
+}
+
+/** Parses `TC-05=reason; TC-06=reason`; an entry without a reason stays empty so the gate rejects it. */
+export function parseSkippedTests(value?: string): Record<string, string> {
+    const entries = (value ?? '').split(';').map((entry): [string, string] => {
+        const [id, ...reason] = entry.split('=');
+        return [id.trim(), reason.join('=').trim()];
+    });
+    return Object.fromEntries(entries.filter(([id]) => id));
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || '')) {
     const args = process.argv.slice(2);
     const taskRef = args[0];
     if (!taskRef || taskRef.startsWith('--')) {
         console.error(
-            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--lint-companion <file,file>] [--transcript <path>] [--write-plan] [--dry-run]',
+            'Usage: npx tsx close-out.ts <task-folder-or-plan> --test-cmd "<cmd>" --passed <n> --total <n> --duration "<d>" [--verified "<TC,TC>"] [--skipped "<TC=reason;TC=reason>"] [--lint-companion <file,file>] [--transcript <path>] [--write-plan] [--dry-run]',
         );
         process.exit(1);
     }
@@ -470,6 +515,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
             total,
             duration: parseArg(args, '--duration') || '0s',
         },
+        verifiedTests: parseVerifiedTests(parseArg(args, '--verified')),
+        skippedTests: parseSkippedTests(parseArg(args, '--skipped')),
         lintCompanions: parseArg(args, '--lint-companion')?.split(','),
         transcriptPath: parseArg(args, '--transcript'),
         sessionId: parseArg(args, '--session-id'),
