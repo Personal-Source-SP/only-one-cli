@@ -23,8 +23,6 @@ assets/devenv/linter/
 │   ├── reactjs.js
 │   ├── nextjs.js
 │   └── nestjs.js
-├── templates/                     # Mẫu cấu hình import-only cho project đích
-│   └── eslint.config.mjs
 ├── presets/                       # 8 preset config rules có sẵn từ ESLint & plugins
 │   ├── README.md
 │   ├── index.js
@@ -40,9 +38,9 @@ assets/devenv/linter/
     ├── README.md
     ├── architecture/              # 3 rules (architectural-boundaries, nestjs-structure, nextjs-structure)
     ├── typescript/                # 4 rules
-    ├── clean-code/                # 4 rules
+    ├── clean-code/                # 5 rules
     ├── reactjs/                   # 6 rules (reactjs/no-manual-memo là opt-in)
-    ├── nextjs/                    # 5 rules
+    ├── nextjs/                    # 6 rules
     ├── nestjs/                    # 9 rules
     ├── tests/                     # 3 rules
     ├── design-system/             # 3 rules
