@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -97,6 +98,26 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         expect(result.ok).toBe(false);
         expect(result.error).toContain('scope');
         expect(readFileSync(planPath, 'utf8')).toContain('status: in-progress');
+    });
+
+    it('TC-06: closes out a [RENAME] task moved with git mv', () => {
+        const git = (...args: string[]) => execFileSync('git', args, { cwd: tempDir, stdio: 'ignore' });
+        writeFileSync(planPath, readFileSync(planPath, 'utf8').replace('`[MODIFY]` `src/index.ts`', '`[RENAME]` `src/new.ts`'), 'utf8');
+        mkdirSync(join(tempDir, 'src'));
+        writeFileSync(join(tempDir, 'src/old.ts'), 'export const value = 1;\n', 'utf8');
+        git('init');
+        git('add', '.');
+        git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--no-verify', '-m', 'base');
+        git('mv', 'src/old.ts', 'src/new.ts');
+
+        const result = runCloseOutGate({
+            baseDir: tempDir,
+            taskRef: tsFolder,
+            testSuite: { total: 1, passed: 1, failed: 0, status: 'PASS', duration: '0.1s', command: 'npm test' },
+        });
+
+        expect(result.error).toBeUndefined();
+        expect(result.ok).toBe(true);
     });
 
     it('preserves original CRLF line endings when updating plan.md atomically', () => {

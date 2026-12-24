@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +8,7 @@ import {
     checkScopeAlignment,
     clearBaselineSnapshot,
     computeSessionDelta,
+    readGitChanges,
 } from '@assets/skills/only-one-apply/scripts/check-scope-alignment.js';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -66,5 +68,57 @@ describe('only-one-apply Scope Alignment Checker', () => {
         const delta = computeSessionDelta(dir, taskKey, ['old.ts', 'mutated.ts', 'new.ts']);
         clearBaselineSnapshot(dir, taskKey);
         expect(delta.sort()).toEqual(['mutated.ts', 'new.ts']);
+    });
+
+    describe('đọc thay đổi từ git', () => {
+        const RENAME_PLAN = '### 1. `[RENAME]` `docs/new/a.md`';
+
+        const createRepo = (files: string[]) => {
+            const dir = mkdtempSync(join(tmpdir(), 'only-one-scope-git-'));
+            tempDirs.push(dir);
+            const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+            mkdirSync(join(dir, 'docs/new'), { recursive: true });
+            for (const file of files) writeFileSync(join(dir, file), `${file}\n`.repeat(20), 'utf8');
+            git('init');
+            git('add', '.');
+            git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--no-verify', '-m', 'base');
+            return { dir, git };
+        };
+        const check = (plan: string, dir: string) => {
+            const { files, renames } = readGitChanges(dir);
+            return checkScopeAlignment(plan, files, renames);
+        };
+
+        it('TC-01: khớp plan khi git mv file có block [RENAME]', () => {
+            const { dir, git } = createRepo(['docs/a.md']);
+            git('mv', 'docs/a.md', 'docs/new/a.md');
+            expect(check(RENAME_PLAN, dir)).toMatchObject({ aligned: true, unexpectedFiles: [], missingFiles: [] });
+        });
+
+        it('TC-02: khớp plan khi file có dấu tiếng Việt và khoảng trắng', () => {
+            const { dir } = createRepo(['docs/tài liệu.md']);
+            writeFileSync(join(dir, 'docs/tài liệu.md'), 'changed', 'utf8');
+            expect(check('### 1. `[MODIFY]` `docs/tài liệu.md`', dir).aligned).toBe(true);
+        });
+
+        it('TC-03: khớp plan khi ghi thành cặp [DELETE] và [NEW]', () => {
+            const { dir, git } = createRepo(['docs/a.md']);
+            git('mv', 'docs/a.md', 'docs/new/a.md');
+            expect(check('### 1. `[DELETE]` `docs/a.md`\n### 2. `[NEW]` `docs/new/a.md`', dir).aligned).toBe(true);
+        });
+
+        it('TC-04: vẫn báo drift khi plan không ghi [RENAME] cho file đích', () => {
+            const { dir, git } = createRepo(['docs/a.md', 'docs/b.md']);
+            git('mv', 'docs/a.md', 'docs/new/a.md');
+            git('mv', 'docs/b.md', 'docs/new/b.md');
+            expect(check(RENAME_PLAN, dir).unexpectedFiles.sort()).toEqual(['docs/b.md', 'docs/new/b.md']);
+            expect(check('### 1. `[NEW]` `docs/new/a.md`', dir).unexpectedFiles).toContain('docs/a.md');
+        });
+
+        it('TC-05: vẫn báo drift file cũ khi đổi tên bằng mv thường', () => {
+            const { dir } = createRepo(['docs/a.md']);
+            renameSync(join(dir, 'docs/a.md'), join(dir, 'docs/new/a.md'));
+            expect(check(RENAME_PLAN, dir)).toMatchObject({ unexpectedFiles: ['docs/a.md'], missingFiles: [] });
+        });
     });
 });

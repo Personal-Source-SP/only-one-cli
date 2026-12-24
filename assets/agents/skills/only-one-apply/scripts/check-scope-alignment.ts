@@ -11,6 +11,12 @@ export interface ScopeAlignmentResult {
     missingFiles: string[];
 }
 
+export interface GitChanges {
+    files: string[];
+    /** Maps each rename source to its destination. */
+    renames: Record<string, string>;
+}
+
 export interface BaselineSnapshot {
     createdAt: string;
     files: Record<string, string>;
@@ -39,6 +45,24 @@ export function stripFencedCodeBlocks(content: string): string {
         if (!activeFence) output.push(line);
     }
     return output.join('\n');
+}
+
+export function readGitChanges(cwd: string): GitChanges {
+    // -z keeps paths unquoted and puts a rename source in its own entry after the destination.
+    const args = ['status', '--porcelain', '-z', '--renames', '-uall'];
+    const entries = execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\0').filter(Boolean);
+    const files: string[] = [];
+    const renames: Record<string, string> = {};
+    for (let i = 0; i < entries.length; i++) {
+        const file = entries[i].slice(3);
+        files.push(file);
+        if (entries[i].slice(0, 2).includes('R')) {
+            const source = entries[++i];
+            files.push(source);
+            renames[source] = file;
+        }
+    }
+    return { files, renames };
 }
 
 function hashFile(baseDir: string, relPath: string): string {
@@ -102,18 +126,24 @@ export function clearBaselineSnapshot(baseDir: string, taskKey: string): void {
     if (existsSync(file)) rmSync(file, { force: true });
 }
 
-export function checkScopeAlignment(planContent: string, actualChangedFiles: string[]): ScopeAlignmentResult {
+export function checkScopeAlignment(
+    planContent: string,
+    actualChangedFiles: string[],
+    renames: Record<string, string> = {},
+): ScopeAlignmentResult {
     const taskBlockRegex = /^### \d+\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
     const cleanContent = stripFencedCodeBlocks(planContent);
     const plannedSet = new Set<string>();
+    const renameTargets = new Set<string>();
     for (const match of cleanContent.matchAll(taskBlockRegex)) {
         plannedSet.add(normalizePath(match[2]));
+        if (match[1] === 'RENAME') renameTargets.add(normalizePath(match[2]));
     }
 
     const actualSet = new Set(actualChangedFiles.map(normalizePath).filter((p) => Boolean(p) && !p.startsWith('only-one/tasks/')));
 
     const plannedFiles = [...plannedSet];
-    const unexpectedFiles = [...actualSet].filter((file) => !plannedSet.has(file));
+    const unexpectedFiles = [...actualSet].filter((file) => !plannedSet.has(file) && !renameTargets.has(renames[file]));
     const missingFiles = plannedFiles.filter((file) => !actualSet.has(file));
 
     return {
@@ -126,11 +156,7 @@ export function checkScopeAlignment(planContent: string, actualChangedFiles: str
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || '')) {
     const args = process.argv.slice(2);
-    const rawDiff = execFileSync('git', ['status', '--porcelain', '-uall'], { encoding: 'utf8' });
-    const changed = rawDiff
-        .split(/\r?\n/)
-        .map((line) => line.slice(3).trim())
-        .filter(Boolean);
+    const { files: changed, renames } = readGitChanges(process.cwd());
 
     const capIdx = args.indexOf('--capture-baseline');
     if (capIdx !== -1 && args[capIdx + 1]) {
@@ -146,7 +172,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     }
     const baseIdx = args.indexOf('--baseline');
     const effectiveChanged = baseIdx !== -1 && args[baseIdx + 1] ? computeSessionDelta(process.cwd(), args[baseIdx + 1], changed) : changed;
-    const result = checkScopeAlignment(readFileSync(planPath, 'utf8'), effectiveChanged);
+    const result = checkScopeAlignment(readFileSync(planPath, 'utf8'), effectiveChanged, renames);
     console.log(JSON.stringify(result, null, 2));
     if (!result.aligned) process.exit(1);
 }

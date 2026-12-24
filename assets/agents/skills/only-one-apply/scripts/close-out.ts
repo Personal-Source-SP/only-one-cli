@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -7,7 +6,14 @@ import { dirname, join, resolve } from 'node:path';
 import { loadLatestSessionMetrics } from '../../../hooks/lib/hook-core.mjs';
 import type { ConceptCriterion, ImageArtifact, RuntimeSanityCheck, TokenUsageSummary } from './aggregate-evidence.js';
 import { extractPlannedTestsFromPlan, resolveTaskDir, saveEvidenceDoc } from './aggregate-evidence.js';
-import { checkScopeAlignment, clearBaselineSnapshot, computeSessionDelta, readBaselineCreatedAt } from './check-scope-alignment.js';
+import type { GitChanges } from './check-scope-alignment.js';
+import {
+    checkScopeAlignment,
+    clearBaselineSnapshot,
+    computeSessionDelta,
+    readBaselineCreatedAt,
+    readGitChanges,
+} from './check-scope-alignment.js';
 import { isLintCompanion, runFormatGate, runLintGate } from './lint-gate.js';
 
 export interface HookSessionMetrics {
@@ -288,15 +294,11 @@ export function updatePlanDocumentAtomically(
     writeFileSync(planPath, finalContent, 'utf8');
 }
 
-function getGitChangedFiles(cwd: string): string[] {
+function getGitChanges(cwd: string): GitChanges {
     try {
-        const rawDiff = execFileSync('git', ['status', '--porcelain', '-uall'], { cwd, encoding: 'utf8' });
-        return rawDiff
-            .split(/\r?\n/)
-            .map((line) => line.slice(3).trim())
-            .filter(Boolean);
+        return readGitChanges(cwd);
     } catch {
-        return [];
+        return { files: [], renames: {} };
     }
 }
 
@@ -325,12 +327,11 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         };
     }
 
-    const changedFiles = options.dryRun
-        ? []
-        : computeSessionDelta(baseDir, resolved.folderName, options.actualChangedFiles ?? getGitChangedFiles(baseDir));
+    const changes = options.actualChangedFiles ? { files: options.actualChangedFiles, renames: {} } : getGitChanges(baseDir);
+    const changedFiles = options.dryRun ? [] : computeSessionDelta(baseDir, resolved.folderName, changes.files);
 
     if (!options.skipScopeCheck && !options.dryRun) {
-        const scope = checkScopeAlignment(readFileSync(planPath, 'utf8'), changedFiles);
+        const scope = checkScopeAlignment(readFileSync(planPath, 'utf8'), changedFiles, changes.renames);
         const companions = new Set((options.lintCompanions ?? []).map((file) => file.replace(/\\/g, '/').replace(/^\.\//, '').trim()));
         const unexpectedFiles = scope.unexpectedFiles.filter(
             (file) => !companions.has(file) || !isLintCompanion(baseDir, file, scope.plannedFiles),
