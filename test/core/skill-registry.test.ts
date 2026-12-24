@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { COMBOS } from '@assets/combos/index.js';
 import { SKILLS } from '@assets/skills/index.js';
 import { describe, expect, it } from 'vitest';
 
@@ -16,15 +17,18 @@ const SDLC_SKILLS = [
     'only-one-pr-git',
     'only-one-clean',
     'only-one-note',
-    'only-one-evolve',
     'only-one-flash',
 ];
+
+// Repo-only skills: kept in the source tree, never listed for install.
+const REPO_ONLY_SKILLS = ['only-one-evolve'];
 
 const packageRoot = resolvePackageRoot(import.meta.url);
 const skillsDir = join(packageRoot, 'assets/agents/skills');
 const shippedLocalSkillNames = readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(join(skillsDir, entry.name, 'SKILL.md')))
     .map((entry) => entry.name)
+    .filter((name) => !REPO_ONLY_SKILLS.includes(name))
     .sort();
 
 const readFrontmatterName = (skillName: string): string | undefined => {
@@ -41,6 +45,17 @@ describe('skill registry integrity', () => {
 
         const localSkills = SKILLS.filter((s) => s.sourceType === 'local').map((s) => s.name);
         expect([...localSkills].sort()).toEqual(shippedLocalSkillNames);
+    });
+
+    it('TC-03: never offers repo-only skills for install', () => {
+        const comboSkills = COMBOS.flatMap(({ skills }) => skills ?? []);
+        const { files } = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { files: string[] };
+
+        for (const name of REPO_ONLY_SKILLS) {
+            expect(SKILLS.some((skill) => skill.name === name)).toBe(false);
+            expect(comboSkills).not.toContain(name);
+            expect(files).toContain(`!assets/agents/skills/${name}`);
+        }
     });
 
     it('registers i-have-adhd from latest GitHub main without a local copy', () => {

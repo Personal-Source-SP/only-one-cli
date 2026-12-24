@@ -38,6 +38,20 @@ describe('rewrite-paths', () => {
         expect(result).not.toContain('assets/agents/skills/');
     });
 
+    it('TC-01: keeps source paths that are not skill scripts', () => {
+        const input = 'Compare `assets/agents/skills/` and check that `assets/agents/skills/index.ts` exists.';
+
+        expect(rewriteSkillScriptPaths(input, '~/.claude/skills')).toBe(input);
+    });
+
+    it('TC-02: keeps the source comparison of only-one-agent-setup after install', async () => {
+        const content = await readFile('assets/agents/skills/only-one-agent-setup/SKILL.md', 'utf-8');
+
+        const result = rewriteSkillScriptPaths(content, '~/.claude/skills');
+        expect(result).toContain('every file under `assets/agents/skills/`');
+        expect(result).not.toContain('npx tsx assets/agents/skills/');
+    });
+
     it('updates installed SKILL.md on disk and skips when unchanged', async () => {
         const dir = await mkdtemp(join(tmpdir(), 'only-one-rewrite-'));
         tempDirs.push(dir);

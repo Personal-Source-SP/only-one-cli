@@ -3,7 +3,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 
-const SOURCE_SKILLS_PREFIX_RE = /assets\/agents\/skills\//g;
+// Matches only script references; other source paths must stay valid inside the only-one-cli repo.
+const SOURCE_SCRIPT_PREFIX_RE = /assets\/agents\/skills\/(?=[\w-]+\/scripts\/)/g;
 
 /**
  * Formats the installed skills root directory relative to project root (local)
@@ -26,11 +27,11 @@ export function formatSkillsRootForIde(toolSkillsDir: string, projectDir: string
  */
 export function rewriteSkillScriptPaths(content: string, skillsRoot: string): string {
     const normalized = skillsRoot.split(sep).join('/').replace(/\/+$/, '');
-    return content.replace(SOURCE_SKILLS_PREFIX_RE, `${normalized}/`);
+    return content.replace(SOURCE_SCRIPT_PREFIX_RE, `${normalized}/`);
 }
 
 /**
- * Rewrites `assets/agents/skills/` references in an installed `SKILL.md` file in place.
+ * Rewrites `assets/agents/skills/` script references in an installed `SKILL.md` file in place.
  */
 export async function rewriteInstalledSkillMd(skillDestDir: string, skillsRoot: string): Promise<boolean> {
     const skillMdPath = join(skillDestDir, 'SKILL.md');

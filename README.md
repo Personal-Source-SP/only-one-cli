@@ -36,7 +36,7 @@ After bootstrapping once with `only-one setup`, manage your workspace directly i
 - **`/only-one-doctor`**: Run read-only health & security audits (redacted secret scan, skills drift, 15 hooks, archive lint) and apply approved fixes.
 - **SDLC Workflow Skills**: `/only-one-idea`, `/only-one-plan`, `/only-one-apply`, `/only-one-debug`, `/only-one-review`, `/only-one-flash`, `/only-one-clean`, `/only-one-pr-git`, `/only-one-publish`.
 - **`/only-one-note`**: Save a skill bug, improvement, ESLint rule idea, or trending skill from any project to `~/.only-one/notes/`.
-- **`/only-one-evolve`**: Review those notes against the `only-one-cli` source and apply the upgrades you select.
+- **`/only-one-evolve`** *(this repository only, not installed by `setup`)*: Review those notes against the `only-one-cli` source and apply the upgrades you select.
 
 ## Public CLI Commands (5 Commands)
 

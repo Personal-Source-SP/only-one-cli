@@ -380,13 +380,6 @@ export const SKILLS: SkillManifest[] = [
         sourceType: 'local',
     },
     {
-        name: 'only-one-evolve',
-        version: '0.0.6',
-        description: 'Review notes saved by /only-one-note against the current source and apply the upgrades the user selects.',
-        sourceType: 'local',
-        requiredSkills: ['i-have-adhd', 'sparring-partner', 'karpathy-ste100-discipline', 'only-one-note'],
-    },
-    {
         name: 'only-one-flash',
         version: '0.0.4',
         description: 'Execute small, rapid tasks with zero disk plan footprint, clean in-chat plan, and fast verification.',
@@ -403,7 +396,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-agent-setup',
-        version: '0.0.3',
+        version: '0.0.4',
         description:
             'Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos) with a mandatory proposal approval gate.',
         sourceType: 'local',
