@@ -1,9 +1,45 @@
 # Changelog
 
-### [Unreleased]
+### [2.0.0] - 2026-12-25
+
+#### Added
+- enhance mcp health checks, update tool manifests, and improve plan and debug validation rules
+- add asset documentation readmes and parity tests
+- replace in-task improvement recording with /only-one-note and update evolve skill
+- add only-one-herdr-setup skill and update core rules
+- add herdr desktop workspace setup and layout assets
+- add close-out commit gate and archive completed tasks
+- add task-doc-validator hook files and update setup skill documentation
+- add TypeScript definitions for task document validator lib
+- add hard-gate validation for task documentation and metadata
+- introduce modular linter global ignore profiles and update sync logic
+- track and diff ESLint presets in lockfile and skill setup workflow
+- enhance linter presets for improved agent readability and code quality
+- sync cii-tms-fe eslint rules with func-style and app-router test ignores
+- update Antigravity hooks location to .agents and preserve MCP credentials on merge
+- add pre-ide-buffer-shield hook and lint-gate enforcement to only-one-apply skill
+- fallback to extensions.json for doctor checks when editor CLI fails
+- add agent combos manifest with frontend, backend, and universal setups
+- add agent skill manifests and index configuration
+
+#### Fixed
+- support gitignored files in scope alignment and validate evidence report generation
+- support git renames and paths in scope check alignment
+- detect and prevent Mermaid reserved keywords used as IDs in task docs
+- improve token usage calculation and accuracy in close-out script
+- support multiple tools in setup command target selection
 
 #### Changed
 - **Breaking**: the `/only-one-setup` skill replaces `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup`, and `/only-one-herdr-setup`.
+- consolidate individual agent, ide, eslint, and herdr setup skills into a single only-one-setup skill
+- prune completed tasks and update documentation archives
+- enhance close-out script and evidence aggregation with test verification and skipping support
+- exclude only-one-evolve from global distribution and fix skill script path rewriting
+- enhance task doc validator with wave dependency checks and strict rewrite safety rules
+- format git commit command arguments in pre-tool-dispatcher tests
+- clean up task artifacts and update documentation indexes
+- enhance statement-spacing rule to enforce multiline const separation and declaration-to-logic transitions
+- update package-lock.json dependencies
 
 #### Migration
 `--update` does not install new skills. Reinstall the `only-one-setup` combo first, then prune the old skills:
