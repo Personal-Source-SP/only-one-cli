@@ -47,7 +47,7 @@ assets/devenv/linter/
     └── i18n/                      # 1 rule
 ```
 
-Khi chạy `/only-one-eslint-setup` trên project đích:
+Khi chạy `/only-one-setup eslint` trên project đích:
 - `eslint-rules/only-one-rule/ignores/` — chứa global ignore profiles được chọn theo combo (`global` luôn bật).
 - `eslint-rules/presets/` — chứa preset được chọn theo combo.
 - `eslint-rules/rules/` — chứa custom rule mặc định từ `only-one-cli`.

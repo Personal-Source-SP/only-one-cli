@@ -25,9 +25,7 @@ affected_modules:
   - assets/agents/skills/only-one-evolve
   - assets/agents/skills/only-one-note
   - assets/agents/skills/only-one-debug
-  - assets/agents/skills/only-one-agent-setup
-  - assets/agents/skills/only-one-ide-setup
-  - assets/agents/skills/only-one-eslint-setup
+  - assets/agents/skills/only-one-setup
   - assets/agents/skills/only-one-eslint-rule
   - assets/agents/skills/only-one-doctor
   - assets/agents/skills/only-one-publish
@@ -37,7 +35,7 @@ affected_modules:
 
 ## 1. Core Value & Active Invariants
 - **Unified Entry & Size Classifier (`WF-022`)**: `/only-one-do` ([classify-size.ts](../../assets/agents/skills/only-one-do/scripts/classify-size.ts)) routes across fast (`/only-one-flash`), debug (`/only-one-debug` for unknown-cause bugfixes), and full SDLC lanes (forced `>= standard` on security/public APIs).
-- **6 Agent-First Admin & Authoring Skills (`CORE-013`)**: `/only-one-herdr-setup`, `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup` (deep `src/` filter, `presets/rules/custom`, `off`/`warn` audit, import-only `eslint.config.mjs`, 100% `error`), `/only-one-eslint-rule` (Config-First Gate, SSOT merge, 100% `error`, Before/After preview), and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`lint-skill-contracts.test.ts`, `eslint-rule-skill.test.ts`).
+- **3 Agent-First Admin & Authoring Skills (`CORE-013`)**: `/only-one-setup` (menu defaulting to `agents`, plus `ide`, `herdr`, and `eslint`; one lazy-loaded reference per run; ESLint flow: deep `src/` filter, `presets/rules/custom`, `off`/`warn` audit, import-only `eslint.config.mjs`, 100% `error`), `/only-one-eslint-rule` (Config-First Gate, SSOT merge, 100% `error`, Before/After preview), and `/only-one-doctor` (Step 0 IDE picker defaulting to `antigravity,claude`) — all enforce Proposal-First Approval Gates and Vietnamese grouped reports (`lint-skill-contracts.test.ts`, `eslint-rule-skill.test.ts`).
 - **NestJS & Next.js Dev Skills Parity (`CORE-016`)**: Migrated prose rules to ESLint, standardized `only-one-nestjs-development` (TypeORM-only, 11/11 references aligned to `cii-tms-be` real code) and `only-one-nextjs-development` (`only-one-fe` strict blueprint + a11y/client ESLint parity).
 - **Specialist Subagents & Contract Cleanup (`CORE-017`)**: Removed orphan subagent contract scripts from skills and added 5 specialist read-only subagents (11 in total).
 - **Planning & Execution (`WF-009`..`WF-025`)**:

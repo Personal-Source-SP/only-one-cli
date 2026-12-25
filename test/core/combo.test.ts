@@ -174,14 +174,16 @@ describe('prebuilt combo completeness', () => {
                 'only-one-pr-git',
                 'only-one-idea',
                 'only-one-plan',
-                'only-one-agent-setup',
-                'only-one-ide-setup',
-                'only-one-herdr-setup',
+                'only-one-setup',
                 'only-one-note',
                 'only-one-doctor',
                 'search-first',
             ]),
         );
+
+        for (const legacy of ['only-one-agent-setup', 'only-one-ide-setup', 'only-one-eslint-setup', 'only-one-herdr-setup']) {
+            expect(plan.skills).not.toContain(legacy);
+        }
     });
 
     it('contains no removed generic IDs', () => {

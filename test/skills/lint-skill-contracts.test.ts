@@ -46,22 +46,40 @@ Read only-one/rules.md and run npx tsx assets/skills/only-one-demo/scripts/run.t
         expect(missingViRule).toEqual([]);
     });
 
-    it('khóa mẫu báo cáo Tiếng Việt gom nhóm Xóa/Sửa/Thêm (1 dòng/mục) trên 4 skill setup', () => {
+    it('khóa mẫu báo cáo Tiếng Việt gom nhóm Xóa/Sửa/Thêm (1 dòng/mục) trên 4 luồng của only-one-setup', () => {
         const skillsRoot = path.resolve(process.cwd(), 'assets/agents/skills');
 
-        for (const name of ['only-one-agent-setup', 'only-one-ide-setup', 'only-one-eslint-setup', 'only-one-herdr-setup']) {
-            const content = readFileSync(path.join(skillsRoot, name, 'SKILL.md'), 'utf8');
+        for (const flow of ['agent', 'ide', 'eslint', 'herdr']) {
+            const content = readFileSync(path.join(skillsRoot, 'only-one-setup/references', `${flow}-setup.md`), 'utf8');
             expect(content).toContain('🔴 Sắp Xóa');
             expect(content).toContain('🟡 Sắp Sửa / Cập nhật');
             expect(content).toContain('🟢 Sắp Thêm mới');
             expect(content).toContain('<details>');
             expect(content).toMatch(/1 dòng riêng/i);
-            expect(lintSkill(content).valid).toBe(true);
+            expect(content).toMatch(/(STOP|Stop) and wait for explicit/);
+            // Reference files carry no frontmatter; every other skill check still applies.
+            expect(lintSkill(content).violations.filter((v) => v.type !== 'frontmatter')).toEqual([]);
         }
     });
 
-    it('only-one-herdr-setup chỉ ghi vào Herdr sau bước duyệt và luôn ghi đè khi cài', () => {
-        const skillPath = path.resolve(process.cwd(), 'assets/agents/skills/only-one-herdr-setup/SKILL.md');
+    it('only-one-setup là skill setup duy nhất, mặc định Agents và trỏ tới đủ 4 luồng', () => {
+        const skillsRoot = path.resolve(process.cwd(), 'assets/agents/skills');
+        const setupDirs = readdirSync(skillsRoot).filter((name) => /^only-one-(.+-)?setup$/.test(name));
+        expect(setupDirs).toEqual(['only-one-setup']);
+
+        const content = readFileSync(path.join(skillsRoot, 'only-one-setup/SKILL.md'), 'utf8');
+        expect(content).toContain('| 1 | `agents` (default) |');
+        expect(content).toContain('1. Agents (mặc định)');
+        expect(content).toContain('Never guess the target of an ambiguous request.');
+        expect(content).toContain('Never change files or settings before the user approves the Proposal Report.');
+
+        const links = [...content.matchAll(/\]\((references\/[^)]+)\)/g)].map(([, target]) => target);
+        expect(links).toEqual(['agent', 'ide', 'eslint', 'herdr'].map((flow) => `references/${flow}-setup.md`));
+        expect(links.filter((target) => !existsSync(path.join(skillsRoot, 'only-one-setup', target)))).toEqual([]);
+    });
+
+    it('luồng herdr chỉ ghi vào Herdr sau bước duyệt và luôn ghi đè khi cài', () => {
+        const skillPath = path.resolve(process.cwd(), 'assets/agents/skills/only-one-setup/references/herdr-setup.md');
         const content = readFileSync(skillPath, 'utf8');
         const approval = content.indexOf('STOP and wait for explicit user approval');
         const switchAway = content.indexOf('layout.switch \'{"name":"main"}\'');

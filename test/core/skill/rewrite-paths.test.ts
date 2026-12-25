@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -44,12 +44,23 @@ describe('rewrite-paths', () => {
         expect(rewriteSkillScriptPaths(input, '~/.claude/skills')).toBe(input);
     });
 
-    it('TC-02: keeps the source comparison of only-one-agent-setup after install', async () => {
-        const content = await readFile('assets/agents/skills/only-one-agent-setup/SKILL.md', 'utf-8');
+    it('TC-02: keeps the source comparison of the agents setup flow after install', async () => {
+        const content = await readFile('assets/agents/skills/only-one-setup/references/agent-setup.md', 'utf-8');
 
         const result = rewriteSkillScriptPaths(content, '~/.claude/skills');
         expect(result).toContain('every file under `assets/agents/skills/`');
         expect(result).not.toContain('npx tsx assets/agents/skills/');
+    });
+
+    it('keeps setup references free of script paths that the installer does not rewrite', async () => {
+        const dir = 'assets/agents/skills/only-one-setup/references';
+        const files = await readdir(dir);
+        expect(files.sort()).toEqual(['agent-setup.md', 'eslint-setup.md', 'herdr-setup.md', 'ide-setup.md']);
+
+        for (const file of files) {
+            const content = await readFile(join(dir, file), 'utf-8');
+            expect(rewriteSkillScriptPaths(content, '~/.claude/skills')).toBe(content);
+        }
     });
 
     it('updates installed SKILL.md on disk and skips when unchanged', async () => {

@@ -1,6 +1,6 @@
 ---
 domain: core
-version: 1.5.0
+version: 1.5.1
 triggers:
   - "*"
   - "only-one/archives/**"
@@ -52,7 +52,7 @@ triggers:
 - Ship only `dist` + `assets`; never reintroduce Go TUI, `bin/`, or `build:go` (`test/commands/no-tui-surface.test.ts`).
 
 ### CORE-013: Proposal-First Approval Gate for Admin Skills
-- **MUST_DO**: `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup`, `/only-one-herdr-setup`, `/only-one-doctor` must run read-only preview (`--dry-run --json`), show a proposal table, and await explicit user approval before mutating files.
+- **MUST_DO**: skill `/only-one-setup` (all 4 flows) and `/only-one-doctor` must run read-only preview (`--dry-run --json`), show a proposal table, and await explicit user approval before mutating files.
 
 ### CORE-014: Knowledge Graph Budgets & Inverse Pyramid Gate `[ENFORCED BY SCRIPT]`
 - **MUST_DO**: Route AST-checkable coding rules to ESLint v9 (`assets/devenv/linter/rules/<stack>/`) instead of Markdown; keep `INDEX.md <= 2.5 KB`, `rules/*.md <= 4 KB`, `archives/*.md <= 10 KB` (`auto-archive.ts --lint`).

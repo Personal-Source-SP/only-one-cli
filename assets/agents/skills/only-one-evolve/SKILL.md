@@ -114,7 +114,7 @@ Hand off with a ready-to-copy command, and keep the note pending, when an item n
    - `applied`: The change is in the source and its checks pass. Put the asset and version in `--reason`.
    - `rejected`: The user agreed to `⚪ Đã có` or `🔴 Bỏ qua`. Put the reason in `--reason`.
 2. Leave every other note pending.
-3. Report in Vietnamese: applied, rejected, and still pending. Remind the user to run `/only-one-agent-setup` to update the installed skills.
+3. Report in Vietnamese: applied, rejected, and still pending. Remind the user to run `/only-one-setup agents` to update the installed skills.
 
 ---
 

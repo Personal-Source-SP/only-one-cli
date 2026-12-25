@@ -10,7 +10,7 @@ description: MUST use when creating, modifying, reviewing, or refactoring NestJS
 This skill enforces enterprise architectural standards, patterns, and reuse-first principles across NestJS backend services.
 
 ## Deterministic ESLint Enforcement (`assets/devenv/linter/combos.json` — `nestjs-api`)
-- `[ENFORCED BY ESLINT]`: `architecture/architectural-boundaries`, `typescript/member-ordering`, `clean-code/async-safety`, `architecture/nestjs-structure`, `nestjs/layer-boundaries`, `nestjs/controller-conventions`, `nestjs/class-member-ordering`, `nestjs/dto-layout`, `nestjs/enum-conventions`, `nestjs/profile-conventions`, `nestjs/blueprint-base-classes`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, `tests/tests-folder-layout`. Run `/only-one-eslint-setup` to enable them.
+- `[ENFORCED BY ESLINT]`: `architecture/architectural-boundaries`, `typescript/member-ordering`, `clean-code/async-safety`, `architecture/nestjs-structure`, `nestjs/layer-boundaries`, `nestjs/controller-conventions`, `nestjs/class-member-ordering`, `nestjs/dto-layout`, `nestjs/enum-conventions`, `nestjs/profile-conventions`, `nestjs/blueprint-base-classes`, `nestjs/no-types-in-service`, `nestjs/no-hardcoded-exception-string`, `tests/tests-folder-layout`. Run `/only-one-setup eslint` to enable them.
 - `[REPO STRUCTURE GATE]`: Run `npx tsx scripts/check-structure.ts` before reporting completion. Stop and ask the user before creating any directory outside the Strict Blueprint allowlist.
 - **Placement Map (Edit in place, never place elsewhere)**:
   - Foundation (`src/`): `common/`, `constant/`, `database/`, `decorators/`, `exceptions/`, `filters/`, `guards/`, `interceptors/`, `interfaces/`, `shared/`, `types/` (exclude `migrations/` from the common catalog).

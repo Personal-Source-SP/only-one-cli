@@ -1,16 +1,8 @@
----
-name: only-one-eslint-setup
-description: Agent-First ESLint v9 setup skill profiling stack, package.json, and src/ structure to sync minimal presets/ + rules/ + protected custom/ with import-only eslint.config.mjs.
----
-
 # Only-One ESLint Setup (Deterministic Linter Governance Skill)
 
 ## Overview
 
 This skill profiles the target repository (`package.json`, `src/` structure, existing `eslint.config.*`), selects only the necessary `presets/` and `rules/` for that codebase at strict `error` severity, protects `eslint-rules/custom/`, and wires an import-only `eslint.config.mjs` after explicit user approval.
-
-## Mandatory Output Skill
-Before the first user-visible response, read and activate `i-have-adhd`. Keep it active throughout this workflow.
 
 ## Core Invariant: Proposal-First Approval Gate
 NEVER copy ESLint rules or edit `eslint.config.*` before presenting a `[ADD]`/`[UPDATE]`/`[DELETE]` proposal and receiving explicit user approval.

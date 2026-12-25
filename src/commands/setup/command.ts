@@ -98,7 +98,7 @@ export function createSetupCommand(deps: ProgramDeps): Command {
                 `  ${COLORS.cli.command('$ only-one setup --update --prune --global')}\n\n` +
                 `${COLORS.cli.header('Notes:')}\n` +
                 `  - ${COLORS.dim('Use --dry-run --json to preview exact changes before applying with --yes --json.')}\n` +
-                `  - ${COLORS.dim('For chat-driven management with approval gates, invoke /only-one-agent-setup.')}`,
+                `  - ${COLORS.dim('For chat-driven management with approval gates, invoke /only-one-setup.')}`,
         )
         .action(async (pathArg: string | undefined, options: SetupCommandOptions) => {
             if (options.herdr) {

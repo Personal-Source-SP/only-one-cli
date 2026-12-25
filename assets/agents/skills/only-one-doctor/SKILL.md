@@ -48,7 +48,7 @@ Present the Vietnamese grouped health report below. Put every finding on 1 dòng
 #### ⚠️ Cảnh báo / Cần cập nhật (`Y` mục)
 | # | Hạng mục | Nhóm | Chi tiết | Đề xuất khắc phục |
 | :-: | :--- | :--- | :--- | :--- |
-| 2 | `<name>` | `Skills / Hooks / Subagents / Archives / IDE` | `<Thiếu hoặc lệch phiên bản>` | `<Gợi ý /only-one-agent-setup hoặc /only-one-clean>` |
+| 2 | `<name>` | `Skills / Hooks / Subagents / Archives / IDE` | `<Thiếu hoặc lệch phiên bản>` | `<Gợi ý /only-one-setup agents hoặc /only-one-clean>` |
 
 <details>
 <summary>✅ Đã đạt (X mục — bấm để xem)</summary>

@@ -286,13 +286,13 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-nestjs-development',
-        version: '0.0.6',
+        version: '0.0.7',
         description: 'Use for NestJS development with selectively loaded architecture references.',
         sourceType: 'local',
     },
     {
         name: 'only-one-nextjs-development',
-        version: '0.0.6',
+        version: '0.0.7',
         description: 'Use for Next.js and React development with selectively loaded references.',
         sourceType: 'local',
     },
@@ -395,42 +395,18 @@ export const SKILLS: SkillManifest[] = [
         requiredSkills: ['i-have-adhd', 'karpathy-ste100-discipline'],
     },
     {
-        name: 'only-one-agent-setup',
-        version: '0.0.4',
-        description:
-            'Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos) with a mandatory proposal approval gate.',
-        sourceType: 'local',
-        requiredSkills: ['i-have-adhd'],
-    },
-    {
-        name: 'only-one-ide-setup',
-        version: '0.0.2',
-        description:
-            'Agent-First DevEnv setup skill for syncing editor settings, extensions, and Git/shell profiles with a mandatory proposal approval gate.',
-        sourceType: 'local',
-        requiredSkills: ['i-have-adhd'],
-    },
-    {
-        name: 'only-one-herdr-setup',
+        name: 'only-one-setup',
         version: '0.0.1',
         description:
-            'Agent-First setup skill for installing, updating, or removing the only-one workspace layout in Herdr Desktop with a mandatory proposal approval gate.',
+            'Single Agent-First setup skill for AI agent assets (default), IDE settings, ESLint v9, and Herdr Desktop with a mandatory proposal approval gate.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },
     {
         name: 'only-one-doctor',
-        version: '0.0.2',
+        version: '0.0.3',
         description:
             'Agent-First health and security auditor checking skills drift, hooks, MCP servers, subagents, archive lint, and redacted secret leaks.',
-        sourceType: 'local',
-        requiredSkills: ['i-have-adhd'],
-    },
-    {
-        name: 'only-one-eslint-setup',
-        version: '0.0.5',
-        description:
-            'Agent-First ESLint v9 setup skill profiling stack, package.json, and src/ structure to sync minimal presets/ + rules/ + protected custom/ with import-only eslint.config.mjs.',
         sourceType: 'local',
         requiredSkills: ['i-have-adhd'],
     },

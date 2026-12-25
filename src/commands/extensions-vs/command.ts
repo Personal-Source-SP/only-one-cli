@@ -31,7 +31,7 @@ export function createExtensionsVsCommand(deps: ProgramDeps): Command {
                 `${COLORS.cli.header('Notes:')}\n` +
                 `  - ${COLORS.dim('If no --editors option is provided, an interactive prompt will allow you to select which editors to sync (if supported by terminal).')}\n` +
                 `  - ${COLORS.dim('Requires the corresponding editor CLI tool (e.g. `code` or `cursor`) to be installed and available in the system PATH.')}\n` +
-                `  - ${COLORS.dim('For chat-driven IDE setup with approval gates, invoke /only-one-ide-setup.')}`,
+                `  - ${COLORS.dim('For chat-driven IDE setup with approval gates, invoke /only-one-setup ide.')}`,
         );
     cmd.action(async (extensionsArg?: string | ExtensionsVsCommandOptions, rawOptions?: ExtensionsVsCommandOptions) => {
         const options: ExtensionsVsCommandOptions =

@@ -30,9 +30,11 @@ only-one doctor --security --json
 
 After bootstrapping once with `only-one setup`, manage your workspace directly in chat with mandatory **Proposal-First Approval Gates** (preview → approve → execute):
 
-- **`/only-one-agent-setup`**: Install, sync, update, or prune skills, rules, hooks, MCPs, sub-agents, and combos.
-- **`/only-one-ide-setup`**: Sync VS Code / Cursor / Antigravity `settings.json`, extensions, and Git/shell profiles.
-- **`/only-one-herdr-setup`**: Install, update, or remove the `only-one` layout in Herdr Desktop, then open and check it. Each install replaces local edits to that layout and keeps a backup.
+- **`/only-one-setup`**: Ask what to set up, then run one flow. Name a target to skip the menu, for example `/only-one-setup eslint`.
+  - `agents` (default): Install, sync, update, or prune skills, rules, hooks, MCPs, sub-agents, and combos.
+  - `ide`: Sync VS Code / Cursor / Antigravity `settings.json`, extensions, and Git/shell profiles.
+  - `eslint`: Sync ESLint v9 presets and rules that match the project stack.
+  - `herdr`: Install, update, or remove the `only-one` layout in Herdr Desktop, then open and check it. Each install replaces local edits to that layout and keeps a backup.
 - **`/only-one-doctor`**: Run read-only health & security audits (redacted secret scan, skills drift, 15 hooks, archive lint) and apply approved fixes.
 - **SDLC Workflow Skills**: `/only-one-idea`, `/only-one-plan`, `/only-one-apply`, `/only-one-debug`, `/only-one-review`, `/only-one-flash`, `/only-one-clean`, `/only-one-pr-git`, `/only-one-publish`.
 - **`/only-one-note`**: Save a skill bug, improvement, ESLint rule idea, or trending skill from any project to `~/.only-one/notes/`.

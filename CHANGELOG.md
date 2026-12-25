@@ -1,5 +1,17 @@
 # Changelog
 
+### [Unreleased]
+
+#### Changed
+- **Breaking**: the `/only-one-setup` skill replaces `/only-one-agent-setup`, `/only-one-ide-setup`, `/only-one-eslint-setup`, and `/only-one-herdr-setup`.
+
+#### Migration
+`--update` does not install new skills. Reinstall the `only-one-setup` combo first, then prune the old skills:
+```bash
+only-one setup --combo only-one-setup --global
+only-one setup --update --prune --global
+```
+
 ### [1.1.1] - 2026-12-20
 
 #### Added

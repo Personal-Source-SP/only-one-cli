@@ -56,7 +56,7 @@ only-one extensions-vs --editors cursor
 
 - Khi trùng key, giá trị trong repo được ưu tiên. Key chỉ có trên máy bạn được giữ lại.
 - `extensions-vs --prune` gỡ mọi extension không có trong danh sách. Hãy kiểm tra trước khi dùng.
-- Hai lệnh này không có `--dry-run`. Muốn xem đề xuất trước, dùng `/only-one-ide-setup`.
+- Hai lệnh này không có `--dry-run`. Muốn xem đề xuất trước, dùng `/only-one-setup ide`.
 
 ---
 

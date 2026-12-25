@@ -64,7 +64,7 @@ export function createProgram(deps: ProgramDeps) {
                 `  ${COLORS.cli.command('$ only-one extensions-vs --editors cursor')}          # Sync IDE extensions\n` +
                 `  ${COLORS.cli.command('$ only-one git --snippets nvm,git-alias')}            # Sync shell profiles (.bashrc/.zshrc)\n\n` +
                 `${COLORS.cli.header('Notes:')}\n` +
-                `  - After bootstrap, manage daily workflows directly in chat via /only-one-agent-setup, /only-one-ide-setup, and /only-one-doctor.\n` +
+                `  - After bootstrap, manage daily workflows directly in chat via /only-one-setup and /only-one-doctor.\n` +
                 `  - Run ${COLORS.cli.command('only-one <command> --help')} for detailed options on each command.`,
         );
 

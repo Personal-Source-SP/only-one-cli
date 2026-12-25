@@ -26,7 +26,7 @@ export const COMBOS: ComboManifest[] = [
     },
     {
         id: 'only-one-setup',
-        version: '0.0.32',
+        version: '0.0.33',
         name: 'Only One Universal Setup',
         description:
             'Stack-agnostic end-to-end SDLC and MCP toolkit: Ideation, dual-layer planning, quality gates, security, testing, review, and PR automation',
@@ -89,10 +89,7 @@ export const COMBOS: ComboManifest[] = [
             'only-one-note',
             'only-one-pr-git',
             'only-one-publish',
-            'only-one-agent-setup',
-            'only-one-ide-setup',
-            'only-one-herdr-setup',
-            'only-one-eslint-setup',
+            'only-one-setup',
             'only-one-eslint-rule',
             'only-one-doctor',
         ],

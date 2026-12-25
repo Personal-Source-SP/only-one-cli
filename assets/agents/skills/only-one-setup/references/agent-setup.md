@@ -1,8 +1,3 @@
----
-name: only-one-agent-setup
-description: Agent-First setup skill for managing AI agent assets (skills, rules, hooks, MCPs, subagents, combos, packages) with a mandatory proposal approval gate.
----
-
 # Only-One Agent Setup (Agent Workspace Manager)
 
 ## Overview
@@ -10,7 +5,7 @@ Manages AI agent workspace and global assets (`skills`, `rules`, `hooks`, `mcps`
 
 ## Scope Boundary
 - **In-Scope**: Skills, Rules, Hooks, MCP servers, Sub-agents, Combos, and Packages (`only-one setup`).
-- **Out-of-Scope**: VS Code / Cursor / Antigravity `settings.json`, editor extensions, or Git/shell profiles → redirect the user to **`/only-one-ide-setup`**.
+- **Out-of-Scope**: VS Code / Cursor / Antigravity `settings.json`, editor extensions, or Git/shell profiles → suggest **`/only-one-setup ide`**.
 
 ## Core Rule — Proposal-First Approval Gate (MANDATORY)
 - **NEVER** mutate workspace or global IDE agent files before presenting a Proposal Report and receiving explicit user approval.
@@ -83,6 +78,6 @@ STOP and wait for explicit user approval before running any command.
 
 ## Guardrails
 - Never pass `--yes` before explicit user approval of the dry-run proposal.
-- Keep IDE settings, extensions, and shell profiles out of scope and redirect those requests to `/only-one-ide-setup`.
+- Keep IDE settings, extensions, and shell profiles out of scope and suggest `/only-one-setup ide`.
 - Never bypass `only-one setup --dry-run --json` or mutate lockfiles manually.
 - **Mandatory Vietnamese Output**: Write chat proposals and reports in Vietnamese; keep symbols, paths, and commands in English.

@@ -6,7 +6,7 @@ triggers:
   - "assets/agents/herdr/**"
   - "src/core/herdr/**"
   - "src/commands/setup/herdr.ts"
-  - "assets/agents/skills/only-one-herdr-setup/**"
+  - "assets/agents/skills/only-one-setup/references/herdr-setup.md"
 archived_at: 2026-12-24T23:11:55+07:00
 status: active
 references:
@@ -16,7 +16,7 @@ affected_modules:
   - assets/agents/herdr
   - src/core/herdr
   - src/commands/setup/herdr.ts
-  - assets/agents/skills/only-one-herdr-setup
+  - assets/agents/skills/only-one-setup
 ---
 
 # Archive: Herdr Workspace Layout & Only-One Board
@@ -24,7 +24,7 @@ affected_modules:
 ## 1. Core Value
 - One Herdr Desktop window shows agents, the `only-one` board, project files, and Git.
 - The `only-one` folder is the only source of state; the board derives task status from its documents.
-- `/only-one-herdr-setup` installs, updates, removes, opens, and checks the layout after one approval (`CORE-013`).
+- `/only-one-setup herdr` installs, updates, removes, opens, and checks the layout after one approval (`CORE-013`).
 
 ## 2. Active Invariants
 - **Shipped items** ([manifest.json](../../assets/agents/herdr/manifest.json)): mod `only-one-workspace`, layout `only-one.json`, and third-party mod `better-changes` pinned by commit hash. Tested with Herdr `0.1.18`.
@@ -39,7 +39,7 @@ affected_modules:
 ## 3. Flow
 ```mermaid
 flowchart LR
-    Skill["/only-one-herdr-setup"] --> Preview["setup --herdr --dry-run --json"]
+    Skill["/only-one-setup herdr"] --> Preview["setup --herdr --dry-run --json"]
     Preview --> Approve{"User approves?"}
     Approve -->|"no"| Halt["Nothing changes"]
     Approve -->|"yes"| Write["Backup, write, herdr-app check"]

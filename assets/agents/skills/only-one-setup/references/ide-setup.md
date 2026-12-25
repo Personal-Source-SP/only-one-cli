@@ -1,8 +1,3 @@
----
-name: only-one-ide-setup
-description: Agent-First DevEnv setup skill for syncing VS Code, Cursor, and Antigravity editor settings, extensions, and Git/shell profiles with a mandatory proposal approval gate.
----
-
 # Only-One IDE Setup (Editor & DevEnv Manager)
 
 ## Overview
@@ -10,7 +5,7 @@ Inspects and syncs editor `settings.json`, IDE extensions, and Git/shell profile
 
 ## Scope Boundary
 - **In-Scope**: Editor `settings.json` (`only-one setting-vs`), IDE extensions (`only-one extensions-vs`), and Git Bash / `.bashrc` / `.zshrc` profiles (`only-one git`).
-- **Out-of-Scope**: AI Agent skills, rules, hooks, MCPs, subagents, or combos → redirect the user to **`/only-one-agent-setup`**.
+- **Out-of-Scope**: AI Agent skills, rules, hooks, MCPs, subagents, or combos → suggest **`/only-one-setup agents`**.
 
 ## Core Rule — Proposal-First Approval Gate (MANDATORY)
 - **NEVER** modify user editor `settings.json`, install extensions, or overwrite `.bashrc`/`.zshrc` without presenting a Proposal Report and receiving explicit user approval.
@@ -66,6 +61,6 @@ STOP and wait for explicit user approval before running any command.
 ## Guardrails
 - Never mutate `settings.json`, install/prune extensions, or overwrite shell profiles before explicit user approval.
 - Never pass `--prune` to `extensions-vs` without explicit user opt-in (risk of removing user-installed personal extensions).
-- Keep AI agent assets (skills, rules, hooks, MCPs, subagents, combos) out of scope and redirect those requests to `/only-one-agent-setup`.
+- Keep AI agent assets (skills, rules, hooks, MCPs, subagents, combos) out of scope and suggest `/only-one-setup agents`.
 - Never execute unapproved commands or silently swallow CLI errors.
 - **Mandatory Vietnamese Output**: Write IDE sync proposals and chat reports in Vietnamese; keep symbols, paths, and commands in English.

@@ -51,7 +51,7 @@ only-one git bash --all
 ```
 
 - CLI ghi nội dung vào khối `ONLY-ONE-GIT` trong file profile. Phần bên ngoài khối được giữ nguyên.
-- Lệnh này không có `--dry-run`. Muốn xem đề xuất trước, dùng `/only-one-ide-setup`.
+- Lệnh này không có `--dry-run`. Muốn xem đề xuất trước, dùng `/only-one-setup ide`.
 
 ---
 

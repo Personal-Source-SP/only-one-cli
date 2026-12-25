@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import { SKILLS } from '@assets/skills/index.js';
 import { describe, expect, it } from 'vitest';
 
+import type { ProgramDeps } from '@/cli/deps.js';
 import { recordInstalledAssetsBatch } from '@/core/assets/lockfile.js';
 import { applyAssetUpdates, inspectAssetUpdates, pruneAssetUpdates } from '@/core/assets/sync.js';
+import { installSkills } from '@/core/skill/index.js';
 
 describe('Asset Synchronization & Reconciliation', () => {
     it('identifies up-to-date and outdated assets in target project', async () => {
@@ -163,6 +165,44 @@ describe('Asset Synchronization & Reconciliation', () => {
             expect(existsSync(agySkillDir)).toBe(false);
         } finally {
             await rm(fakeHome, { force: true, recursive: true });
+        }
+    });
+
+    it('replaces the 4 legacy setup skills when only-one-setup is installed before prune', async () => {
+        const cwd = await mkdtemp(join(tmpdir(), 'sync-test-setup-migration-'));
+        const legacyIds = ['only-one-agent-setup', 'only-one-ide-setup', 'only-one-eslint-setup', 'only-one-herdr-setup'];
+        const skillsRoot = join(cwd, '.claude/skills');
+
+        try {
+            for (const id of legacyIds) {
+                await mkdir(join(skillsRoot, id), { recursive: true });
+                await writeFile(join(skillsRoot, id, 'SKILL.md'), `# ${id}`);
+            }
+
+            await recordInstalledAssetsBatch(
+                cwd,
+                legacyIds.map((id) => ({ id, type: 'skills' as const, version: '0.0.1' })),
+            );
+
+            await installSkills({
+                projectDir: cwd,
+                skillNames: ['only-one-setup'],
+                deps: { cwd, stdout: () => {} } as unknown as ProgramDeps,
+                selectedTools: [{ value: 'claude', name: 'Claude Code', skillsDir: '.claude' }],
+            });
+
+            const inspect = await inspectAssetUpdates(cwd);
+            expect(inspect.removed.map(({ id }) => id).sort()).toEqual([...legacyIds].sort());
+
+            const result = await pruneAssetUpdates(cwd, inspect.removed);
+            expect(result.failed).toEqual([]);
+            expect(legacyIds.filter((id) => existsSync(join(skillsRoot, id)))).toEqual([]);
+
+            for (const file of ['SKILL.md', 'references/agent-setup.md', 'references/ide-setup.md']) {
+                expect(existsSync(join(skillsRoot, 'only-one-setup', file))).toBe(true);
+            }
+        } finally {
+            await rm(cwd, { force: true, recursive: true });
         }
     });
 });

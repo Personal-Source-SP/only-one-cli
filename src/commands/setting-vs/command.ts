@@ -31,7 +31,7 @@ export function createSettingVsCommand(deps: ProgramDeps): Command {
                 `${COLORS.cli.header('Notes:')}\n` +
                 `  - ${COLORS.dim('If no --editors option is provided, an interactive prompt will allow you to select which editors to sync (if supported by terminal).')}\n` +
                 `  - ${COLORS.dim('Modifies the global user settings.json of the selected editor applications on your OS.')}\n` +
-                `  - ${COLORS.dim('For chat-driven IDE setup with approval gates, invoke /only-one-ide-setup.')}`,
+                `  - ${COLORS.dim('For chat-driven IDE setup with approval gates, invoke /only-one-setup ide.')}`,
         );
     cmd.action(async (settingsArg?: string | SettingVsCommandOptions, rawOptions?: SettingVsCommandOptions) => {
         const options: SettingVsCommandOptions = typeof settingsArg === 'object' && settingsArg !== null ? settingsArg : (rawOptions ?? {});

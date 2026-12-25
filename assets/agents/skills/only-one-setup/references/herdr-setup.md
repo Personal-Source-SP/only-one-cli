@@ -1,8 +1,3 @@
----
-name: only-one-herdr-setup
-description: Agent-First setup skill for installing, updating, or removing the only-one workspace layout in Herdr Desktop, then opening and checking it, with a mandatory proposal approval gate.
----
-
 # Only-One Herdr Setup (Herdr Desktop Workspace Manager)
 
 ## Overview
@@ -11,10 +6,7 @@ Installs, updates, or removes the `only-one` layout and its mods in Herdr Deskto
 ## Scope Boundary
 - **In-Scope**: The items that `only-one setup --herdr` manages: the `only-one` layout, the `only-one-workspace` mod, and the `better-changes` mod.
 - **Out-of-Scope**: Installing Herdr Desktop, customizing the layout, and the user's own layouts, mods, or `keys.json`.
-- AI agent assets → redirect the user to **`/only-one-agent-setup`**. Editor settings → redirect the user to **`/only-one-ide-setup`**.
-
-## Mandatory Output Skill
-Before the first user-visible response, read and activate `i-have-adhd`. Keep it active throughout this workflow.
+- AI agent assets → suggest **`/only-one-setup agents`**. Editor settings → suggest **`/only-one-setup ide`**.
 
 ## Core Rules
 - **Proposal-First Approval Gate**: Never write to Herdr before the user approves the Proposal Report. Ask once, then run to the end.

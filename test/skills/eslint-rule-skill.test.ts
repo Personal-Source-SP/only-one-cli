@@ -37,8 +37,8 @@ describe('ESLint Skills & Rule Authoring Contract', () => {
         expect(template).toContain('export default ');
     });
 
-    it('aligns only-one-eslint-setup, proposal template, and scaffold-linter-rule with 6 CLI groups and custom', async () => {
-        const setupDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-eslint-setup/SKILL.md'), 'utf-8');
+    it('aligns the eslint setup flow, proposal template, and scaffold-linter-rule with 6 CLI groups and custom', async () => {
+        const setupDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-setup/references/eslint-setup.md'), 'utf-8');
         expect(setupDoc).toContain('tests');
         expect(setupDoc).toContain('custom');
         expect(setupDoc).toContain('untrackedLocalRules');
@@ -63,8 +63,8 @@ describe('ESLint Skills & Rule Authoring Contract', () => {
         await expect(fs.access(outPath)).resolves.toBeUndefined();
     });
 
-    it('enforces deep src filtering, 3-folder layout, import-only config, and 100% error audit in only-one-eslint-setup', async () => {
-        const setupDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-eslint-setup/SKILL.md'), 'utf-8');
+    it('enforces deep src filtering, 3-folder layout, import-only config, and 100% error audit in the eslint setup flow', async () => {
+        const setupDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-setup/references/eslint-setup.md'), 'utf-8');
         expect(setupDoc).toContain('eslint-rules/presets/');
         expect(setupDoc).toContain('eslint-rules/rules/');
         expect(setupDoc).toContain('eslint-rules/custom/');
@@ -73,9 +73,6 @@ describe('ESLint Skills & Rule Authoring Contract', () => {
         expect(setupDoc).toContain('src/');
         expect(setupDoc).not.toContain('<warn|error>');
         expect(setupDoc).not.toContain('--severity <warn|error>');
-
-        const setupSkill = SKILLS.find((s) => s.name === 'only-one-eslint-setup');
-        expect(setupSkill?.version).not.toBe('0.0.2');
     });
 
     it('enforces Config-First Gate, SSOT merge, zero warn, and separated presets vs rules in only-one-eslint-rule', async () => {

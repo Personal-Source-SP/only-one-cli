@@ -53,10 +53,7 @@ assets/agents/skills/
 
 | Skill | Vai trò |
 | :--- | :--- |
-| [`only-one-agent-setup`](only-one-agent-setup/SKILL.md) | Cài và đồng bộ skill, rule, hook, MCP, subagent |
-| [`only-one-ide-setup`](only-one-ide-setup/SKILL.md) | Đồng bộ cấu hình editor, extension và shell |
-| [`only-one-herdr-setup`](only-one-herdr-setup/SKILL.md) | Cài layout `only-one` cho Herdr Desktop |
-| [`only-one-eslint-setup`](only-one-eslint-setup/SKILL.md) | Cài bộ ESLint theo stack của dự án |
+| [`only-one-setup`](only-one-setup/SKILL.md) | Chọn và cài một loại: Agents (mặc định), IDE, ESLint hoặc Herdr |
 | [`only-one-eslint-rule`](only-one-eslint-rule/SKILL.md) | Viết mới hoặc nâng cấp ESLint rule |
 | [`only-one-doctor`](only-one-doctor/SKILL.md) | Kiểm tra sức khỏe và bảo mật của môi trường agent |
 
@@ -138,7 +135,7 @@ only-one setup --skill only-one-note --tool claude --global --yes
 ```
 
 - Skill đã cài sẽ được giữ nguyên. Thêm `--force` để ghi đè bằng bản mới.
-- Muốn agent đề xuất và chờ duyệt trước khi cài, dùng `/only-one-agent-setup`.
+- Muốn agent đề xuất và chờ duyệt trước khi cài, dùng skill `/only-one-setup`.
 
 ---
 

@@ -50,7 +50,7 @@ herdr-app do layout.switch '{"name":"only-one"}'
 ```
 
 - File bị thay thế được lưu trong `~/.config/herdr-app/only-one-backups/`.
-- Muốn agent hướng dẫn từng bước, dùng `/only-one-herdr-setup`.
+- Muốn agent hướng dẫn từng bước, dùng `/only-one-setup herdr`.
 
 ---
 
