@@ -7,7 +7,7 @@ triggers:
   - "assets/agents/skills/**"
   - "only-one/tasks/**"
   - "only-one/INDEX.md"
-archived_at: 2026-12-24T23:11:55+07:00
+archived_at: 2026-12-25T22:34:49+07:00
 status: active
 references:
   - only-one/archives/refactor-dev-skills-standards.md
@@ -42,9 +42,11 @@ affected_modules:
   - `only-one-idea`: Reads `INDEX.md`, runs Doubt Cycle (`<= 3` cycles), scaffolds `only-one/tasks/YYYYMMDDHHmm-<slug>/concept.md` via [scaffold-concept.ts](../../assets/agents/skills/only-one-idea/scripts/scaffold-concept.ts).
   - `only-one-plan` / `only-one-debug`: Unified 4-section contract (`Directory`, `Story Board`, `Test Matrix 3.1/3.2`, `File Changes` with `Patterns to Mirror` and `Wave`/`Track QA|Dev`); templates isolated in `assets/*-template.md`; shared zero-dep `task-doc-validator.mjs` enforces schema + static Mermaid rules via `validate-{concept,plan,debug,review}.ts` and `pre:validate-task-doc` (`minimal`, `fail-closed`; Mermaid-only on partial `Edit`); `/only-one-plan` enforces Static-Only planning (keeps Unified Diffs, forbids test/build/lint/trial runs) with Smart Apply Mode Picker (`apply_mode`); `/only-one-debug` ends with concise Vietnamese summary + 1-line copyable `/only-one-apply` block (`plan-and-debug-contracts.test.ts`, `task-doc-validator.test.ts`).
   - `only-one-apply`: Dual-engine waves, Builder/Tester separation (3-retry Red Loop), `worktree-runner.ts` (`recommendApplyMode`, `createLocalBranch`, safe `mergeWorktreeBack`, parallel task overlap detection & isolated worktree branch + auto-PR), `stripFencedCodeBlocks` + out-of-repo Baseline Snapshot (file + SHA-256 delta scope check), and **Atomic Close-Out Gate** via [close-out.ts](../../assets/agents/skills/only-one-apply/scripts/close-out.ts):
-    - **Scope**: Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`) and compares the baseline delta with the plan. `readGitChanges` parses `git status --porcelain -z --renames -uall`, so `git mv` matches `[RENAME]`. A plain `mv` without staging still reports the old file as drift.
+    - **Scope**: Resolves `YYYYMMDDHHmm-<slug>` (`resolveTaskDir`) and compares the baseline delta with the plan. `readGitChanges` parses `git status --porcelain -z --renames -uall` (so `git mv` matches `[RENAME]`) and checks `git check-ignore -z --stdin` on planned files absent from `git status` so processed `.gitignore` files pass while untouched ones still report `missing`.
+    - **All-Gates-Together**: `close-out.ts` collects scope, test, lint, and format failures in one run instead of stopping at the first failing gate.
     - **Test Gate**: Every Test ID in the Section 3 matrix needs a result from `--verified "TC-01"` or `--skipped "TC-02=reason"`. A skip yields `status: partial` and `PARTIALLY VERIFIED` in `evidence.md`. The gate trusts the agent's declaration, and `--passed < --total` does not block close-out.
     - **Lint & Format Gates** ([lint-gate.ts](../../assets/agents/skills/only-one-apply/scripts/lint-gate.ts)): Read-only ESLint and `prettier --check` on changed JS/TS files; `--lint-companion` only for a new `index.*` beside planned files. Antigravity fixes through `edit_file`; other tools may use `--fix` and `--write`.
+    - **Generated Evidence Guard**: `pre:pre-commit-quality` in [pre-tool-dispatcher.mjs](../../assets/agents/hooks/pre-tool-dispatcher.mjs) validates `evidence.md` frontmatter via `GENERATED_EVIDENCE_REGEX` (`task_slug`, `status: verified|partial`, `verified_at`); `only-one-apply/SKILL.md` forbids hand-writing or editing `evidence.md`.
     - **Tokens**: Claude Code reads its own session transcript (`CLAUDE_CODE_SESSION_ID`), never an Antigravity one. Only usage after the baseline counts; missing data falls back to `~est`.
     - **Output**: Writes `evidence.md` and returns `planPatch` for one IDE `edit_file` update (`--write-plan` opt-in for CI).
     - **No auto-commit**: `current-branch` and `new-branch` never run `git add`, `commit`, or `push`; only `worktree-*` modes commit.
