@@ -249,6 +249,8 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
 3. **Atomic Close-Out Gate (Fail-Closed)**:
    - BẮT BUỘC chạy `scripts/close-out.ts` trước khi in Walkthrough để kiểm tra scope, chạy ESLint và Prettier, đo token Hybrid (`exact` / `~est`), sinh `evidence.md`, và trả về `planPatch`.
    - Sau khi `close-out.ts` trả về `ok: true`, Main Agent dùng IDE `edit_file` cập nhật `plan.md` đúng 1 lần theo `planPatch` (`status: done`, `completed_at`, `[x]`, link `evidence.md`).
+   - `close-out.ts` báo lỗi scope, test, lint và format trong một lần. Sửa hết lỗi, rồi chạy lại cho đến khi `ok: true`.
+   - Cấm tự viết hoặc sửa `evidence.md`; `pre:pre-commit-quality` chặn file không do `close-out.ts` sinh ra.
    - Cấm tự đánh dấu `status: done` thủ công nếu `close-out.ts` trả về lỗi hoặc thiếu `evidence.md` (`pre:pre-commit-quality` sẽ chặn `git commit` nếu stage code kèm `plan.md` còn `status: planned` hoặc `status: done` thiếu `evidence.md`).
    - Chỉ tạo thư mục `evidence/` khi có tệp ảnh `.png`.
    - Truyền `--verified` cho Test ID đã chạy và đạt trong phiên này; truyền `--skipped` kèm lý do cho ID chưa chạy.

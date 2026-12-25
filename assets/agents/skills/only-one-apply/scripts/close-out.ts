@@ -12,7 +12,7 @@ import {
     clearBaselineSnapshot,
     computeSessionDelta,
     readBaselineCreatedAt,
-    readGitChanges,
+    readScopeChanges,
 } from './check-scope-alignment.js';
 import { isLintCompanion, runFormatGate, runLintGate } from './lint-gate.js';
 
@@ -298,9 +298,9 @@ export function updatePlanDocumentAtomically(
     writeFileSync(planPath, finalContent, 'utf8');
 }
 
-function getGitChanges(cwd: string): GitChanges {
+function getScopeChanges(cwd: string, planContent: string): GitChanges {
     try {
-        return readGitChanges(cwd);
+        return readScopeChanges(cwd, planContent);
     } catch {
         return { files: [], renames: {} };
     }
@@ -331,27 +331,9 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         };
     }
 
-    const changes = options.actualChangedFiles ? { files: options.actualChangedFiles, renames: {} } : getGitChanges(baseDir);
+    const planContent = readFileSync(planPath, 'utf8');
+    const changes = options.actualChangedFiles ? { files: options.actualChangedFiles, renames: {} } : getScopeChanges(baseDir, planContent);
     const changedFiles = options.dryRun ? [] : computeSessionDelta(baseDir, resolved.folderName, changes.files);
-
-    if (!options.skipScopeCheck && !options.dryRun) {
-        const scope = checkScopeAlignment(readFileSync(planPath, 'utf8'), changedFiles, changes.renames);
-        const companions = new Set((options.lintCompanions ?? []).map((file) => file.replace(/\\/g, '/').replace(/^\.\//, '').trim()));
-        const unexpectedFiles = scope.unexpectedFiles.filter(
-            (file) => !companions.has(file) || !isLintCompanion(baseDir, file, scope.plannedFiles),
-        );
-        if (unexpectedFiles.length > 0 || scope.missingFiles.length > 0) {
-            return {
-                ok: false,
-                error: `Phát hiện lệch phạm vi (scope drift): unexpected=[${unexpectedFiles.join(', ')}], missing=[${scope.missingFiles.join(', ')}]`,
-                resolvedTaskDir: resolved.taskDir,
-                folderName: resolved.folderName,
-                slug: resolved.slug,
-                tokenUsage,
-                planUpdated: false,
-            };
-        }
-    }
 
     if (options.dryRun) {
         return {
@@ -364,35 +346,43 @@ export function runCloseOutGate(options: CloseOutOptions): CloseOutResult {
         };
     }
 
+    const errors: string[] = [];
+    let lintTargets = changedFiles;
+    if (!options.skipScopeCheck) {
+        const scope = checkScopeAlignment(planContent, changedFiles, changes.renames);
+        const companions = new Set((options.lintCompanions ?? []).map((file) => file.replace(/\\/g, '/').replace(/^\.\//, '').trim()));
+        const unexpectedFiles = scope.unexpectedFiles.filter(
+            (file) => !companions.has(file) || !isLintCompanion(baseDir, file, scope.plannedFiles),
+        );
+        lintTargets = changedFiles.filter((file) => !unexpectedFiles.includes(file));
+        if (unexpectedFiles.length > 0 || scope.missingFiles.length > 0) {
+            errors.push(
+                `Phát hiện lệch phạm vi (scope drift): unexpected=[${unexpectedFiles.join(', ')}], missing=[${scope.missingFiles.join(', ')}]`,
+            );
+        }
+    }
+
     const plannedTests = extractPlannedTestsFromPlan(planPath);
     const skippedReasons = options.skippedTests ?? {};
     const isSkipped = (id: string) => Boolean(skippedReasons[id]?.trim());
     const undeclaredIds = plannedTests.map(({ id }) => id).filter((id) => !isSkipped(id) && !options.verifiedTests?.includes(id));
     if (undeclaredIds.length > 0) {
-        return {
-            ok: false,
-            error: `Test Gate: chưa có kết quả cho ${undeclaredIds.join(', ')}. Chạy test rồi truyền --verified "TC-01,TC-02", hoặc --skipped "TC-03=lý do".`,
-            resolvedTaskDir: resolved.taskDir,
-            folderName: resolved.folderName,
-            slug: resolved.slug,
-            tokenUsage,
-            planUpdated: false,
-        };
+        errors.push(
+            `Test Gate: chưa có kết quả cho ${undeclaredIds.join(', ')}. Chạy test rồi truyền --verified "TC-01,TC-02", hoặc --skipped "TC-03=lý do".`,
+        );
     }
     const plannedTestCases: PlannedTestCase[] = plannedTests.map((test) =>
         isSkipped(test.id) ? { ...test, status: 'SKIPPED', reason: skippedReasons[test.id].trim() } : { ...test, status: 'PASS' },
     );
 
-    const lint = runLintGate(baseDir, changedFiles);
-    const format = runFormatGate(baseDir, changedFiles);
-    if (lint.status === 'FAIL' || format.status === 'FAIL') {
-        const errors = [
-            lint.status === 'FAIL' ? `Lint Gate: ESLint chưa đạt trên file đã sửa:\n${lint.output}` : '',
-            format.status === 'FAIL' ? `Format Gate: Prettier chưa đạt trên file đã sửa:\n${format.output}` : '',
-        ];
+    const lint = runLintGate(baseDir, lintTargets);
+    const format = runFormatGate(baseDir, lintTargets);
+    if (lint.status === 'FAIL') errors.push(`Lint Gate: ESLint chưa đạt trên file đã sửa:\n${lint.output}`);
+    if (format.status === 'FAIL') errors.push(`Format Gate: Prettier chưa đạt trên file đã sửa:\n${format.output}`);
+    if (errors.length > 0) {
         return {
             ok: false,
-            error: errors.filter(Boolean).join('\n'),
+            error: [...errors, 'Sửa hết các lỗi trên rồi chạy lại close-out.ts. Cấm tự viết evidence.md.'].join('\n'),
             resolvedTaskDir: resolved.taskDir,
             folderName: resolved.folderName,
             slug: resolved.slug,

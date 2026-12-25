@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { captureBaselineSnapshot } from '../../assets/agents/skills/only-one-apply/scripts/check-scope-alignment';
+import { captureBaselineSnapshot, readScopeChanges } from '../../assets/agents/skills/only-one-apply/scripts/check-scope-alignment';
 import {
     collectHybridTokenUsage,
     parseSkippedTests,
@@ -102,6 +102,25 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
         expect(result.ok).toBe(false);
         expect(result.error).toContain('scope');
         expect(readFileSync(planPath, 'utf8')).toContain('status: in-progress');
+    });
+
+    it('TC-07: báo lỗi scope, test và lint trong cùng một lần chạy', () => {
+        mkdirSync(join(tempDir, 'src'));
+        writeFileSync(join(tempDir, 'eslint.config.js'), 'export default [];\n', 'utf8');
+        writeFileSync(join(tempDir, 'src/index.ts'), 'export const value = 1;\n', 'utf8');
+        const result = runCloseOutGate({
+            baseDir: tempDir,
+            taskRef: tsFolder,
+            actualChangedFiles: ['src/index.ts', 'src/unplanned.ts'],
+            testSuite: { total: 1, passed: 1, failed: 0, status: 'PASS', duration: '0.1s', command: 'npm test' },
+        });
+
+        expect(result.ok).toBe(false);
+        expect(result.error).toContain('unexpected=[src/unplanned.ts]');
+        expect(result.error).toContain('Test Gate');
+        expect(result.error).toContain('Lint Gate');
+        expect(result.error).toContain('chạy lại close-out.ts');
+        expect(existsSync(join(taskDir, 'evidence.md'))).toBe(false);
     });
 
     it('TC-06: closes out a [RENAME] task moved with git mv', () => {
@@ -335,5 +354,50 @@ describe('Apply Atomic Close-Out Gate & Hybrid Token Collector', () => {
 
         expect(result.ok).toBe(true);
         expect(existsSync(join(taskDir, 'evidence.md'))).toBe(true);
+    });
+
+    describe('file trong plan bị .gitignore', () => {
+        const ignoredFile = 'scripts/local.ts';
+
+        const createIgnoredRepo = (action: 'NEW' | 'MODIFY' | 'DELETE') => {
+            mkdirSync(join(tempDir, 'scripts'), { recursive: true });
+            writeFileSync(join(tempDir, '.gitignore'), '/scripts/\n', 'utf8');
+            writeFileSync(
+                planPath,
+                readFileSync(planPath, 'utf8').replace('[MODIFY]` `src/index.ts', `[${action}]\` \`${ignoredFile}`),
+                'utf8',
+            );
+            if (action !== 'NEW') writeFileSync(join(tempDir, ignoredFile), 'before', 'utf8');
+            const git = (...args: string[]) => execFileSync('git', args, { cwd: tempDir, stdio: 'ignore' });
+            git('init');
+            git('add', '.');
+            git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '--no-verify', '-m', 'base');
+            captureBaselineSnapshot(tempDir, tsFolder, readScopeChanges(tempDir, readFileSync(planPath, 'utf8')).files);
+        };
+        const closeOut = () =>
+            runCloseOutGate({
+                baseDir: tempDir,
+                taskRef: 'sample-task',
+                verifiedTests: ['TC-01'],
+                testSuite: { total: 1, passed: 1, failed: 0, status: 'PASS', duration: '0.1s', command: 'npm test' },
+            });
+
+        it.each(['NEW', 'MODIFY'] as const)('TC-01: chốt được task khi file [%s] bị ignore đã được ghi', (action) => {
+            createIgnoredRepo(action);
+            writeFileSync(join(tempDir, ignoredFile), 'after', 'utf8');
+            expect(closeOut()).toMatchObject({ ok: true });
+            expect(existsSync(join(taskDir, 'evidence.md'))).toBe(true);
+        });
+
+        it('TC-02: chốt được task khi file [DELETE] bị ignore đã được xóa', () => {
+            createIgnoredRepo('DELETE');
+            rmSync(join(tempDir, ignoredFile));
+            expect(closeOut()).toMatchObject({ ok: true });
+        });
+
+        it.each(['NEW', 'MODIFY', 'DELETE'] as const)('TC-03: vẫn báo missing khi file [%s] bị ignore chưa được xử lý', (action) => {
+            createIgnoredRepo(action);
+            expect(closeOut().error).toContain(`missing=[${ignoredFile}]`);
+        });
     });
 });

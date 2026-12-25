@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,6 +21,8 @@ export interface BaselineSnapshot {
     createdAt: string;
     files: Record<string, string>;
 }
+
+const TASK_BLOCK_REGEX = /^### \d+\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
 
 const normalizePath = (p: string): string => p.replace(/\\/g, '/').replace(/^\.\//, '').trim();
 
@@ -63,6 +65,19 @@ export function readGitChanges(cwd: string): GitChanges {
         }
     }
     return { files, renames };
+}
+
+/** Adds planned files hidden by .gitignore, which git status never lists. */
+export function readScopeChanges(cwd: string, planContent: string): GitChanges {
+    const { files, renames } = readGitChanges(cwd);
+    const blocks = [...stripFencedCodeBlocks(planContent).matchAll(TASK_BLOCK_REGEX)];
+    // A finished block leaves its file on disk, except [DELETE].
+    const finished = blocks
+        .map(([, action, path]) => ({ action, file: normalizePath(path) }))
+        .filter(({ action, file }) => existsSync(join(cwd, file)) === (action !== 'DELETE'))
+        .map(({ file }) => file);
+    const ignored = spawnSync('git', ['check-ignore', '-z', '--stdin'], { cwd, encoding: 'utf8', input: finished.join('\0') });
+    return { files: [...new Set([...files, ...(ignored.stdout ?? '').split('\0').filter(Boolean)])], renames };
 }
 
 function hashFile(baseDir: string, relPath: string): string {
@@ -131,11 +146,10 @@ export function checkScopeAlignment(
     actualChangedFiles: string[],
     renames: Record<string, string> = {},
 ): ScopeAlignmentResult {
-    const taskBlockRegex = /^### \d+\.\s*`?\[(NEW|MODIFY|DELETE|RENAME)\]`?\s*`?([^`\r\n]+)`?/gm;
     const cleanContent = stripFencedCodeBlocks(planContent);
     const plannedSet = new Set<string>();
     const renameTargets = new Set<string>();
-    for (const match of cleanContent.matchAll(taskBlockRegex)) {
+    for (const match of cleanContent.matchAll(TASK_BLOCK_REGEX)) {
         plannedSet.add(normalizePath(match[2]));
         if (match[1] === 'RENAME') renameTargets.add(normalizePath(match[2]));
     }
@@ -156,11 +170,12 @@ export function checkScopeAlignment(
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || '')) {
     const args = process.argv.slice(2);
-    const { files: changed, renames } = readGitChanges(process.cwd());
-
     const capIdx = args.indexOf('--capture-baseline');
     if (capIdx !== -1 && args[capIdx + 1]) {
-        const snap = captureBaselineSnapshot(process.cwd(), args[capIdx + 1], changed);
+        const taskDir = join(process.cwd(), 'only-one/tasks', args[capIdx + 1]);
+        const taskDoc = ['plan.md', 'debug.md'].map((name) => join(taskDir, name)).find((file) => existsSync(file));
+        const { files } = readScopeChanges(process.cwd(), taskDoc ? readFileSync(taskDoc, 'utf8') : '');
+        const snap = captureBaselineSnapshot(process.cwd(), args[capIdx + 1], files);
         console.log(JSON.stringify({ captured: Object.keys(snap.files).length, createdAt: snap.createdAt }, null, 2));
         process.exit(0);
     }
@@ -170,9 +185,11 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
         console.error('Usage: npx tsx check-scope-alignment.ts <path-to-plan.md> [--baseline <taskKey>] | --capture-baseline <taskKey>');
         process.exit(1);
     }
+    const planContent = readFileSync(planPath, 'utf8');
+    const { files: changed, renames } = readScopeChanges(process.cwd(), planContent);
     const baseIdx = args.indexOf('--baseline');
     const effectiveChanged = baseIdx !== -1 && args[baseIdx + 1] ? computeSessionDelta(process.cwd(), args[baseIdx + 1], changed) : changed;
-    const result = checkScopeAlignment(readFileSync(planPath, 'utf8'), effectiveChanged, renames);
+    const result = checkScopeAlignment(planContent, effectiveChanged, renames);
     console.log(JSON.stringify(result, null, 2));
     if (!result.aligned) process.exit(1);
 }

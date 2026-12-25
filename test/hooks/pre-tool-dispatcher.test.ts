@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { normalizeHookPayload } from '../../assets/agents/hooks/lib/hook-core.mjs';
 import { evaluatePreToolUse } from '../../assets/agents/hooks/pre-tool-dispatcher.mjs';
+import type { EvidenceReportData } from '../../assets/agents/skills/only-one-apply/scripts/aggregate-evidence';
+import { generateEvidenceReport } from '../../assets/agents/skills/only-one-apply/scripts/aggregate-evidence';
 
 describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
     let tempDir: string;
@@ -177,6 +179,12 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
                 env: {},
             });
 
+        const evidence: EvidenceReportData = {
+            taskSlug: '20261223-demo',
+            title: 'demo',
+            testSuite: { total: 1, passed: 1, failed: 0, status: 'PASS', duration: '0.1s', command: 'npm test' },
+        };
+
         beforeEach(() => {
             git('init');
             mkdirSync(join(tempDir, 'only-one/tasks/20261223-demo'), { recursive: true });
@@ -212,10 +220,21 @@ describe('PreToolUse Single-Process Dispatcher (8 Hooks)', () => {
             expect(res.reason).toContain('evidence.md');
         });
 
+        it('TC-08: chặn commit khi evidence.md không do close-out.ts sinh ra', () => {
+            writeFileSync(join(tempDir, 'src/a.ts'), 'export const a = 1;\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/plan.md'), '---\nstatus: done\n---\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/evidence.md'), '# Verification Evidence\n\n- **Status**: `DONE`\n');
+            git('add', '.');
+
+            const res = runCommit();
+            expect(res.decision).toBe('deny');
+            expect(res.reason).toContain('không do close-out.ts sinh ra');
+        });
+
         it('cho qua commit khi plan.md ghi status: done và có evidence.md', () => {
             writeFileSync(join(tempDir, 'src/a.ts'), 'export const a = 1;\n');
             writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/plan.md'), '---\nstatus: done\n---\n');
-            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/evidence.md'), '# Evidence\n');
+            writeFileSync(join(tempDir, 'only-one/tasks/20261223-demo/evidence.md'), generateEvidenceReport(evidence));
             git('add', '.');
 
             expect(runCommit().decision).toBe('allow');

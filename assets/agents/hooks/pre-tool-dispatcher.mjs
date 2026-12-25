@@ -74,6 +74,9 @@ function isInPlanningPhase(cwd) {
     return false;
 }
 
+// Frontmatter written by generateEvidenceReport in only-one-apply/scripts/aggregate-evidence.ts.
+const GENERATED_EVIDENCE_REGEX = /^---\r?\ntask_slug: \S+\r?\nstatus: (verified|partial)\r?\nverified_at: \S+\r?\n---/;
+
 function checkStagedTaskCloseOut(cwd) {
     let stagedFiles = [];
     try {
@@ -104,8 +107,13 @@ function checkStagedTaskCloseOut(cwd) {
         if (hasCodeChanges && status === 'planned') {
             return `🛑 [pre:pre-commit-quality] Task '${slug}' đang stage cùng code nhưng ${docType}.md vẫn ở 'status: planned'. Hãy chạy close-out.ts và cập nhật ${docType}.md trước khi commit.`;
         }
-        if ((status === 'done' || status === 'fixed') && !existsSync(join(cwd, 'only-one', 'tasks', slug, 'evidence.md'))) {
+        if (status !== 'done' && status !== 'fixed') continue;
+        const evidencePath = join(cwd, 'only-one', 'tasks', slug, 'evidence.md');
+        if (!existsSync(evidencePath)) {
             return `🛑 [pre:pre-commit-quality] Task '${slug}' có 'status: ${status}' nhưng thiếu evidence.md. Hãy chạy close-out.ts để sinh evidence.md trước khi commit.`;
+        }
+        if (!GENERATED_EVIDENCE_REGEX.test(readFileSync(evidencePath, 'utf8'))) {
+            return `🛑 [pre:pre-commit-quality] evidence.md của task '${slug}' không do close-out.ts sinh ra. Hãy chạy lại close-out.ts, không tự viết evidence.md.`;
         }
     }
     return null;
