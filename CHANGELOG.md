@@ -1,5 +1,15 @@
 # Changelog
 
+### [2.1.0] - 2026-12-27
+
+#### Added
+- add comprehensive writing guides and outline step for only-one-docs skill
+- update apply and plan skills to enforce strict lint self-healing and error reporting
+- add only-one-docs skill with templates and offline HTML doc kit
+
+#### Changed
+- archive workflow and sdlc systems task and clean up old task files
+
 ### [2.0.0] - 2026-12-25
 
 #### Added
