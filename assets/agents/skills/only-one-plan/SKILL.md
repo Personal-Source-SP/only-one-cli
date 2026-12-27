@@ -110,6 +110,8 @@ Do NOT bulk-load all rules, skills, and archives blindly (avoids context polluti
    - Safety and acceptance criteria override minimization.
    - **Lint & Format Compliance**: Read the ESLint and Prettier configs that govern each target file. Write every diff to match them.
    - Add `npx eslint <planned-files>` and `npx prettier --check <planned-files>` to the Section 3 commands when the repo configures them. Never run them during planning.
+   - Expect exit code 0 from every lint command. Never plan "stop and ask" or "report pre-existing errors" as an outcome.
+   - When a move or config change activates a lint rule, read that rule and plan its fixes in Section 4.
    - 🛑 **Zero-Tolerance Anti-Agent-Drift**: All proposed code changes in `plan.md` must be 100% compliant with the project's loaded skills and repository negative rules.
 
 ---

@@ -214,10 +214,28 @@ Main Agent directly executes task blocks in sequence adhering strictly to `Depen
    - Ở công cụ khác: chạy `npx eslint --fix <changed-files>`, rồi `npx prettier --write <changed-files>`.
    - Chạy lại cả hai lệnh kiểm tra; chỉ đi tiếp khi cả hai trả về exit code 0.
    - Sửa thủ công lỗi còn lại trong chính các file đó, kể cả lỗi có sẵn từ trước.
+   - Bước này ưu tiên hơn plan: bỏ qua câu "dừng hỏi" hoặc "ghi nhận lỗi" về lint.
+   - Cấm hỏi xác nhận khi còn lượt sửa và cách sửa nằm trong file thuộc plan.
    - Nếu rule đòi thêm `index.*`: tạo file cạnh file trong plan và truyền `--lint-companion <file>` cho `close-out.ts`.
    - Cấm thêm `eslint-disable`, sửa cấu hình ESLint hoặc hạ mức rule để vượt cổng.
    - Chạy lại test Section 3 nếu bước lint làm thay đổi code.
    - Sau 3 lần vẫn lỗi, hoặc cách sửa cần file khác ngoài plan: dừng và báo cáo người dùng.
+   - Sau 3 lần vẫn lỗi: mở đầu tin nhắn bằng đúng mẫu dưới đây, không đặt nội dung nào phía trước.
+   - Gộp lỗi cùng nguyên nhân vào một dòng. Đặt log dài trong `<details>` ở cuối.
+
+     ```markdown
+     # 🛑 CẦN BẠN QUYẾT ĐỊNH: còn <n> lỗi ESLint sau 3 lần sửa
+
+     **Vướng mắc**: <1 câu dễ hiểu, nêu lý do chưa sửa được>
+
+     | File:dòng | Rule | Lỗi | Đã thử | Vì sao chưa được |
+     | :--- | :--- | :--- | :--- | :--- |
+     | `<file>:<line>` | `<rule>` | <mô tả ngắn> | <cách sửa của 3 lần> | <kết quả> |
+
+     **Đề xuất**: <1 cách xử lý và ảnh hưởng của nó>
+
+     👉 **Trả lời**: `1` để làm theo đề xuất, `2` để <lựa chọn khác>
+     ```
 
 ### Step 4b — Quy trình Điều phối Sóng (Wave Orchestration Protocol)
 

@@ -41,4 +41,30 @@ describe('Plan & Debug Skill Governance Contracts', () => {
         expect(planSkill?.version).toBe('0.0.18');
         expect(debugSkill?.version).toBe('0.0.15');
     });
+
+    it('TC-01: only-one-apply sửa lỗi lint trong plan mà không hỏi, kể cả khi plan ghi "dừng hỏi"', async () => {
+        const applyDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-apply/SKILL.md'), 'utf-8');
+        const lintStep = applyDoc.split('**Lint & Format Self-Healing')[1].split('### Step 4b')[0];
+        expect(lintStep).toContain('Bước này ưu tiên hơn plan: bỏ qua câu "dừng hỏi" hoặc "ghi nhận lỗi" về lint.');
+        expect(lintStep).toContain('Cấm hỏi xác nhận khi còn lượt sửa và cách sửa nằm trong file thuộc plan.');
+        expect(lintStep).toContain('Sau 3 lần vẫn lỗi, hoặc cách sửa cần file khác ngoài plan: dừng và báo cáo người dùng.');
+    });
+
+    it('TC-02: only-one-plan không được lập kết quả lint kiểu "dừng hỏi" hoặc "báo cáo lỗi có sẵn"', async () => {
+        const planDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-plan/SKILL.md'), 'utf-8');
+        expect(planDoc).toContain('Expect exit code 0 from every lint command.');
+        expect(planDoc).toContain('Never plan "stop and ask" or "report pre-existing errors" as an outcome.');
+        expect(planDoc).toContain('When a move or config change activates a lint rule, read that rule and plan its fixes in Section 4.');
+    });
+
+    it('TC-03: only-one-apply báo cáo nổi bật khi sửa lint 3 lần vẫn lỗi', async () => {
+        const applyDoc = await fs.readFile(path.resolve('assets/agents/skills/only-one-apply/SKILL.md'), 'utf-8');
+        const lintStep = applyDoc.split('**Lint & Format Self-Healing')[1].split('### Step 4b')[0];
+        const report = lintStep.split('```markdown')[1]?.split('```')[0] ?? '';
+        expect(report.trim()).toMatch(/^# 🛑 CẦN BẠN QUYẾT ĐỊNH: còn <n> lỗi ESLint sau 3 lần sửa/);
+        const parts = ['**Vướng mắc**', '| File:dòng | Rule | Lỗi | Đã thử | Vì sao chưa được |', '**Đề xuất**', '👉 **Trả lời**'];
+        const positions = parts.map((part) => report.indexOf(part));
+        expect(positions).not.toContain(-1);
+        expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    });
 });
