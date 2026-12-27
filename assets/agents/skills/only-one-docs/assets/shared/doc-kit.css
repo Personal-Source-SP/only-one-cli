@@ -80,6 +80,24 @@ dt{font-weight:600;color:var(--mut)}dd{margin:0}
 svg .box{fill:var(--bg2);stroke:#8c959f;stroke-width:1.5}
 svg .line{fill:none;stroke:var(--mut);stroke-width:1.8}
 svg text{font-size:14px;fill:var(--fg);text-anchor:middle}
+svg .hit{fill:#ddf4ff;stroke:var(--blue);stroke-width:1.5}
+.story{color:var(--mut);font-size:15px}
+.num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center}
+.look{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start}
+.mock{margin:0;background:var(--bg2)}
+.mock .card{background:#fff}
+.mock .card>b{font-size:22px}
+.legend{margin:0;padding-left:22px}
+.legend>li{margin:0 0 8px}
+.legend>li::marker{font-weight:700;color:var(--blue)}
+.legend b{display:block}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:8px 0}
+.idea{border:1px solid var(--bd);border-radius:10px;padding:10px 14px;break-inside:avoid}
+.idea h5{font-size:14px;margin:0 0 6px}
+.idea figure{border:0;padding:0;margin:0}
+.idea svg{min-width:0}
+.idea p{margin:6px 0 0}
+.checks{list-style:"☐  ";padding-left:22px}
 
 /* 4. Chuẩn projects. */
 .part{border:0;background:var(--fg);color:#fff;padding:10px 16px;border-radius:8px}
@@ -96,7 +114,7 @@ button.ctl,select.ctl{cursor:pointer}
 @media(max-width:900px){
 nav{position:static;width:auto;max-height:45vh;border-right:0;border-bottom:1px solid var(--bd)}
 main{margin-left:0;padding:16px}
-.role,.flow3{grid-template-columns:1fr}
+.role,.flow3,.look{grid-template-columns:1fr}
 .role>div{border-left:0;border-top:1px solid var(--bd)}
 .kpi{grid-template-columns:repeat(2,1fr)}
 }

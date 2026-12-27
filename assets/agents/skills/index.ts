@@ -381,7 +381,7 @@ export const SKILLS: SkillManifest[] = [
     },
     {
         name: 'only-one-docs',
-        version: '0.0.1',
+        version: '0.0.2',
         description:
             'Create, check, and fix offline HTML documents from 8 ready templates under two standards (system-design, projects) with one shared sidebar.',
         sourceType: 'local',

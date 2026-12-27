@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 // This script runs from any project, so it must import only Node.js built-ins.
 
@@ -46,11 +47,19 @@ export interface DocIssue {
     message: string;
 }
 
+/** A gap in the content. It never fails the check, because a short page can be correct. */
+export interface DocWarning {
+    file: string;
+    code: string;
+    message: string;
+}
+
 export interface CheckResult {
     ok: boolean;
     structureOk: boolean;
     checked: number;
     issues: DocIssue[];
+    warnings: DocWarning[];
 }
 
 export interface LostItem {
@@ -75,6 +84,7 @@ interface Tag {
     name: string;
     attrs: Record<string, string>;
     inWrap: boolean;
+    parent?: Tag;
 }
 
 interface Doc {
@@ -150,7 +160,7 @@ function readTags(markup: string): Tag[] {
         const attrs = readAttrs(rawAttrs);
         const parent = stack.at(-1);
         const inWrap = Boolean(parent?.inWrap) || hasClass(attrs, 'wrap');
-        const tag = { name, attrs, inWrap };
+        const tag: Tag = { name, attrs, inWrap, parent };
         tags.push(tag);
         if (!VOID_TAGS.has(name) && !rawAttrs.trimEnd().endsWith('/')) stack.push(tag);
     }
@@ -159,6 +169,13 @@ function readTags(markup: string): Tag[] {
 
 function hasClass(attrs: Record<string, string>, name: string): boolean {
     return (attrs.class ?? '').split(/\s+/).includes(name);
+}
+
+function isInside(tag: Tag, outer: Tag): boolean {
+    for (let parent = tag.parent; parent; parent = parent.parent) {
+        if (parent === outer) return true;
+    }
+    return false;
 }
 
 function readHeadings(markup: string): Heading[] {
@@ -412,6 +429,74 @@ function findPlaceholders(file: string): DocIssue[] {
     return [{ file, kind: 'content', code: 'placeholder', message: `Còn ${found.length} chữ mẫu, ví dụ ${found[0]}` }];
 }
 
+/** Each screen of a business guide must let a newcomer see it, understand it, and test it. */
+function findScreenWarnings(doc: Doc): Array<[string, string]> {
+    const screens = doc.tags.filter((tag) => tag.name === 'section' && hasClass(tag.attrs, 'qcard'));
+    if (screens.length === 0) return [['screen', 'Chưa có màn nào, mỗi màn là một <section class="qcard">']];
+
+    const inside = (outer: Tag): Tag[] => doc.tags.filter((tag) => isInside(tag, outer));
+    const isPicture = (tag: Tag): boolean => tag.name === 'svg' || tag.name === 'img';
+    return screens.flatMap((screen): Array<[string, string]> => {
+        const tags = inside(screen);
+        const partsOf = (name: string): Tag[] => tags.filter((tag) => hasClass(tag.attrs, name));
+        const ideas = partsOf('idea');
+        const hasMock = partsOf('mock').some((mock) => inside(mock).some((tag) => hasClass(tag.attrs, 'num') || isPicture(tag)));
+        const hasIdeaPicture = ideas.some((idea) => inside(idea).some(isPicture));
+        const parts: Array<[boolean, string]> = [
+            [tags.some((tag) => tag.name === 'h4'), 'câu hỏi của màn'],
+            [partsOf('story').length > 0, 'chuyện đời thường'],
+            [hasMock, 'hình màn có đánh số'],
+            [ideas.length > 0, 'điều cần hiểu'],
+            [ideas.length === 0 || hasIdeaPicture, 'hình cho điều cần hiểu'],
+            [partsOf('gaps').length > 0, 'hệ thống còn thiếu gì'],
+            [partsOf('checks').length > 0, 'tự kiểm tra'],
+        ];
+        const missing = parts.filter(([isPresent]) => !isPresent).map(([, label]) => label);
+        return missing.length > 0 ? [['screen', `Màn "${screen.attrs.id ?? 'chưa có id'}" thiếu: ${missing.join(', ')}`]] : [];
+    });
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const hasText = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+
+/** The status file is a script, so it runs in an empty context and only JSON text comes back. */
+function readTracker(file: string): Record<string, unknown> | undefined {
+    try {
+        const json: unknown = runInNewContext(`${read(file)}\n;JSON.stringify(globalThis.TRACKER)`, Object.create(null), {
+            timeout: 1000,
+            contextCodeGeneration: { strings: false, wasm: false },
+        });
+        const data: unknown = JSON.parse(String(json));
+        return isRecord(data) && Array.isArray(data.tasks) && Array.isArray(data.cases) ? data : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+function findTrackerWarnings(file: string): Array<[string, string]> {
+    const data = readTracker(file);
+    if (!data) return [['tracker-data', 'Không đọc được danh sách việc và case']];
+
+    const listOf = (value: unknown): Array<Record<string, unknown>> => (Array.isArray(value) ? value.filter(isRecord) : []);
+    const cases = listOf(data.cases);
+    const warnings: Array<[string, string]> = [];
+    for (const task of listOf(data.tasks)) {
+        const testStatus: unknown = Array.isArray(task.steps) ? task.steps[Number(data.testStep)] : undefined;
+        const needsTest = typeof testStatus === 'string' && testStatus !== 'na';
+        if (needsTest && !cases.some((item) => item.task === task.id && item.required)) {
+            warnings.push(['missing-case', `Việc ${task.id} cần test nhưng chưa có case bắt buộc`]);
+        }
+    }
+    for (const item of cases) {
+        if (!Array.isArray(item.steps) || !item.steps.some(hasText)) warnings.push(['case-steps', `Case ${item.id} thiếu thao tác`]);
+        if (!hasText(item.expected)) warnings.push(['case-expected', `Case ${item.id} thiếu kết quả mong đợi`]);
+        if ([item.agent, item.tester].includes('passed') && !hasText(item.evidence)) {
+            warnings.push(['case-evidence', `Case ${item.id} ghi đạt nhưng không có bằng chứng`]);
+        }
+    }
+    return warnings;
+}
+
 export function checkDocs(docsDir: string, options: CheckOptions = {}): CheckResult {
     const groups = existsSync(docsDir)
         ? readdirSync(docsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'assets')
@@ -428,6 +513,10 @@ export function checkDocs(docsDir: string, options: CheckOptions = {}): CheckRes
         code: 'shared-drift',
         message: 'File dùng chung khác bản chuẩn',
     }));
+    const warnings: DocWarning[] = [];
+    const warn = (file: string, found: Array<[string, string]>): void => {
+        warnings.push(...found.map(([code, message]) => ({ file, code, message })));
+    };
     let checked = 0;
     for (const name of names) {
         const docs = readGroup(docsDir, name);
@@ -439,15 +528,21 @@ export function checkDocs(docsDir: string, options: CheckOptions = {}): CheckRes
                 ),
                 ...findPlaceholders(doc.file),
             );
+            if (doc.template === 'business-guide') warn(doc.file, findScreenWarnings(doc));
         }
         const tracker = join(docsDir, name, TRACKER_FILE);
-        if (existsSync(tracker)) issues.push(...findPlaceholders(tracker));
+        if (existsSync(tracker)) {
+            issues.push(...findPlaceholders(tracker));
+            warn(tracker, findTrackerWarnings(tracker));
+        }
     }
+    const toRelative = (file: string): string => relative(docsDir, file).replace(/\\/g, '/');
     return {
         ok: issues.length === 0,
         structureOk: issues.every((issue) => issue.kind !== 'structure'),
         checked,
-        issues: issues.map((issue) => ({ ...issue, file: relative(docsDir, issue.file).replace(/\\/g, '/') })),
+        issues: issues.map((issue) => ({ ...issue, file: toRelative(issue.file) })),
+        warnings: warnings.map((warning) => ({ ...warning, file: toRelative(warning.file) })),
     };
 }
 

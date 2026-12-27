@@ -50,43 +50,60 @@ This skill creates HTML documents that open directly from disk, without a server
 | Request | Flow |
 | :--- | :--- |
 | Create a document | Follow the protocol below |
-| `check` | Run `check`, then show one table: `Tài liệu \| Thiếu gì \| Cách sửa`. Change nothing |
+| `check` | Run `check`, then show `issues` and `warnings` in one table: `Tài liệu \| Mức \| Thiếu gì \| Cách sửa`. Change nothing |
 | `fix` | Read [references/fix-existing.md](references/fix-existing.md) and follow it |
 
-After a `check` with structure issues, offer the `fix` flow in one sentence.
+After a `check` with structure issues or warnings, offer the `fix` flow in one sentence.
 
 ## Step-by-Step Protocol
 
-### Step 1 — Choose the Template
+### Step 1 — Choose the Template and Read Its Guide
 
 1. Before the first reply, read and activate `i-have-adhd`.
-2. Propose one template, the title, the slug, and the project name. Ask the user to confirm them.
-3. If no template fits, say so and name the closest one. Do not invent a ninth layout.
-4. Read only the reference of the chosen standard:
-   - [references/system-design.md](references/system-design.md)
-   - [references/projects.md](references/projects.md)
+2. Select one template. If none fits, say so and name the closest one. Do not invent a ninth layout.
+3. Read [references/writing-rules.md](references/writing-rules.md).
+4. Read only the reference of the chosen standard: [system-design](references/system-design.md) or [projects](references/projects.md).
+5. Read only the guide of the chosen template:
 
-### Step 2 — Create the Page
+| Standard | Guides |
+| :--- | :--- |
+| `system-design` | [data-pipeline](references/guide-data-pipeline.md), [api-map](references/guide-api-map.md), [data-guide](references/guide-data-guide.md), [business-guide](references/guide-business-guide.md), [step-guide](references/guide-step-guide.md), [audit](references/guide-audit.md) |
+| `projects` | [checklist](references/guide-checklist.md), [test-cases](references/guide-test-cases.md) |
+
+For a `checklist` with tasks that need tests, also read the `test-cases` guide.
+
+### Step 2 — Propose the Outline and Stop
+
+1. Read the real sources that the guide lists.
+2. Propose the template, title, slug, project name, and reader.
+3. Show the outline in one Vietnamese table, one row for each item:
+   - `system-design`: `Mục hoặc màn | Ý chính | Hình cần có | Nguồn`
+   - `projects`: `Mốc | Việc | Case | Nguồn`
+4. STOP and wait for approval. Change the outline when the user corrects it.
+
+### Step 3 — Create the Page
 
 1. Run `new` once. The script selects the next number and adds the page to each sidebar in the group.
 2. If the script reports changed shared files, show the difference to the user. Add `--update-shared` only after approval.
 
-### Step 3 — Write the Content
+### Step 4 — Write the Content
 
-1. Read the real sources first. Replace each `[[Điền: ...]]` and `[[Ví dụ: ...]]` marker.
+1. Follow the approved outline and the guide. Replace each `[[Điền: ...]]` and `[[Ví dụ: ...]]` marker.
 2. Write `Chưa xác định` when a source does not give the answer. Never guess a number.
 3. Remove a section that does not apply, then renumber the remaining headings.
 4. Do not edit the `<nav>` block. The script builds it from the headings.
 
-### Step 4 — Check
+### Step 5 — Check
 
 1. Run `check --fix`. It rebuilds sidebars and reports all other problems.
 2. Correct each issue, then run the command again until `ok` is `true`.
-3. Open the page in a browser when a browser tool is available. Test the search box and one sidebar link.
+3. Correct each entry in `warnings`, or keep it and give the reason in the report.
+4. Compare the page with `Done When` in the guide. The script cannot judge clarity or correctness.
+5. Open the page in a browser when a browser tool is available. Test the search box and one sidebar link.
 
-### Step 5 — Report
+### Step 6 — Report
 
-Reply in Vietnamese with the page link, the sources used, and each `Chưa xác định` item. Ask the user to review the content.
+Reply in Vietnamese with the page link, the sources used, each `Chưa xác định` item, and each remaining warning with its reason. Ask the user to review the content.
 
 ## Guardrails
 
@@ -94,6 +111,8 @@ Reply in Vietnamese with the page link, the sources used, and each `Chưa xác �
 - **NEVER_DO**: Overwrite an existing document or a changed shared file without approval.
 - **NEVER_DO**: Convert an existing document before the user approves the proposal and a copy exists.
 - **NEVER_DO**: Record a tester result that a tester did not send.
+- **NEVER_DO**: Write the content before the user approves the outline.
+- **NEVER_DO**: Add a picture only to remove a warning.
 - **MUST_DO**: Keep images in the folder of the document that uses them.
 - **MUST_DO**: State the sources and the update date at the top of each page.
 - **Mandatory Vietnamese Output**: Write documents and replies in Vietnamese, unless the user selects another language. Keep symbols, paths, and commands in English.

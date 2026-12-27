@@ -34,6 +34,18 @@ Use this standard for pages that people use to track work. The checklist and the
 - An agent never changes `expected` to make a case pass.
 - After a code change, set the affected `agent` and `tester` values to `todo`.
 
+## Content Warnings
+
+`check` reads the status file once for both pages. A warning does not fail the check.
+
+| Code | Meaning |
+| :--- | :--- |
+| `missing-case` | A task needs a test but has no required case |
+| `case-steps` | A case has no action |
+| `case-expected` | A case has no expected result |
+| `case-evidence` | A case passed without evidence |
+| `tracker-data` | The status file has an error or lacks `tasks` or `cases` |
+
 ## Apply Changes from the Page
 
 Changes on the page stay in that browser. The user selects `Sao chép thay đổi` and sends the JSON.

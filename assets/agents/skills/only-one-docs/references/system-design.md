@@ -25,12 +25,17 @@ Use this standard for documents that people read to understand a system or to fo
 | HTTP method | `.verb` + `.verb-get`, `.verb-post`, `.verb-put`, `.verb-delete` | An endpoint |
 | Collapsed detail | `<details class="fix">` | SQL, a symptom, or optional depth |
 | Three columns | `.flow3` | Source, calculation, and display |
+| Everyday story | `.story` | One sentence that opens a screen |
+| Redrawn screen | `.look` with `.mock`, `.num`, and `.legend` | A screen with numbered places and their meaning |
+| Idea card | `.ideas` with `.idea` | One idea, one small picture, one conclusion |
+| Self-check | `ul.checks` | Tests that the reader can do |
 | Message | `.note`, `.tip`, `.done`, `.danger` | Common mistake, self-check, finish signal, data loss |
 
 ## Content Rules
 
+Follow [writing-rules.md](writing-rules.md) for language and pictures. These rules are specific to this standard:
+
 - Answer one main question in each document. Link to another document for a different question.
 - Put page-specific CSS in one `<style>` element in that page. Do not edit the shared CSS for one page.
 - Escape `<`, `>`, and `&` in code samples.
-- Use small invented numbers in examples, and identify them as invented.
 - Give evidence for each audit finding: an image, or a file and line.

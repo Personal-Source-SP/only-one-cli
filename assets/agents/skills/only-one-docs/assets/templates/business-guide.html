@@ -6,21 +6,52 @@
 <h3 id="read-words"><span class="gno">1.1</span>Từ dùng ở mọi màn</h3>
 <div class="cards"><div class="card"><b>[[Ví dụ: Tồn kho]]</b>[[Ví dụ: Số hàng còn trong kho]]</div><div class="card"><b>[[Ví dụ: Giữ hàng]]</b>[[Ví dụ: Hàng đã có người đặt, chưa giao]]</div></div>
 <h3 id="read-map"><span class="gno">1.2</span>Màn nào nối màn nào</h3>
-<figure><svg viewBox="0 0 760 100" role="img" aria-label="Người dùng đi từ đặt hàng, qua giữ hàng, tới giao hàng">
+<figure><svg viewBox="0 0 760 100" role="img" aria-label="[[Ví dụ: Người dùng đi từ đặt hàng, qua giữ hàng, tới giao hàng]]">
 <rect class="box" x="10" y="20" width="220" height="60" rx="8"/><text x="120" y="55">[[Ví dụ: Đặt hàng]]</text>
 <rect class="box" x="270" y="20" width="220" height="60" rx="8"/><text x="380" y="55">[[Ví dụ: Giữ hàng]]</text>
 <path class="line" d="M230 50H264m-7 -5l7 5l-7 5"/>
 <rect class="box" x="530" y="20" width="220" height="60" rx="8"/><text x="640" y="55">[[Ví dụ: Giao hàng]]</text>
 <path class="line" d="M490 50H524m-7 -5l7 5l-7 5"/>
 </svg><figcaption>Mũi tên là thứ tự công việc của người dùng.</figcaption></figure>
+<h3 id="read-how"><span class="gno">1.3</span>Mỗi màn đọc theo thứ tự nào</h3>
+<p><b>Nhìn màn</b> trước để biết màn trông thế nào, rồi đọc <b>Điều cần hiểu</b>, cuối cùng làm <b>Tự kiểm tra</b>. Mọi con số trong hình là số giả.</p>
 
 <h2 id="screens" data-note="Mỗi màn một câu hỏi"><span class="hn">2</span>Các màn hình</h2>
 <h3 id="screens-stock"><span class="gno">2.1</span>[[Ví dụ: Màn Tồn kho]]</h3>
 <section class="qcard" id="screen-stock"><h4>[[Ví dụ: Còn đủ hàng để bán không?]]</h4>
-<p><b>Nhìn màn trong 1 phút:</b> [[Điền: nhìn chỗ nào trước, số nào quan trọng nhất]]</p>
-<p><b>Điều cần hiểu:</b> [[Điền: một ý nghiệp vụ mà màn hình không tự giải thích]]</p>
-<p><b>Hệ thống còn thiếu gì:</b> [[Điền: phần chưa có, hoặc ghi Không có]]</p>
-<div class="tip"><b>Tự kiểm tra:</b> [[Điền: một thao tác và con số phải ra]]</div>
+<p class="story">[[Ví dụ: Như tủ lạnh ở nhà: xem còn gì trước khi hứa nấu món nào]]</p>
+
+<h5>Nhìn màn trong 1 phút</h5>
+<div class="look">
+<figure class="mock"><b>[[Ví dụ: Tồn kho]]</b>
+<div class="cards"><div class="card"><b>[[Ví dụ: 100]]</b>[[Ví dụ: Còn trong kho]] <span class="num">1</span></div><div class="card"><b>[[Ví dụ: 70]]</b>[[Ví dụ: Có thể bán]] <span class="num">2</span></div></div>
+<figcaption>Hình minh hoạ, số giả</figcaption></figure>
+<ol class="legend"><li><b>[[Ví dụ: Còn trong kho]]</b>[[Ví dụ: Số hàng đang nằm ở kho]]</li><li><b>[[Ví dụ: Có thể bán]]</b>[[Ví dụ: Đã trừ hàng khách đặt]]</li></ol>
+</div>
+
+<h5>Điều cần hiểu</h5>
+<div class="ideas">
+<article class="idea"><h5><span class="num">1</span> [[Ví dụ: Có hàng chưa chắc bán được]]</h5>
+<figure><svg viewBox="0 0 300 70" role="img" aria-label="[[Ví dụ: 100 món trong kho gồm 70 món có thể bán và 30 món đã có người đặt]]">
+<rect class="hit" x="5" y="10" width="203" height="50"/><text x="106" y="40">[[Ví dụ: Bán được 70]]</text>
+<rect class="box" x="208" y="10" width="87" height="50"/><text x="251" y="40">[[Ví dụ: Đã đặt 30]]</text>
+</svg></figure>
+<p>[[Ví dụ: 30 món đã có người đặt, nên chỉ hứa bán thêm được 70 món]]</p>
+<p class="mut">Trên màn ghi: [[Ví dụ: Có thể bán]]</p></article>
+<article class="idea"><h5><span class="num">2</span> [[Ví dụ: Hàng đang về chưa được tính]]</h5>
+<figure><svg viewBox="0 0 300 70" role="img" aria-label="[[Ví dụ: Hàng trên xe chưa vào kho]]">
+<rect class="box" x="5" y="10" width="115" height="50" rx="8"/><text x="62" y="40">[[Ví dụ: Trên xe]]</text>
+<path class="line" d="M120 35H174m-7 -5l7 5l-7 5"/>
+<rect class="hit" x="180" y="10" width="115" height="50" rx="8"/><text x="237" y="40">[[Ví dụ: Trong kho]]</text>
+</svg></figure>
+<p>[[Ví dụ: Hàng chỉ được cộng vào số tồn sau khi thủ kho nhận]]</p>
+<p class="mut">Trên màn ghi: [[Ví dụ: Còn trong kho]]</p></article>
+</div>
+
+<p class="gaps"><b>Hệ thống còn thiếu gì:</b> [[Điền: phần chưa có, hoặc ghi Không có]]</p>
+
+<h5>Tự kiểm tra</h5>
+<ul class="checks"><li>[[Ví dụ: Có thể bán cộng đã đặt phải bằng còn trong kho]]</li><li>[[Ví dụ: Đặt thử 1 món, số có thể bán giảm 1]]</li></ul>
 </section>
 
 <h2 id="lookup" data-note="Không cần đọc lần đầu"><span class="hn">3</span>Tra cứu khi cần</h2>

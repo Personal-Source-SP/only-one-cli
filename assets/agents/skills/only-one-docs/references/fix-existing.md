@@ -16,6 +16,7 @@ Show this report in Vietnamese, one row for each document:
 
 - List each missing fact, such as the reader or the source. Do not invent it.
 - State any behavior that the new page will not keep, such as saved ticks or copy buttons.
+- List the content gaps from the template guide and from `warnings`. Offer them as additions, separate from the frame.
 - STOP and wait for explicit approval. The user can approve some documents and reject others.
 
 ## 3. Save the Original
@@ -32,6 +33,7 @@ Show this report in Vietnamese, one row for each document:
 4. Move the old CSS rules that the content still needs into one `<style>` element in the page.
 5. Leave an empty `<nav></nav>`. The script fills it from the headings.
 6. Add the missing parts of the standard. Do not rewrite sentences that are already correct.
+   Add new ideas or pictures only when the user approved them.
 7. If the shared files do not exist, run `check --update-shared`. If they exist and differ, ask first.
 8. Leave the old shared CSS and scripts in place while another page uses them.
 

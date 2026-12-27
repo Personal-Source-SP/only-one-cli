@@ -163,7 +163,7 @@ describe('only-one-docs kit', () => {
             writeFileSync(target, readFileSync(target, 'utf8').replace(/\[\[(?:Điền|Ví dụ):[^\]]*\]\]/g, 'Nội dung thật'), 'utf8');
         }
 
-        expect(checkDocs(docsDir)).toEqual({ ok: true, structureOk: true, checked: 1, issues: [] });
+        expect(checkDocs(docsDir)).toEqual({ ok: true, structureOk: true, checked: 1, issues: [], warnings: [] });
     });
 
     it('TC-18: completes a converted page once it carries the kit metadata', () => {
@@ -178,6 +178,106 @@ describe('only-one-docs kit', () => {
         expect(structureCodes()).toEqual(['sidebar', 'sidebar']);
         expect(checkDocs(docsDir, { fix: true }).structureOk).toBe(true);
         expect(readFileSync(kitPage, 'utf8')).toContain('href="../02-old/index.html"');
+    });
+
+    describe('content warnings', () => {
+        const warningsOf = (): string[] => checkDocs(docsDir).warnings.map(({ code, message }) => `${code}: ${message}`);
+
+        it.each(Object.keys(TEMPLATES))('TC-22: a new %s page has no warning', (template) => {
+            create(template, 'sample');
+
+            expect(checkDocs(docsDir).warnings).toEqual([]);
+        });
+
+        it.each([
+            ['câu hỏi của màn', /<h4>[\s\S]*?<\/h4>/, ''],
+            ['chuyện đời thường', 'class="story"', ''],
+            ['hình màn có đánh số', 'class="mock"', ''],
+            ['hình màn có đánh số', /<div class="cards"><div class="card"><b>\[\[Ví dụ: 100[\s\S]*?<\/div><\/div>/, ''],
+            ['điều cần hiểu', /<div class="ideas">[\s\S]*?<\/article>\n<\/div>/, ''],
+            ['hệ thống còn thiếu gì', 'class="gaps"', ''],
+            ['tự kiểm tra', 'class="checks"', ''],
+        ])('TC-23: reports a business screen without "%s"', (label, from, to) => {
+            edit(create('business-guide', 'business'), from, to);
+
+            expect(warningsOf()).toEqual([`screen: Màn "screen-stock" thiếu: ${label}`]);
+            expect(checkDocs(docsDir).structureOk).toBe(true);
+        });
+
+        it('TC-24: asks for a picture only when no idea of the screen has one', () => {
+            const file = create('business-guide', 'business');
+            const picture = /(?<=<\/h5>\n)<figure><svg[\s\S]*?<\/figure>/;
+            edit(file, picture, '');
+            expect(warningsOf()).toEqual([]);
+
+            edit(file, picture, '');
+            expect(warningsOf()).toEqual(['screen: Màn "screen-stock" thiếu: hình cho điều cần hiểu']);
+        });
+
+        it('TC-25: checks every screen on its own and reports a guide without screens', () => {
+            const file = create('business-guide', 'business');
+            edit(file, '</section>', '</section><section class="qcard" id="screen-empty"><h4>Màn hai</h4></section>');
+            expect(warningsOf()).toEqual([
+                'screen: Màn "screen-empty" thiếu: chuyện đời thường, hình màn có đánh số, điều cần hiểu, hệ thống còn thiếu gì, tự kiểm tra',
+            ]);
+
+            writeFileSync(file, readFileSync(file, 'utf8').replaceAll('class="qcard"', 'class="other"'), 'utf8');
+            expect(warningsOf()).toEqual(['screen: Chưa có màn nào, mỗi màn là một <section class="qcard">']);
+        });
+
+        it.each([
+            ["task: 'T-02'", "task: 'T-01'", 'missing-case: Việc T-02 cần test nhưng chưa có case bắt buộc'],
+            [
+                /task: 'T-02',\s+level: 2,\s+required: true/,
+                "task: 'T-02', required: false",
+                'missing-case: Việc T-02 cần test nhưng chưa có case bắt buộc',
+            ],
+            [/steps: \['\[\[Ví dụ: Nhập đúng email và sai[\s\S]*?\],\n/, "steps: [' '],\n", 'case-steps: Case T-01-01 thiếu thao tác'],
+            ['[[Ví dụ: Trang báo sai thông tin và không tạo phiên]]', '', 'case-expected: Case T-01-01 thiếu kết quả mong đợi'],
+            ["agent: 'todo'", "agent: 'passed'", 'case-evidence: Case T-01-01 ghi đạt nhưng không có bằng chứng'],
+            [/tester: 'todo',\n/, "tester: 'passed',\n", 'case-evidence: Case T-01-01 ghi đạt nhưng không có bằng chứng'],
+        ])('TC-26: warns once about the shared status file after replacing %s', (from, to, expected) => {
+            create('checklist', 'check-list');
+            create('test-cases', 'test-cases');
+            edit(join(docsDir, 'projects/tracker-data.js'), from, to);
+
+            expect(warningsOf()).toEqual([expected]);
+        });
+
+        it('TC-27: needs no case for a task that skips its test step', () => {
+            create('checklist', 'check-list');
+            const data = join(docsDir, 'projects/tracker-data.js');
+            edit(data, "steps: ['todo', 'todo', 'todo']", "steps: ['todo', 'todo', 'na']");
+            edit(data, "task: 'T-02'", "task: 'T-01'");
+
+            expect(warningsOf()).toEqual([]);
+        });
+
+        it.each(['globalThis.TRACKER = {', 'globalThis.TRACKER = { tasks: [], cases: process.argv };', 'while (true) {}', ''])(
+            'TC-28: reports an unreadable status file and never lets it reach Node.js: %s',
+            (source) => {
+                create('checklist', 'check-list');
+                writeFileSync(join(docsDir, 'projects/tracker-data.js'), source, 'utf8');
+
+                expect(warningsOf()).toEqual(['tracker-data: Không đọc được danh sách việc và case']);
+            },
+        );
+
+        it('TC-29: keeps a finished page passing when only a warning is left', () => {
+            const file = create('business-guide', 'business');
+            edit(file, 'class="story"', '');
+            writeFileSync(file, readFileSync(file, 'utf8').replace(/\[\[(?:Điền|Ví dụ):[^\]]*\]\]/g, 'Nội dung thật'), 'utf8');
+            const result = checkDocs(docsDir);
+
+            expect([result.ok, result.issues, result.warnings.length]).toEqual([true, [], 1]);
+            expect(result.warnings[0].file).toBe('system-design/01-business/index.html');
+        });
+    });
+
+    it.each(Object.keys(TEMPLATES))('TC-30: ships a writing guide for %s', (template) => {
+        const guide = readFileSync(join(kitDir, `../references/guide-${template}.md`), 'utf8');
+
+        expect(guide.match(/^## .+$/gm)).toEqual(['## Sources', '## Steps', '## Minimum', '## Done When']);
     });
 
     describe('compare', () => {
