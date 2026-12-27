@@ -1,5 +1,5 @@
 import tsParser from '@typescript-eslint/parser';
-import { RuleTester } from 'eslint';
+import { Linter, RuleTester } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../../../assets/devenv/linter/manifest.json' with { type: 'json' };
@@ -15,6 +15,9 @@ const tsRuleTester = new RuleTester({
         parserOptions: { ecmaFeatures: { jsx: true } },
     },
 });
+
+const { 'max-params': maxParams = 'off', 'no-restricted-syntax': restrictedSyntax } = presets['clean-code'].rules as Linter.RulesRecord;
+const limitRules: Linter.RulesRecord = { 'max-params': maxParams, 'no-restricted-syntax': restrictedSyntax };
 
 function extractSeverity(entry: unknown): string {
     if (Array.isArray(entry)) return String(entry[0]);
@@ -69,7 +72,7 @@ describe('Linter Stack Presets & SSOT Rules', () => {
         expect(presets['design-system'].scopedConfigs.some((c) => 'no-restricted-imports' in c.rules)).toBe(true);
 
         expect(presets['clean-code'].rules).toHaveProperty('func-style', ['error', 'expression']);
-        expect(presets['clean-code'].meta.version).toBe('1.5.0');
+        expect(presets['clean-code'].meta.version).toBe('1.6.0');
         expect(presets['clean-code'].rules).toHaveProperty('no-else-return', 'error');
         expect(presets['clean-code'].rules).toHaveProperty('curly', 'error');
         expect(presets['clean-code'].rules).toHaveProperty('no-lonely-if', 'error');
@@ -189,5 +192,24 @@ describe('Linter Stack Presets & SSOT Rules', () => {
                 },
             ],
         });
+    });
+
+    it('TC-01: bỏ qua constructor nhưng vẫn giới hạn 3 tham số cho mọi dạng hàm khác', () => {
+        const linter = new Linter();
+        const config = { languageOptions: { parser: tsParser }, rules: limitRules, files: ['**/*.ts'] };
+        const countErrors = (code: string) => linter.verify(code, [config], 'a.ts').length;
+
+        const allowed = ['class A { constructor(private a: X, private b: X, private c: X, private d: X) {} }', 'const f = (a, b, c) => 1;'];
+        const rejected = [
+            'class A { m(a, b, c, d) {} }',
+            'const f = (a, b, c, d) => 1;',
+            'function f(a, b, c, d) {}',
+            'const f = function (a, b, c, d) {};',
+            'const o = { m(a, b, c, d) {} };',
+            'class A { constructor() { run(function (a, b, c, d) {}); } }',
+        ];
+
+        for (const code of allowed) expect(countErrors(code), code).toBe(0);
+        for (const code of rejected) expect(countErrors(code), code).toBe(1);
     });
 });

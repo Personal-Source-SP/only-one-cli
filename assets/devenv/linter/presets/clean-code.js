@@ -1,14 +1,14 @@
-const LODASH_UTIL_PATTERN =
-    '^(debounce|throttle|cloneDeep|deepClone|groupBy|keyBy|isEqual|deepEqual|uniqBy|pick|omit|isEmpty|deepMerge)$';
+const LODASH_UTIL_PATTERN = '^(debounce|throttle|cloneDeep|deepClone|groupBy|keyBy|isEqual|deepEqual|uniqBy|pick|omit|isEmpty|deepMerge)$';
 const LODASH_UTIL_MESSAGE =
     "Không tự viết lại hàm tiện ích đã có sẵn trong lodash (debounce, throttle, cloneDeep, groupBy, keyBy, isEqual, uniqBy, pick, omit, isEmpty, deepMerge). Hãy import từ 'lodash'.";
 
 export const cleanCodePresetMeta = {
     id: 'presets/clean-code',
     group: 'clean-code',
-    version: '1.5.0',
+    version: '1.6.0',
     requiredPlugins: ['@eslint/js', 'eslint-plugin-sonarjs', 'eslint-config-prettier'],
-    description: 'Clean Code, readability control-flow, variable safety, SOLID limits, func-style expression, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
+    description:
+        'Clean Code, readability control-flow, variable safety, SOLID limits, func-style expression, sonarjs smells, lodash guard, no await in ternary, and no inline fn in return object (100% error)',
 };
 
 export const cleanCodeRules = {
@@ -52,11 +52,11 @@ export const cleanCodeRules = {
             selector: 'ReturnStatement > ObjectExpression > Property > FunctionExpression',
             message: 'Không khai báo function inline trong object return. Hãy tách thành hàm có tên trước khi return.',
         },
+        {
+            selector: ':function[params.length>3]:not(MethodDefinition[kind="constructor"] > FunctionExpression)',
+            message: 'Hàm/method có quá nhiều tham số (tối đa 3, không tính constructor). Hãy gom vào object/interface.',
+        },
     ],
-};
-
-export const solidRules = {
-    'max-params': ['error', 3],
 };
 
 export const sonarjsRules = {
@@ -88,8 +88,8 @@ export const cleanCodeScopedConfigs = [
 
 export const cleanCodePreset = {
     meta: cleanCodePresetMeta,
-    groups: { cleanCode: cleanCodeRules, solid: solidRules, sonarjs: sonarjsRules },
-    rules: { ...cleanCodeRules, ...solidRules, ...sonarjsRules },
+    groups: { cleanCode: cleanCodeRules, sonarjs: sonarjsRules },
+    rules: { ...cleanCodeRules, ...sonarjsRules },
     scopedConfigs: cleanCodeScopedConfigs,
 };
 

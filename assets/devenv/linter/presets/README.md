@@ -178,8 +178,7 @@ type UserStatus = 'active' | 'inactive';
 | `no-nested-ternary` | Cấm toán tử 3 ngôi lồng nhau. |
 | `max-depth` | Giới hạn lồng control flow tối đa `3` tầng. |
 | `max-nested-callbacks` | Giới hạn callback lồng nhau tối đa `3` tầng. |
-| `max-params` | Giới hạn tối đa `3` tham số mỗi hàm. |
-| `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)* | Cấm tự viết lại helper `lodash`, cấm `await` trong ternary (`? :`), và cấm khai báo hàm inline trong object `return { ... }`. |
+| `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return + max-3-params)* | Giới hạn `3` tham số mỗi hàm (trừ `constructor`), cấm tự viết lại helper `lodash`, cấm `await` trong ternary (`? :`), và cấm khai báo hàm inline trong object `return { ... }`. |
 | `sonarjs/no-identical-functions` | Cấm 2 hàm trùng logic giống hệt nhau. |
 | `sonarjs/no-collapsible-if` | Gộp `if` lồng nhau đơn giản thành 1 điều kiện. |
 | `sonarjs/no-duplicated-branches` | Cấm nhánh `if/else` có nội dung trùng hệt nhau. |
@@ -238,23 +237,15 @@ if (!a || !b || !c || !d) return;
 run();
 ```
 
-### `max-params`
-Giới hạn tối đa `3` tham số mỗi hàm.
-```ts
-// ❌
-export function createUser(name: string, email: string, role: string, dept: string) {}
-
-// ✅
-export function createUser(input: ICreateUserInput) {}
-```
-
-### `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return)*
+### `no-restricted-syntax` *(lodash + await-in-ternary + inline-fn-in-return + max-3-params)*
+Giới hạn tối đa `3` tham số mỗi hàm. Bỏ qua `constructor` vì NestJS dùng nó để inject dependency.
 Cấm tự viết lại helper có sẵn trong `lodash`, cấm `await` trực tiếp trong ternary (`? :`), và cấm khai báo arrow/function inline trong object `return { ... }`.
 ```ts
 // ❌
 const clone = (obj: object) => JSON.parse(JSON.stringify(obj));
 const res = isEdit ? await updateItem() : await createItem();
 return { retryCheck: () => (jobId ? trackJob(jobId) : Promise.resolve()) };
+const createUser = (name: string, email: string, role: string, dept: string) => {};
 
 // ✅
 import { cloneDeep } from 'lodash';
@@ -272,6 +263,8 @@ const retryCheck = async () => {
     await trackJob(jobId);
 };
 return { retryCheck };
+
+const createUser = (input: ICreateUserInput) => {};
 ```
 
 ### `sonarjs/no-identical-functions`
