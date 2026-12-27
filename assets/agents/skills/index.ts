@@ -380,6 +380,14 @@ export const SKILLS: SkillManifest[] = [
         sourceType: 'local',
     },
     {
+        name: 'only-one-docs',
+        version: '0.0.1',
+        description:
+            'Create, check, and fix offline HTML documents from 8 ready templates under two standards (system-design, projects) with one shared sidebar.',
+        sourceType: 'local',
+        requiredSkills: ['i-have-adhd'],
+    },
+    {
         name: 'only-one-flash',
         version: '0.0.4',
         description: 'Execute small, rapid tasks with zero disk plan footprint, clean in-chat plan, and fast verification.',

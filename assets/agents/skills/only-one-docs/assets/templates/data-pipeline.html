@@ -1,0 +1,65 @@
+<div class="role"><div><b>Trả lời câu hỏi</b>Dữ liệu chạy từ nguồn tới nơi dùng thế nào, lỗi thì xử lý ra sao?</div><div><b>Dành cho</b>Dev Backend, người vận hành pipeline</div><div><b>Không có ở đây</b>[[Điền: nội dung nằm ở tài liệu khác]]</div></div>
+<p class="source">Nguồn: [[Điền: file, commit hoặc tài liệu đã đọc]] · Cập nhật {{date}}</p>
+
+<h2 id="read" data-note="Lộ trình đọc, ký hiệu"><span class="hn">1</span>Cách đọc</h2>
+<h3 id="read-path"><span class="gno">1.1</span>Bắt đầu từ đâu</h3>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Bạn cần</th><th scope="col">Đọc</th></tr></thead>
+<tbody>
+<tr><td>Hiểu toàn cảnh</td><td><a href="#layers">Tầng và nguồn</a></td></tr>
+<tr><td>Xử lý một lượt chạy lỗi</td><td><a href="#run-errors">Lỗi và chạy lại</a></td></tr>
+</tbody></table></div>
+<h3 id="read-sign"><span class="gno">1.2</span>Ký hiệu</h3>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Ký hiệu</th><th scope="col">Nghĩa</th></tr></thead>
+<tbody>
+<tr><td><span class="pill p-ok">Tự động</span></td><td>Chạy theo lịch, không cần thao tác</td></tr>
+<tr><td><span class="pill p-w">Thủ công</span></td><td>Cần người bấm hoặc nạp file</td></tr>
+</tbody></table></div>
+
+<h2 id="layers" data-note="Dữ liệu đi qua những đâu"><span class="hn">2</span>Tầng và nguồn</h2>
+<h3 id="layers-map"><span class="gno">2.1</span>Toàn cảnh</h3>
+<figure><svg viewBox="0 0 1020 100" role="img" aria-label="Dữ liệu đi từ nguồn, qua lưu thô và chuẩn hoá, tới nơi dùng">
+<rect class="box" x="10" y="20" width="220" height="60" rx="8"/><text x="120" y="55">[[Ví dụ: Nguồn]]</text>
+<rect class="box" x="270" y="20" width="220" height="60" rx="8"/><text x="380" y="55">[[Ví dụ: Lưu thô]]</text>
+<path class="line" d="M230 50H264m-7 -5l7 5l-7 5"/>
+<rect class="box" x="530" y="20" width="220" height="60" rx="8"/><text x="640" y="55">[[Ví dụ: Chuẩn hoá]]</text>
+<path class="line" d="M490 50H524m-7 -5l7 5l-7 5"/>
+<rect class="box" x="790" y="20" width="220" height="60" rx="8"/><text x="900" y="55">[[Ví dụ: Nơi dùng]]</text>
+<path class="line" d="M750 50H784m-7 -5l7 5l-7 5"/>
+</svg><figcaption>Mỗi tầng chỉ đọc tầng ngay trước nó.</figcaption></figure>
+<h3 id="layers-source"><span class="gno">2.2</span>Nguồn dữ liệu</h3>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Nguồn</th><th scope="col">Gồm</th><th scope="col">Cách nạp</th><th scope="col">Tần suất</th></tr></thead>
+<tbody>
+<tr><td>[[Ví dụ: Hệ thống bán hàng]]</td><td>[[Ví dụ: Đơn hàng, khách hàng]]</td><td><span class="pill p-ok">Tự động</span></td><td>[[Ví dụ: Mỗi giờ]]</td></tr>
+</tbody></table></div>
+
+<h2 id="run" data-note="Kích hoạt, thứ tự, lỗi"><span class="hn">3</span>Luồng xử lý</h2>
+<h3 id="run-trigger"><span class="gno">3.1</span>Kích hoạt</h3>
+<p>[[Điền: sự kiện hoặc lịch làm pipeline bắt đầu]]</p>
+<h3 id="run-order"><span class="gno">3.2</span>Thứ tự các bước</h3>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Bước</th><th scope="col">Đọc</th><th scope="col">Ghi</th><th scope="col">Khi lỗi</th></tr></thead>
+<tbody>
+<tr><td>[[Ví dụ: Chuẩn hoá đơn hàng]]</td><td>[[Ví dụ: raw.orders]]</td><td>[[Ví dụ: core.orders]]</td><td>[[Ví dụ: Dừng lượt chạy, giữ số liệu cũ]]</td></tr>
+</tbody></table></div>
+<h3 id="run-errors"><span class="gno">3.3</span>Lỗi và chạy lại</h3>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Dấu hiệu</th><th scope="col">Nguyên nhân</th><th scope="col">Cách xử lý</th></tr></thead>
+<tbody>
+<tr><td>[[Ví dụ: Lượt chạy dừng ở bước 1]]</td><td>[[Ví dụ: Nguồn không phản hồi]]</td><td>[[Ví dụ: Kiểm tra kết nối rồi chạy lại]]</td></tr>
+</tbody></table></div>
+
+<h2 id="tables" data-note="Từ bảng nào sang bảng nào"><span class="hn">4</span>Bảng và phép chuyển đổi</h2>
+<h3 id="tables-map"><span class="gno">4.1</span>Từng phép chuyển</h3>
+<details class="fix"><summary>[[Ví dụ: raw.orders → core.orders]]</summary><div><p>[[Điền: quy tắc lọc, gộp và tính]]</p>
+<pre><code>[[Điền: câu lệnh hoặc hàm thật trong mã nguồn]]</code></pre></div></details>
+
+<h2 id="annex" data-note="Thuật ngữ, thay đổi"><span class="hn">5</span>Phụ lục</h2>
+<h3 id="annex-log"><span class="gno">5.1</span>Lịch sử thay đổi</h3>
+<div class="wrap"><table>
+<thead><tr><th scope="col">Ngày</th><th scope="col">Thay đổi</th></tr></thead>
+<tbody>
+<tr><td>{{date}}</td><td>Tạo tài liệu</td></tr>
+</tbody></table></div>

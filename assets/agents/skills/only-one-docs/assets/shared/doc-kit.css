@@ -1,0 +1,109 @@
+/* Giao diện chung của mọi tài liệu. CSS riêng của một trang nằm trong thẻ <style> của trang đó. */
+:root{--bd:#d0d7de;--mut:#59636e;--fg:#1f2328;--bg2:#f6f8fa;--blue:#0969da;--nav:320px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+[id]{scroll-margin-top:16px}
+body{margin:0;font:14px/1.55 system-ui,sans-serif;color:var(--fg);background:#fff}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+/* 1. Sidebar: giống nhau ở cả hai chuẩn. */
+nav{position:fixed;inset:0 auto 0 0;width:var(--nav);overflow:auto;border-right:1px solid var(--bd);background:var(--bg2);padding:14px 12px 40px;font-size:13px;line-height:1.4}
+nav .nt{font-weight:700;font-size:15px;padding:0 2px 10px}
+nav .nt small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+nav input{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;margin:0 0 12px;font:inherit}
+nav .ng{border:1px solid var(--bd);border-radius:8px;background:#fff;margin:0 0 12px;overflow:hidden}
+nav a{display:flex;align-items:baseline;gap:7px;padding:5px 10px;color:var(--fg);text-decoration:none}
+nav a.nh{font-weight:700;padding:8px 10px;align-items:center;background:#eaeef2}
+nav .nn{flex:none;width:20px;height:20px;border-radius:50%;background:var(--fg);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+nav .nsub{color:var(--mut);font-size:11.5px;padding:0 10px 8px 37px;background:#eaeef2}
+nav .nl:not(:empty){border-top:1px solid var(--bd);padding:4px 0}
+nav .nc{flex:none;min-width:30px;font-size:11.5px;font-weight:600;color:var(--mut)}
+nav .nl small{flex:none;margin-left:auto;font-size:11px;color:var(--mut)}
+nav a:hover{background:#ddf4ff}
+nav a.active,nav .docs a.on{background:#ddf4ff;box-shadow:inset 3px 0 0 var(--blue);font-weight:600}
+.sd{flex:none;width:7px;height:7px;border-radius:50%;position:relative;top:-1px}
+.sd-ok{background:#1a7f37}.sd-mid{background:#d4a72c}.sd-bad{background:#cf222e}.sd-none{background:#afb8c1}
+
+/* 2. Nội dung chung. */
+main{margin-left:var(--nav);padding:16px 28px 80px;max-width:1700px}
+h1{margin:0 0 4px}
+h2{border-bottom:2px solid var(--fg);padding-bottom:4px;margin-top:40px}
+h3{margin-top:26px}
+.hn{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--fg);color:#fff;font-size:14px;align-items:center;justify-content:center;margin-right:10px;vertical-align:2px}
+.gno{color:var(--blue);margin-right:10px}
+.mut,.source{color:var(--mut)}
+.wrap{overflow-x:auto;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--bd);padding:6px 8px;vertical-align:top;text-align:left;overflow-wrap:break-word}
+thead th{background:var(--bg2);white-space:nowrap}
+code{background:#eff1f3;padding:1px 4px;border-radius:4px;font-size:12px}
+pre{background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:10px 12px;overflow:auto;font-size:12.5px}
+pre code{background:none;padding:0}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.kpi div{border:1px solid var(--bd);border-radius:8px;padding:10px 14px;background:var(--bg2);color:var(--mut)}
+.kpi b{display:block;font-size:24px;color:var(--fg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:8px 0}
+.card{border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.card>b:first-child{display:block}
+.qcard{border:1px solid var(--bd);border-radius:10px;padding:4px 16px 12px;margin:18px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.qcard h4{font-size:16px;margin:12px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.scode{min-width:34px;text-align:center;font-size:12px;font-weight:700;color:#0550ae;background:#ddf4ff;border-radius:5px;padding:2px 7px}
+.pills{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:1px 8px;white-space:nowrap}
+.p-ok{background:#dafbe1;color:#116329}.p-no{background:#ffebe9;color:#a40e26}.p-w{background:#fff8c5;color:#7d4e00}.p-mut{background:#eaeef2;color:#424a53}
+.note,.tip,.done,.danger{padding:8px 12px;border-radius:4px;margin:10px 0;border-left:4px solid #d4a72c;background:#fff8c5}
+.tip{border-color:var(--blue);background:#ddf4ff}.done{border-color:#1a7f37;background:#dafbe1}.danger{border-color:#cf222e;background:#ffebe9}
+figure{margin:14px 0;border:1px solid var(--bd);border-radius:10px;padding:14px;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:640px;max-width:1100px;height:auto;margin:0 auto;font-family:system-ui,sans-serif}
+figure img{display:block;max-width:100%;height:auto}
+figcaption{text-align:center;color:var(--mut);font-size:12.5px;margin-top:10px}
+.fix{border:1px solid var(--bd);border-radius:8px;margin:8px 0}
+.fix>summary{cursor:pointer;padding:9px 14px;font-weight:600}
+.fix[open]>summary{background:var(--bg2);border-bottom:1px solid var(--bd)}
+.fix>div{padding:4px 14px 12px}
+dl{display:grid;grid-template-columns:150px 1fr;gap:4px 12px}
+dt{font-weight:600;color:var(--mut)}dd{margin:0}
+
+/* 3. Chuẩn system-design. */
+.role{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--bd);border-radius:8px;margin:12px 0;overflow:hidden}
+.role>div{padding:9px 14px;border-left:1px solid var(--bd)}
+.role>div:first-child{border-left:0;background:#ddf4ff}
+.role>div>b{display:block;font-size:11.5px;color:var(--mut)}
+.verb{font-size:10px;font-weight:800;color:#fff;border-radius:3px;padding:2px 5px}
+.verb-get{background:#0969da}.verb-post{background:#116329}.verb-put{background:#7d4e00}.verb-delete{background:#a40e26}
+.flow3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0}
+.flow3>div{border:1px solid var(--bd);border-radius:8px;padding:8px 12px;background:var(--bg2)}
+.flow3>div>b{display:block}
+.lead{font-size:15px}
+.st>li{margin:9px 0}
+svg .box{fill:var(--bg2);stroke:#8c959f;stroke-width:1.5}
+svg .line{fill:none;stroke:var(--mut);stroke-width:1.8}
+svg text{font-size:14px;fill:var(--fg);text-anchor:middle}
+
+/* 4. Chuẩn projects. */
+.part{border:0;background:var(--fg);color:#fff;padding:10px 16px;border-radius:8px}
+.part small{display:block;font-weight:400;font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:14px 0}
+.filters label{display:grid;gap:3px;font-size:12px;color:var(--mut)}
+.filters .chk{display:flex;align-items:center;gap:6px;color:var(--fg);padding:6px 0}
+.ctl{font:inherit;font-size:13px;max-width:100%;padding:5px 9px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--fg)}
+button.ctl,select.ctl{cursor:pointer}
+.pending textarea{display:block;width:100%;margin-top:8px;font-family:ui-monospace,monospace}
+.x{text-align:center}.x input{width:18px;height:18px}
+.early{display:block;color:#7d4e00}
+
+@media(max-width:900px){
+nav{position:static;width:auto;max-height:45vh;border-right:0;border-bottom:1px solid var(--bd)}
+main{margin-left:0;padding:16px}
+.role,.flow3{grid-template-columns:1fr}
+.role>div{border-left:0;border-top:1px solid var(--bd)}
+.kpi{grid-template-columns:repeat(2,1fr)}
+}
+@media print{
+nav,.filters,.pending{display:none}
+main{margin:0;padding:0;max-width:none}
+.part{background:none;color:var(--fg);border:1px solid var(--fg)}
+.wrap,figure{overflow:visible}
+tr,.qcard{break-inside:avoid}
+}

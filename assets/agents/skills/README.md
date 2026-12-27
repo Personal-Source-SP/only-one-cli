@@ -48,6 +48,7 @@ assets/agents/skills/
 | :--- | :--- |
 | [`only-one-clean`](only-one-clean/SKILL.md) | Gộp tài liệu task đã xong vào archives và dọn task cũ |
 | [`only-one-note`](only-one-note/SKILL.md) | Lưu ý tưởng hoặc lỗi skill vào `~/.only-one/notes` |
+| [`only-one-docs`](only-one-docs/SKILL.md) | Tạo, kiểm tra và sửa tài liệu HTML theo 8 mẫu, hai chuẩn và một sidebar chung |
 
 ### 2.3 Cài đặt và kiểm tra môi trường
 

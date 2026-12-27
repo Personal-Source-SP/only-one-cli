@@ -1,0 +1,14 @@
+<p class="source">Nguồn: [[Điền: kế hoạch hoặc danh sách việc]] · Cập nhật {{date}}</p>
+<p>[[Điền: phạm vi của bộ test case]]</p>
+<div id="progress" class="kpi" aria-live="polite"></div>
+
+<h2 id="rules" data-note="Mức, người kết luận"><span class="hn">i</span>Quy ước</h2>
+<ul><li><b>Mức 1</b> là chạy đúng luồng và đúng lỗi. <b>Mức 2</b> là số liệu khớp đáp án đã duyệt.</li><li>Agent chạy trước và ghi bằng chứng. Tester kết luận.</li><li>Một việc đạt khi tester đã xác nhận mọi case bắt buộc.</li><li>Không sửa kết quả mong đợi để case đạt.</li></ul>
+<div class="filters">
+<label>Mốc<select class="ctl" id="f-milestone"><option value="">Tất cả mốc</option></select></label>
+<label>Trạng thái<select class="ctl" id="f-status"><option value="">Tất cả trạng thái</option></select></label>
+<label class="chk"><input type="checkbox" id="f-hide"> Ẩn việc xong</label>
+<button class="ctl" type="button" id="f-clear">Bỏ lọc</button>
+</div>
+<div id="tracker" data-view="cases"></div>
+<noscript><p class="note">Bảng cần JavaScript. Khi tắt script, đọc trạng thái trong <code>../tracker-data.js</code>.</p></noscript>

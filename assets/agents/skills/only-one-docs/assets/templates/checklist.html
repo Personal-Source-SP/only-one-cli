@@ -1,0 +1,15 @@
+<p class="source">Nguồn: [[Điền: kế hoạch hoặc danh sách việc]] · Cập nhật {{date}}</p>
+<p>[[Điền: phạm vi của danh sách việc]]</p>
+<div id="progress" class="kpi" aria-live="polite"></div>
+
+<h2 id="rules" data-note="Cách tick, cách cập nhật"><span class="hn">i</span>Quy ước</h2>
+<ul><li>Mỗi việc đi qua các bước theo thứ tự cột. Dấu — là bước không áp dụng.</li><li>Chỉ tick bước kiểm thử khi tester đã xác nhận mọi case bắt buộc.</li><li>Thay đổi trên trang chỉ nằm trong trình duyệt. Bấm <b>Sao chép thay đổi</b> và gửi cho người cập nhật file.</li></ul>
+
+<div class="filters">
+<label>Mốc<select class="ctl" id="f-milestone"><option value="">Tất cả mốc</option></select></label>
+<label>Trạng thái<select class="ctl" id="f-status"><option value="">Tất cả trạng thái</option></select></label>
+<label class="chk"><input type="checkbox" id="f-hide"> Ẩn việc xong</label>
+<button class="ctl" type="button" id="f-clear">Bỏ lọc</button>
+</div>
+<div id="tracker" data-view="checklist"></div>
+<noscript><p class="note">Bảng cần JavaScript. Khi tắt script, đọc trạng thái trong <code>../tracker-data.js</code>.</p></noscript>
